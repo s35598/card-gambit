@@ -64,7 +64,7 @@ export function DeckView({ state, onClose }: { state: GameState; onClose: () => 
         {SUITS.map((s) => (
           <div key={s} className="deck-row">
             {sortDeck(state.deck.filter((c) => c.suit === s)).map((c) => (
-              <PlayingCard key={c.id} card={c} tilt={false} className={remaining.has(c.id) ? '' : 'dim'} />
+              <PlayingCard key={c.id} card={c} tilt={false} info className={remaining.has(c.id) ? '' : 'dim'} />
             ))}
           </div>
         ))}

@@ -2,6 +2,8 @@ import { memo, useRef, type CSSProperties, type PointerEvent, type ReactNode } f
 import { ENHANCEMENT_INFO, isFace, isRed, rankLabel, rankName, SUIT_NAME, type Card } from '../core/cards';
 import { ArtImage, ART_PATHS } from '../art/art';
 import { SuitIcon } from './SuitIcon';
+import { useCardTip } from './CardTip';
+import { PlayingCardTip } from './tips';
 
 /** Pip positions (x%, y%) for number cards; pips below the middle are drawn upside down. */
 const PIPS: Record<number, [number, number][]> = {
@@ -50,6 +52,8 @@ export interface PlayingCardProps {
   onClick?: () => void;
   children?: ReactNode;
   title?: string;
+  /** Hover / long-press tooltip with chips and enhancement effect. */
+  info?: boolean;
 }
 
 function PlayingCardImpl({
@@ -64,10 +68,16 @@ function PlayingCardImpl({
   onClick,
   children,
   title,
+  info,
 }: PlayingCardProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const tip = useCardTip(
+    info ? () => <PlayingCardTip card={card} debuffed={debuffed} frozen={frozen} faceDown={faceDown} /> : null,
+    card.enhancement ? 'gold' : 'teal',
+  );
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    tip.onPointerMove(e);
     if (!tilt || e.pointerType !== 'mouse' || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width - 0.5;
@@ -77,7 +87,8 @@ function PlayingCardImpl({
     ref.current.style.setProperty('--gx', `${((px + 0.5) * 100).toFixed(0)}%`);
     ref.current.style.setProperty('--gy', `${((py + 0.5) * 100).toFixed(0)}%`);
   };
-  const onLeave = () => {
+  const onLeave = (e: PointerEvent<HTMLDivElement>) => {
+    tip.onPointerLeave(e);
     ref.current?.style.setProperty('--rx', '0deg');
     ref.current?.style.setProperty('--ry', '0deg');
   };
@@ -105,6 +116,7 @@ function PlayingCardImpl({
       className={classes}
       style={style}
       data-card-id={card.id}
+      {...tip}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       onClick={onClick}

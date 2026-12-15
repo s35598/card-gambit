@@ -2,7 +2,8 @@ import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'r
 import { ArtImage, ART_PATHS } from '../art/art';
 import type { WildInstance } from '../core/types';
 import type { WildDef } from '../core/wildcards';
-import { RichText } from './RichText';
+import { useCardTip } from './CardTip';
+import { WildTip } from './tips';
 
 function WildPlaceholder({ def }: { def: WildDef }) {
   const [a, b] = def.colors;
@@ -41,30 +42,16 @@ export interface WildCardViewProps {
   selected?: boolean;
   bump?: number;
   price?: number;
+  /** Hover / long-press tooltip with the full rules. */
   showTip?: boolean;
+  /** Ante Special foil. */
+  featured?: boolean;
   /** Pointer-follow tilt; default true. */
   tilt?: boolean;
   className?: string;
   style?: CSSProperties;
   onClick?: () => void;
   children?: ReactNode;
-}
-
-const RARITY_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', legendary: 'Legendary' };
-
-export function WildTip({ def, inst }: { def: WildDef; inst?: WildInstance }) {
-  const status = inst && def.status ? def.status(inst) : null;
-  return (
-    <>
-      <div className="wc-tip-name">{def.name}</div>
-      <div className={`wc-tip-rarity r-${def.rarity}`}>{RARITY_LABEL[def.rarity]} Wild Card</div>
-      <div className="wc-tip-text">
-        <RichText text={def.text} />
-      </div>
-      {status && <div className="wc-tip-status">{status}</div>}
-      <div className="wc-tip-flavor">“{def.flavor}”</div>
-    </>
-  );
 }
 
 export function WildCardView({
@@ -75,6 +62,7 @@ export function WildCardView({
   bump,
   price,
   showTip = true,
+  featured,
   tilt = true,
   className = '',
   style,
@@ -82,6 +70,7 @@ export function WildCardView({
   children,
 }: WildCardViewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const tip = useCardTip(showTip ? () => <WildTip def={def} inst={inst} price={price} /> : null, 'teal');
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (!tilt || e.pointerType !== 'mouse' || !frameRef.current) return;
@@ -91,17 +80,22 @@ export function WildCardView({
     frameRef.current.style.setProperty('--wc-rx', `${(-py * 14).toFixed(1)}deg`);
     frameRef.current.style.setProperty('--wc-ry', `${(px * 18).toFixed(1)}deg`);
   };
-  const onLeave = () => {
+  const onLeave = (e: PointerEvent<HTMLDivElement>) => {
     frameRef.current?.style.setProperty('--wc-rx', '0deg');
     frameRef.current?.style.setProperty('--wc-ry', '0deg');
+    tip.onPointerLeave(e);
   };
 
   return (
     <div
-      className={`wc r-${def.rarity} ${disabled ? 'wc-disabled' : ''} ${selected ? 'wc-selected' : ''} ${onClick ? 'wc-clickable' : ''} ${className}`}
+      className={`wc wild r-${def.rarity} ${featured ? 'goods-featured' : ''} ${disabled ? 'wc-disabled' : ''} ${selected ? 'wc-selected' : ''} ${onClick ? 'wc-clickable' : ''} ${className}`}
       style={style}
       onClick={onClick}
-      onPointerMove={onMove}
+      {...tip}
+      onPointerMove={(e) => {
+        onMove(e);
+        tip.onPointerMove(e);
+      }}
       onPointerLeave={onLeave}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -120,8 +114,10 @@ export function WildCardView({
       <div className="wc-body" key={bump}>
         <div ref={frameRef} className={`wc-frame ${bump ? 'wc-bump' : ''}`}>
           <ArtImage path={ART_PATHS.wildcard(def.art)} alt="" className="wc-img" fallback={<WildPlaceholder def={def} />} />
+          <div className={`wc-gem r-${def.rarity}`} aria-hidden />
           <div className="wc-name">{def.name}</div>
           {price !== undefined && <div className="wc-price">${price}</div>}
+          {featured && <div className="goods-foil" aria-hidden />}
           {disabled && (
             <div className="wc-lock" aria-hidden>
               <span className="wc-lock-x">✕</span>
@@ -129,11 +125,6 @@ export function WildCardView({
           )}
         </div>
       </div>
-      {showTip && (
-        <div className="wc-tip" role="tooltip">
-          <WildTip def={def} inst={inst} />
-        </div>
-      )}
       {children}
     </div>
   );

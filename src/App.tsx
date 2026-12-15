@@ -5,6 +5,7 @@ import { href, useRoute, type Route } from './router';
 import { Logo } from './ui/Logo';
 import { SoundControl } from './ui/SoundControl';
 import { FxLayer } from './fx/FxLayer';
+import { CardTipLayer } from './ui/CardTip';
 import { MenuPage } from './pages/MenuPage';
 
 const GamePage = lazy(() => import('./game/GamePage'));
@@ -50,6 +51,7 @@ export default function App() {
         </Suspense>
       </main>
       <FxLayer />
+      <CardTipLayer />
     </div>
   );
 }

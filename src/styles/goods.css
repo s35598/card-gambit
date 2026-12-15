@@ -1,0 +1,286 @@
+/* ================= Shared card language =================
+ * Wild Cards, Playbooks, packs and services all use the .wc frame: a 60×90
+ * pixel-art card on cream paper, a rarity/type coloured edge, and the name
+ * plate along the bottom. This file adds the bits the non-wild cards need,
+ * the rarity gem, the Ante Special foil and the shared tooltip. */
+
+.wc {
+  container-type: inline-size;
+  -webkit-touch-callout: none;
+}
+.wc-img {
+  image-rendering: pixelated;
+}
+
+/* Name plate: second line for the card type (Playbook, Pick 1 of 3 …). */
+.goods-sub {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-body, inherit);
+  font-size: calc(var(--wc-w, 74px) / 6.2);
+  line-height: 1;
+  color: color-mix(in srgb, var(--wc-edge) 70%, var(--cream));
+  letter-spacing: 0.04em;
+}
+.goods .wc-name {
+  padding-top: 14px;
+}
+
+/* Level / count chip, top-left (mirrors the price tag on the right). */
+.goods-badge {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-family: var(--font-pixel);
+  font-size: max(6px, calc(var(--wc-w, 74px) / 10));
+  line-height: 1;
+  padding: 3px 4px;
+  border-radius: 3px;
+  color: var(--cream);
+  background: #1a1d29;
+  box-shadow:
+    0 0 0 1px var(--wc-edge),
+    0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Rarity gem on Wild Cards: a small diamond in the top-left rivet. */
+.wc-gem {
+  position: absolute;
+  top: 5%;
+  left: 7%;
+  width: max(5px, calc(var(--wc-w, 74px) / 9));
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  background: var(--wc-edge);
+  box-shadow:
+    0 0 0 1px #1a1d29,
+    0 0 6px var(--wc-glow);
+  pointer-events: none;
+}
+.wc-gem.r-common {
+  background: #4cc2b2;
+}
+.wc-gem.r-legendary {
+  animation: gem-pulse 1.6s ease-in-out infinite;
+}
+@keyframes gem-pulse {
+  50% {
+    box-shadow:
+      0 0 0 1px #1a1d29,
+      0 0 12px #ffb84d;
+  }
+}
+
+/* Small cards (tray, short shop rows): the plate would be unreadable, so the
+ * art carries the card and the tooltip / info column has the words. */
+@container (max-width: 58px) {
+  .wc-name {
+    display: none;
+  }
+  .goods-badge {
+    top: 2px;
+    left: 2px;
+    padding: 2px 2px;
+    font-size: 5px;
+  }
+  .wc-price {
+    top: 2px;
+    right: 2px;
+    font-size: 6px;
+    padding: 2px 3px;
+  }
+  .wc-gem {
+    width: 4px;
+  }
+}
+@container (max-width: 40px) {
+  .goods-badge,
+  .wc-gem {
+    display: none;
+  }
+}
+
+/* ----- Ante Special: animated gold foil over the art ----- */
+.goods-featured .wc-frame {
+  box-shadow:
+    0 0 0 2px var(--gold-bright),
+    0 0 18px rgba(255, 211, 107, 0.6),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.goods-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 236, 170, 0.55) 45%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 211, 107, 0.45) 55%,
+    transparent 70%
+  );
+  background-size: 260% 100%;
+  mix-blend-mode: soft-light;
+  animation: foil-sweep 3.2s ease-in-out infinite;
+}
+@keyframes foil-sweep {
+  0% {
+    background-position: 120% 0;
+  }
+  60%,
+  100% {
+    background-position: -40% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goods-foil,
+  .wc-gem.r-legendary {
+    animation: none;
+  }
+}
+
+/* ----- Pack option rules line ----- */
+.pack-option-desc {
+  display: block;
+  max-width: 128px;
+  min-height: 2.4em;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--cream);
+}
+.pack-option-desc .chip-tag,
+.pack-option-desc .mult-tag,
+.pack-option-desc .xmult-tag,
+.pack-option-desc .money-tag {
+  font-size: 0.62em;
+  padding: 1px 3px;
+}
+@media (max-width: 700px) {
+  .pack-option-desc {
+    max-width: 96px;
+    font-size: 13px;
+  }
+}
+
+/* ================= Card tooltip (hover / long-press) ================= */
+.card-tip {
+  --tip-edge: var(--teal-bright);
+  position: fixed;
+  z-index: 200;
+  width: min(260px, calc(100vw - 16px));
+  padding: 10px 11px 9px;
+  border-radius: 8px;
+  background: rgba(10, 14, 22, 0.97);
+  border: 2px solid var(--tip-edge);
+  box-shadow:
+    0 0 0 2px #1a1d29,
+    0 0 16px color-mix(in srgb, var(--tip-edge) 40%, transparent),
+    0 10px 24px rgba(0, 0, 0, 0.6);
+  color: var(--cream);
+  font-size: 17px;
+  line-height: 1.2;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.12s,
+    transform 0.12s;
+}
+.card-tip.shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+.card-tip.tone-gold {
+  --tip-edge: var(--gold-bright);
+}
+.card-tip.tone-violet {
+  --tip-edge: #c084fc;
+}
+.card-tip.tone-crimson {
+  --tip-edge: var(--crimson-bright);
+}
+.tip-title {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--gold-bright);
+}
+.tip-kind {
+  margin: 3px 0 7px;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal-bright);
+}
+.tip-kind.r-uncommon {
+  color: #ff7d92;
+}
+.tip-kind.r-rare {
+  color: var(--gold-bright);
+}
+.tip-kind.r-legendary {
+  color: #ffb84d;
+  text-shadow: 0 0 8px rgba(255, 184, 77, 0.45);
+}
+.tip-kind.k-playbook {
+  color: #d6b4ff;
+}
+.tip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tip-rule {
+  font-size: 18px;
+}
+.tip-enh {
+  padding: 5px 7px;
+  border-radius: 5px;
+  border-left: 3px solid var(--enh, var(--gold));
+  background: color-mix(in srgb, var(--enh, var(--gold)) 14%, transparent);
+}
+.tip-enh-name {
+  color: var(--enh, var(--gold));
+}
+.tip-status {
+  color: var(--gold-bright);
+  font-size: 16px;
+}
+.tip-level {
+  font-size: 15px;
+  color: var(--cream-dim);
+}
+.tip-warn {
+  color: #ff8fa0;
+  font-size: 15px;
+}
+.tip-flavor {
+  color: var(--muted);
+  font-style: italic;
+  font-size: 15px;
+}
+.tip-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(127, 163, 157, 0.35);
+  font-size: 14px;
+  color: var(--cream-dim);
+}
+.tip-trigger {
+  color: var(--teal-bright);
+}
+
+/* Tray Playbooks are narrow: the art + Lv chip carry them, the tooltip has the name. */
+.goods.compact .wc-name {
+  display: none;
+}
+@media (max-width: 860px) {
+  /* Keep the Ante Special ribbon off the item name. */
+  .shop-item.ante-special .shop-item-info {
+    padding-top: 10px;
+  }
+}

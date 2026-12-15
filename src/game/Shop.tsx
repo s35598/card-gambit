@@ -1,12 +1,11 @@
 import { useState, type CSSProperties } from 'react';
-import { ENHANCEMENT_INFO, type Card } from '../core/cards';
+import type { Card } from '../core/cards';
 import { buyBlockReason, nextBlind, packPickBlockReason } from '../core/game';
 import { PACKS } from '../core/packs';
 import { consumableName, consumableText, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
 import type { GameState, PackId, ServiceId } from '../core/types';
 import { WILDS } from '../core/wildcards';
-import { PackCard } from '../ui/PackCard';
-import { PlaybookCard } from '../ui/PlaybookCard';
+import { PackCard, PlaybookCard, ServiceCard } from '../ui/GoodsCards';
 import { PlayingCard } from '../ui/PlayingCard';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
@@ -68,7 +67,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
               {featured && !item.sold && <div className="ante-special-badge pixel">Ante Special</div>}
               {item.kind === 'wild' ? (
                 <>
-                  <WildCardView def={WILDS[item.id]} price={item.price} showTip={false} />
+                  <WildCardView def={WILDS[item.id]} price={item.price} featured={featured} showTip={false} />
                   <div className="shop-item-info">
                     <div className="shop-item-name pixel">{WILDS[item.id].name}</div>
                     <div className={`shop-item-kind r-${WILDS[item.id].rarity}`}>{WILDS[item.id].rarity} wild card</div>
@@ -155,19 +154,6 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   );
 }
 
-function ServiceCard({ id, price, featured }: { id: ServiceId; price: number; featured?: boolean }) {
-  const s = SERVICES[id];
-  const color = s.enhancement ? ENHANCEMENT_INFO[s.enhancement].color : id === 'shredder' ? '#e8334f' : '#62f0d9';
-  return (
-    <div className={`goods-card service-card ${featured ? 'featured' : ''}`} style={{ '--svc': color } as CSSProperties}>
-      <span className="goods-glyph">{s.glyph}</span>
-      <span className="goods-title pixel">{s.name}</span>
-      <span className="goods-sub">Service</span>
-      <span className="wc-price">${price}</span>
-    </div>
-  );
-}
-
 interface DeckPickerProps {
   state: GameState;
   service: ServiceId;
@@ -192,7 +178,7 @@ function DeckPicker({ state, service, onCancel, onConfirm }: DeckPickerProps) {
         </p>
         <div className="deck-grid" style={{ '--card-w': '54px' } as CSSProperties}>
           {sortDeck(state.deck).map((c) => (
-            <PlayingCard key={c.id} card={c} selected={picked.includes(c.id)} onClick={() => toggle(c)} tilt={false} />
+            <PlayingCard key={c.id} card={c} selected={picked.includes(c.id)} onClick={() => toggle(c)} tilt={false} info />
           ))}
         </div>
         <div className="picker-actions">

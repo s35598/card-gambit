@@ -137,42 +137,6 @@
     0 0 12px rgba(232, 51, 79, 0.7);
   transform: rotate(-12deg);
 }
-.wc-tip {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%) translateY(6px);
-  width: 230px;
-  padding: 10px;
-  border-radius: 8px;
-  background: rgba(3, 16, 18, 0.97);
-  border: 1px solid var(--wc-edge);
-  box-shadow: 0 0 14px var(--wc-glow);
-  font-size: 17px;
-  line-height: 1.2;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.15s,
-    transform 0.15s;
-  z-index: 60;
-}
-@media (hover: hover) {
-  .wc:hover .wc-tip {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-.tray .wc-tip {
-  top: calc(100% + 10px);
-  bottom: auto;
-}
-.wc-tip-name {
-  font-family: var(--font-pixel);
-  font-size: 10px;
-  color: var(--gold-bright);
-  margin-bottom: 3px;
-}
 .wc-tip-rarity,
 .shop-item-kind {
   font-size: 14px;
@@ -198,12 +162,6 @@
   margin-top: 6px;
   color: var(--gold-bright);
   font-size: 16px;
-}
-.wc-tip-flavor {
-  margin-top: 6px;
-  color: var(--muted);
-  font-style: italic;
-  font-size: 15px;
 }
 .kw-tag {
   color: var(--cream);

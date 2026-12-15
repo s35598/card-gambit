@@ -67,6 +67,7 @@ function SortableCard({
           frozen={frozen}
           faceDown={faceDown}
           onClick={disabled ? undefined : () => onToggle(card.id)}
+          info
           className={`deal-in ${selected ? 'hand-lift' : ''}`}
         />
       </div>
@@ -192,7 +193,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
           </span>
         </button>
       </div>
-      <div className="hand-hint t-muted">Tap cards to select · drag to reorder (order matters for some Wild Cards)</div>
+      <div className="hand-hint t-muted">Tap cards to select · hover or long-press a card for details · drag to reorder</div>
     </div>
   );
 }
