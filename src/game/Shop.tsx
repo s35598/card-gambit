@@ -1,9 +1,11 @@
-import { useState, type CSSProperties } from 'react';
-import type { Card } from '../core/cards';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import { ENHANCEMENT_INFO, type Card } from '../core/cards';
+import { handBase } from '../core/hands';
+import { wildTrigger } from '../ui/tips';
 import { buyBlockReason, nextBlind, packPickBlockReason } from '../core/game';
 import { PACKS } from '../core/packs';
 import { consumableName, consumableText, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
-import type { GameState, PackId, ServiceId } from '../core/types';
+import type { ConsumableId, GameState, PackFamily, PackId, ServiceId } from '../core/types';
 import { WILDS } from '../core/wildcards';
 import { PackCard, PlaybookCard, ServiceCard } from '../ui/GoodsCards';
 import { PlayingCard } from '../ui/PlayingCard';
@@ -61,51 +63,51 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
           return (
             <div
               key={`${item.kind}-${item.id}-${i}`}
-              className={`shop-item panel ${item.sold ? 'sold' : ''} ${featured ? 'ante-special' : ''}`}
+              className={`shop-item panel shop-${item.kind} ${item.sold ? 'sold' : ''} ${featured ? 'ante-special' : ''}`}
               style={{ '--i': i } as CSSProperties}
             >
               {featured && !item.sold && <div className="ante-special-badge pixel">Ante Special</div>}
               {item.kind === 'wild' ? (
                 <>
-                  <WildCardView def={WILDS[item.id]} price={item.price} featured={featured} showTip={false} />
-                  <div className="shop-item-info">
-                    <div className="shop-item-name pixel">{WILDS[item.id].name}</div>
-                    <div className={`shop-item-kind r-${WILDS[item.id].rarity}`}>{WILDS[item.id].rarity} wild card</div>
-                    <div className="shop-item-text">
-                      <RichText text={WILDS[item.id].text} />
-                    </div>
-                  </div>
+                  <WildCardView def={WILDS[item.id]} price={item.price} featured={featured} />
+                  <ShopInfo
+                    name={WILDS[item.id].name}
+                    kind={`${WILDS[item.id].rarity} wild card`}
+                    kindClass={`r-${WILDS[item.id].rarity}`}
+                    text={WILDS[item.id].text}
+                    note={wildTrigger(WILDS[item.id])}
+                  />
                 </>
               ) : item.kind === 'consumable' ? (
                 <>
-                  <PlaybookCard id={item.id} level={state.handLevels[playbookType(item.id)]} price={item.price} featured={featured} />
-                  <div className="shop-item-info">
-                    <div className="shop-item-name pixel">{consumableName(item.id)}</div>
-                    <div className="shop-item-kind">Consumable · Lv.{state.handLevels[playbookType(item.id)]} now</div>
-                    <div className="shop-item-text">
-                      <RichText text={consumableText(item.id)} />
-                    </div>
-                  </div>
+                  <PlaybookCard id={item.id} level={state.handLevels[playbookType(item.id)]} price={item.price} featured={featured} tip />
+                  <ShopInfo
+                    name={consumableName(item.id)}
+                    kind="Playbook · hand upgrade"
+                    kindClass="k-playbook"
+                    text={consumableText(item.id)}
+                    note={<PlaybookLevelLine id={item.id} level={state.handLevels[playbookType(item.id)]} />}
+                  />
                 </>
               ) : item.kind === 'pack' ? (
                 <>
-                  <PackCard id={item.id as PackId} price={item.price} featured={featured} />
-                  <div className="shop-item-info">
-                    <div className="shop-item-name pixel">{PACKS[item.id].name}</div>
-                    <div className="shop-item-kind">
-                      Booster · {PACKS[item.id].picks} of {PACKS[item.id].options}
-                    </div>
-                    <div className="shop-item-text">{PACKS[item.id].text}</div>
-                  </div>
+                  <PackCard id={item.id as PackId} price={item.price} featured={featured} tip />
+                  <ShopInfo
+                    name={PACKS[item.id].name}
+                    kind={`Booster pack · keep ${PACKS[item.id].picks} of ${PACKS[item.id].options}`}
+                    kindClass="k-pack"
+                    text={packContents(item.id as PackId)}
+                  />
                 </>
               ) : (
                 <>
-                  <ServiceCard id={item.id} price={item.price} featured={featured} />
-                  <div className="shop-item-info">
-                    <div className="shop-item-name pixel">{SERVICES[item.id].name}</div>
-                    <div className="shop-item-kind">Deck service</div>
-                    <div className="shop-item-text">{SERVICES[item.id].text}</div>
-                  </div>
+                  <ServiceCard id={item.id} price={item.price} featured={featured} tip />
+                  <ShopInfo
+                    name={SERVICES[item.id].name}
+                    kind="Deck service · applied now"
+                    kindClass="k-service"
+                    text={serviceText(item.id)}
+                  />
                 </>
               )}
               <button
@@ -152,6 +154,64 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
       )}
     </div>
   );
+}
+
+function ShopInfo({
+  name,
+  kind,
+  kindClass = '',
+  text,
+  note,
+}: {
+  name: string;
+  kind: string;
+  kindClass?: string;
+  text: string;
+  note?: ReactNode;
+}) {
+  return (
+    <div className="shop-item-info">
+      <div className="shop-item-name pixel">{name}</div>
+      <div className={`shop-item-kind ${kindClass}`}>{kind}</div>
+      <div className="shop-item-text">
+        <RichText text={text} />
+      </div>
+      {note && <div className="shop-item-note">{note}</div>}
+    </div>
+  );
+}
+
+function PlaybookLevelLine({ id, level }: { id: ConsumableId; level: number }) {
+  const type = playbookType(id);
+  const now = handBase(type, level);
+  const next = handBase(type, level + 1);
+  return (
+    <>
+      Lv.{level} <RichText text={`[c:${now.chips}] × [m:${now.mult}]`} /> → Lv.{level + 1}{' '}
+      <RichText text={`[c:${next.chips}] × [m:${next.mult}]`} />
+    </>
+  );
+}
+
+const PACK_CONTENTS: Record<PackFamily, string> = {
+  joker: 'random Wild Cards for your tray',
+  standard: 'playing cards to add to your deck',
+  playbook: 'Playbooks that level up a poker hand',
+  enhancement: 'enhanced playing cards ([k:Etched], [k:Charged], [k:Crystal] …) for your deck',
+};
+
+function packContents(id: PackId): string {
+  const p = PACKS[id];
+  return `Opens ${p.options} ${PACK_CONTENTS[p.family]}. Keep [k:${p.picks}].`;
+}
+
+function serviceText(id: ServiceId): string {
+  const s = SERVICES[id];
+  if (s.enhancement) {
+    const e = ENHANCEMENT_INFO[s.enhancement];
+    return `Pick up to ${s.picks} cards in your deck. They become [k:${e.name}]: ${e.rich}.`;
+  }
+  return s.text;
 }
 
 interface DeckPickerProps {

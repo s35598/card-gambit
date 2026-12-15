@@ -284,3 +284,55 @@
     padding-top: 10px;
   }
 }
+
+/* ================= Shop items ================= */
+.shop-item {
+  --shop-accent: var(--teal-bright);
+  border-left: 3px solid var(--shop-accent);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--shop-accent) 10%, transparent), transparent 45%),
+    var(--panel-bg);
+}
+.shop-item.shop-consumable {
+  --shop-accent: #c084fc;
+}
+.shop-item.shop-pack {
+  --shop-accent: var(--crimson-bright);
+}
+.shop-item.shop-service {
+  --shop-accent: var(--gold-bright);
+}
+.shop-item.ante-special {
+  --shop-accent: var(--gold-bright);
+}
+.shop-item-kind.k-playbook {
+  color: #d6b4ff;
+}
+.shop-item-kind.k-pack {
+  color: #ff8fa0;
+}
+.shop-item-kind.k-service {
+  color: var(--gold-bright);
+}
+.shop-item-note {
+  margin-top: 4px;
+  font-size: clamp(11px, 1.7dvh, 14px);
+  color: var(--teal-bright);
+  opacity: 0.9;
+}
+.shop-item-note .chip-tag,
+.shop-item-note .mult-tag {
+  font-size: 0.7em;
+  padding: 0 3px;
+}
+@media (max-width: 860px) {
+  .shop-item-note {
+    display: none;
+  }
+}
+@media (min-height: 761px) and (min-width: 861px) {
+  /* Roomy desktop windows: let the shop card art breathe. */
+  .shop-item {
+    --wc-w: clamp(60px, 10dvh, 96px);
+  }
+}
