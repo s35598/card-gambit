@@ -1,0 +1,132 @@
+{
+  "project": "Card Gambit",
+  "style": "Dark retro-casino with CRT glow: deep teal/green felt, crimson and gold accents, pixel-art-inspired slightly painterly look. All art is original.",
+  "files": [
+    {
+      "file": "logo.png",
+      "size": "1386x462",
+      "aspect": "3:1",
+      "description": "\"CARD GAMBIT\" wordmark in gold-outlined crimson letters with a fan of cards and a spade behind, on a solid black background."
+    },
+    {
+      "file": "card-back.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "description": "Playing-card back with an ornate gold lattice over deep teal, a crimson diamond medallion with a gold eye-and-star, and a double gold border."
+    },
+    {
+      "file": "background.png",
+      "size": "1280x720",
+      "aspect": "16:9",
+      "description": "Subtle deep teal-green felt table with faint weave texture, dark vignette and thin gold art-deco corner ornaments; low contrast for readable UI."
+    },
+    {
+      "file": "wildcards/wild-01.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Fortune-teller cat",
+      "description": "A black cat in a crimson shawl gazing into a crystal ball full of suit symbols, surrounded by candles and teal smoke.",
+      "suggested_name": "Velvet Oracle",
+      "effect_theme": "Suit foresight: reveals or biases the next draws toward the suit you need; small bonus when the predicted suit is played."
+    },
+    {
+      "file": "wildcards/wild-02.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Clockwork gambler",
+      "description": "A brass automaton gentleman in a top hat and crimson waistcoat holding a fan of face-down cards, a clock with tick marks in its chest.",
+      "suggested_name": "Brass Tempo",
+      "effect_theme": "Tempo and precision: extra reward for playing hands in a set order or within a time limit."
+    },
+    {
+      "file": "wildcards/wild-03.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Lucky raven",
+      "description": "A glossy black raven with a crimson scarf perched on a pile of gold coins, holding a four-leaf clover.",
+      "suggested_name": "Clover Rook",
+      "effect_theme": "Luck: improves odds of lucky events, shop rerolls or bonus draws."
+    },
+    {
+      "file": "wildcards/wild-04.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Neon dice golem",
+      "description": "A chunky golem built from teal dice with glowing cyan pips and crimson seams, gold joints.",
+      "suggested_name": "Neon Pip Colossus",
+      "effect_theme": "Dice and chance: random multipliers, or bonuses based on pip counts."
+    },
+    {
+      "file": "wildcards/wild-05.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Card-shark fish",
+      "description": "A sly anthropomorphic shark in a pinstripe vest and gold bow tie fanning cards underwater.",
+      "suggested_name": "Deepwater Hustler",
+      "effect_theme": "Bluffing and stealing: gain value from discarded cards or from the opponent's side."
+    },
+    {
+      "file": "wildcards/wild-06.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Moon jester",
+      "description": "A grinning jester in crimson and gold juggling cards while sitting on a glowing crescent moon.",
+      "suggested_name": "Crescent Trickster",
+      "effect_theme": "Wild chaos: turns a random card wild or retriggers a random scored card."
+    },
+    {
+      "file": "wildcards/wild-07.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Coin-hoarding dragon",
+      "description": "An emerald dragon with crimson wings curled around a huge pile of gold coins.",
+      "suggested_name": "Gilded Hoarder",
+      "effect_theme": "Economy: earns interest or bonus coins for every coin held."
+    },
+    {
+      "file": "wildcards/wild-08.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Chess-knight croupier",
+      "description": "An anthropomorphic chess knight in a crimson croupier vest and visor holding a dealing shoe and rake, chess pieces on the table.",
+      "suggested_name": "Knight's Table",
+      "effect_theme": "Strategy: bonuses for straights, sequences or knight-like jumps between ranks."
+    },
+    {
+      "file": "wildcards/wild-09.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Ghost dealer",
+      "description": "A translucent teal ghost in a crimson vest and gold bow tie floating over a card table, dealing glowing cards.",
+      "suggested_name": "Spectral Dealer",
+      "effect_theme": "Second chances: returns one discarded card to hand or lets you replay a hand once."
+    },
+    {
+      "file": "wildcards/wild-10.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Magnet",
+      "description": "A large crimson-and-gold horseshoe magnet crackling with teal energy, attracting coins, chips and suit cards.",
+      "suggested_name": "Lodestone Lure",
+      "effect_theme": "Attraction: pulls matching ranks or suits together, helping pairs and flushes."
+    },
+    {
+      "file": "wildcards/wild-11.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Hourglass witch",
+      "description": "A witch in a deep teal robe and pointed hat holding a glowing hourglass with crimson sand, suit cards floating around.",
+      "suggested_name": "Sandglass Sorceress",
+      "effect_theme": "Time: extra discards or hands, or delays a penalty until later."
+    },
+    {
+      "file": "wildcards/wild-12.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Phoenix",
+      "description": "A crimson-and-gold phoenix with wings spread holding a golden card with one large spade.",
+      "suggested_name": "Ashen Phoenix",
+      "effect_theme": "Revival and scaling: comes back after a failed round once, or grows stronger each time it triggers."
+    }
+  ]
+}
