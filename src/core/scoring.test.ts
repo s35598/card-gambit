@@ -89,10 +89,11 @@ describe('enhancements', () => {
 
 describe('wild cards', () => {
   it('every wild card has unique id, art slot and text', () => {
-    expect(WILD_LIST.length).toBeGreaterThanOrEqual(20);
+    expect(WILD_LIST.length).toBe(60);
     expect(new Set(WILD_LIST.map((w) => w.id)).size).toBe(WILD_LIST.length);
     expect(new Set(WILD_LIST.map((w) => w.art)).size).toBe(WILD_LIST.length);
     for (const w of WILD_LIST) expect(w.text.length).toBeGreaterThan(5);
+    expect(WILD_LIST.filter((w) => w.rarity === 'legendary')).toHaveLength(2);
   });
 
   it('applies in left-to-right order: additive before multiplicative matters', () => {
@@ -145,6 +146,24 @@ describe('wild cards', () => {
     const r = score('KS KH', ctx({ wilds: [wild('crescent_trickster')] }));
     expect(r.chips).toBe(40);
     expect(r.events.some((e) => e.kind === 'retrigger')).toBe(true);
+  });
+
+  it('echo chamber retriggers every scored card', () => {
+    const r = score('KS KH', ctx({ wilds: [wild('echo_chamber')] }));
+    expect(r.chips).toBe(50);
+    expect(r.events.filter((e) => e.kind === 'retrigger')).toHaveLength(2);
+  });
+
+  it('expansion hand-type and scaling wilds apply', () => {
+    expect(score('8S 8D 4C 4H', ctx({ wilds: [wild('twin_suns')] })).mult).toBe(4);
+    expect(score('QS QH QD 3C 3S', ctx({ wilds: [wild('house_band')] })).mult).toBe(10);
+    expect(score('9S 9H 9D 9C', ctx({ wilds: [wild('quad_stack')] })).mult).toBe(21);
+    expect(score('KS KH', ctx({ wilds: [wild('blue_chip')] })).chips).toBe(55);
+    expect(score('AS AH', ctx({ wilds: [wild('ace_high')] })).chips).toBe(10 + 22 + 100);
+    expect(score('KS KH', ctx({ wilds: [wild('ante_scaler')], ante: 5 })).mult).toBe(7);
+    expect(score('KS KH', ctx({ wilds: [wild('deck_diet')], deckSize: 48 })).mult).toBe(14);
+    expect(score('KS KH', ctx({ wilds: [wild('felt_legend')] })).mult).toBe(4);
+    expect(score('KS KH', ctx({ wilds: [wild('snowdrift', 9)] })).chips).toBe(39);
   });
 
   it('dice are deterministic for a given RNG state', () => {
