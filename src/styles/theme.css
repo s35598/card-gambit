@@ -185,8 +185,10 @@ kbd {
   display: flex;
   gap: 4px;
   margin-left: auto;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
 }
 .navlink {
   font-family: var(--font-pixel);
@@ -544,16 +546,33 @@ kbd {
     font-size: 18px;
   }
   .topbar {
-    height: auto;
+    /* One compact row — wrapping nav ate ~90px and pushed the shop off-screen. */
+    height: 40px;
     padding: 4px 8px;
-    gap: 6px;
+    gap: 4px;
+    flex-wrap: nowrap;
   }
-  .topbar-logo img {
-    height: 26px;
+  .topbar-logo {
+    flex: 0 1 auto;
+    min-width: 0;
+    height: 24px;
+  }
+  .topbar-logo img,
+  .topbar-logo .logo-img {
+    height: 24px;
+    width: auto;
+    max-width: min(128px, 34vw);
+    object-fit: contain;
+    object-position: left center;
+  }
+  .topbar nav {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 2px;
   }
   .navlink {
-    font-size: 8px;
-    padding: 6px 6px;
+    font-size: 7px;
+    padding: 5px 5px;
   }
   .nav-long {
     display: none;
@@ -561,8 +580,23 @@ kbd {
   .nav-short {
     display: inline;
   }
+  .sound-control .btn,
+  .sound-control .sound-btn {
+    padding: 6px 8px;
+  }
   .page {
     padding: 12px 10px 40px;
+  }
+}
+@media (max-width: 400px) {
+  .topbar-logo img,
+  .topbar-logo .logo-img {
+    max-width: min(100px, 28vw);
+    height: 22px;
+  }
+  .navlink {
+    font-size: 6px;
+    padding: 4px 4px;
   }
 }
 

@@ -1379,12 +1379,11 @@
   letter-spacing: 0.06em;
 }
 .shop-item-text {
-  font-size: clamp(13px, 2.1dvh, 16px);
+  /* Prefer wrapping over ellipsis; clamp only as a last resort for extreme lengths. */
+  font-size: clamp(12px, 2dvh, 16px);
   line-height: 1.2;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .shop-buy {
   justify-self: start;
@@ -1404,6 +1403,7 @@
 .shop-item .goods-card {
   gap: 3px;
   padding: 4px;
+  overflow: hidden;
 }
 .shop-item .pack-glyph {
   font-size: calc(var(--wc-w) / 2.6);
@@ -1412,6 +1412,7 @@
 .shop-item .pack-card {
   gap: 3px;
   padding: 4px 3px;
+  overflow: hidden;
 }
 .shop-item .pack-seal {
   top: 4px;
@@ -1421,27 +1422,52 @@
 .shop-item .playbook-card-view .pb-frame {
   gap: 2px;
   padding: 6px 3px 8px;
+  overflow: hidden;
+}
+/* Tiny shop art (short / mobile): drop in-card labels — info column has the copy. */
+@media (max-height: 700px), (max-width: 860px) {
+  .shop-item .goods-title,
+  .shop-item .goods-sub,
+  .shop-item .pack-title,
+  .shop-item .pack-sub,
+  .shop-item .pack-seal,
+  .shop-item .pb-ribbon,
+  .shop-item .pb-hand,
+  .shop-item .pb-level,
+  .shop-item .pb-featured {
+    display: none;
+  }
+  .shop-item .goods-glyph,
+  .shop-item .pack-glyph,
+  .shop-item .pb-icon {
+    margin-top: 0;
+  }
+  .shop-item .pb-icon {
+    font-size: calc(var(--wc-w) / 2.2);
+  }
 }
 
-/* Short desktop / laptop windows: prefer more columns + tinier art over clipping. */
+/* Short desktop / laptop windows: tinier art; only add columns when wide enough. */
 @media (max-height: 720px) and (min-width: 861px) {
-  .shop-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .shop-item {
     --wc-w: clamp(34px, 7.5dvh, 56px);
   }
   .shop-item-text {
-    -webkit-line-clamp: 2;
+    font-size: clamp(12px, 1.9dvh, 14px);
+  }
+}
+@media (max-height: 720px) and (min-width: 1200px) {
+  .shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-height: 600px) and (min-width: 861px) {
-  .shop-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   .shop-item {
     --wc-w: clamp(30px, 6.8dvh, 48px);
     padding: 5px;
+  }
+  .shop-item-text {
+    font-size: clamp(11px, 1.85dvh, 13px);
   }
   .screen.shop .screen-hint {
     display: none;
@@ -1451,15 +1477,35 @@
     padding: 2px 4px;
   }
 }
-@media (max-height: 560px) and (min-width: 861px) {
+/* Narrow short windows (e.g. ~1024×515): stay 2-col so descriptions have room to wrap. */
+@media (max-height: 600px) and (min-width: 861px) and (max-width: 1199px) {
+  .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .shop-item {
-    --wc-w: clamp(28px, 6.2dvh, 42px);
+    --wc-w: clamp(28px, 6.4dvh, 44px);
+    padding: 5px 6px;
   }
   .shop-item .shop-item-kind {
-    display: none;
+    font-size: 11px;
+    margin-bottom: 1px;
   }
   .shop-item-text {
-    -webkit-line-clamp: 1;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+}
+@media (max-height: 600px) and (min-width: 1480px) {
+  .shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-height: 560px) and (min-width: 861px) {
+  .shop-item {
+    --wc-w: clamp(26px, 6dvh, 40px);
+  }
+  .shop-item-text {
+    font-size: 11px;
   }
 }
 
@@ -2320,13 +2366,51 @@
   .hand-hint {
     display: none;
   }
-  .screen.shop {
-    overflow: visible;
+  /* Mobile shop: fit the full inventory without page scroll. */
+  .game:has(.screen.shop) {
+    --wc-w: clamp(22px, 4.8dvh, 34px);
+    min-height: calc(100dvh - 40px);
+    height: calc(100dvh - 40px);
+    max-height: calc(100dvh - 40px);
+    overflow: hidden;
+    padding: 4px;
     gap: 4px;
-    padding: 2px;
+  }
+  .game:has(.screen.shop) .sb-hand,
+  .game:has(.screen.shop) .sb-score,
+  .game:has(.screen.shop) .sb-faces,
+  .game:has(.screen.shop) .sb-boss-rule {
+    display: none;
+  }
+  .game:has(.screen.shop) .sidebar {
+    gap: 3px;
+    padding: 4px;
+  }
+  .game:has(.screen.shop) .sb-stats {
+    gap: 3px;
+  }
+  .game:has(.screen.shop) .sb-buttons .btn {
+    padding: 4px 3px;
+    font-size: 6px;
+  }
+  .game:has(.screen.shop) .tray-label {
+    font-size: 10px;
+  }
+  .game:has(.screen.shop) .table {
+    gap: 2px;
+    min-height: 0;
+  }
+  .screen.shop {
+    overflow: hidden;
+    gap: 3px;
+    padding: 0;
+    min-height: 0;
   }
   .screen.shop .screen-hint {
     display: none;
+  }
+  .screen.shop .screen-title {
+    font-size: 11px;
   }
   .screen.shop .shop-head {
     flex-wrap: nowrap;
@@ -2336,34 +2420,32 @@
     flex-wrap: nowrap;
   }
   .screen.shop .shop-head-actions .btn {
-    padding: 6px 7px;
-    font-size: 7px;
-  }
-  .game:has(.screen.shop) {
-    --wc-w: clamp(26px, 5.5dvh, 38px);
-  }
-  .game:has(.screen.shop) .sb-hand,
-  .game:has(.screen.shop) .sb-score,
-  .game:has(.screen.shop) .sb-faces {
-    display: none;
-  }
-  .game:has(.screen.shop) .sidebar {
-    gap: 4px;
-    padding: 4px;
-  }
-  .game:has(.screen.shop) .sb-stats {
-    gap: 4px;
+    padding: 5px 6px;
+    font-size: 6px;
   }
   .shop-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
   }
   .shop-item {
-    --wc-w: clamp(36px, 7.5dvh, 52px);
-    padding: 5px;
+    --wc-w: clamp(30px, 6.5dvh, 44px);
+    padding: 4px;
+    gap: 3px 5px;
+  }
+  .shop-item .shop-item-kind {
+    display: none;
+  }
+  .shop-item-name {
+    font-size: 7px;
+    margin-bottom: 1px;
   }
   .shop-item-text {
-    -webkit-line-clamp: 2;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  .screen.shop .shop-buy.btn-sm {
+    padding: 4px 6px;
+    font-size: 7px;
   }
   .wc-tip {
     display: none;
@@ -2377,23 +2459,34 @@
   .hand-sort .sb-label {
     display: none;
   }
+  .game:has(.screen.shop) {
+    --wc-w: clamp(20px, 4.5dvh, 30px);
+  }
   .shop-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 3px;
   }
   .shop-item {
-    --wc-w: clamp(36px, 11vw, 56px);
-    padding: 6px;
-    gap: 4px 6px;
-  }
-  .shop-item .shop-item-kind {
-    display: none;
+    --wc-w: clamp(28px, 7vw, 40px);
+    padding: 4px;
+    gap: 3px 4px;
   }
   .shop-item-text {
-    -webkit-line-clamp: 2;
-    font-size: 13px;
+    font-size: 11px;
   }
-  .screen.shop .screen-hint {
-    font-size: 13px;
+}
+
+@media (max-width: 860px) and (max-height: 760px) {
+  .game:has(.screen.shop) .tray-label {
+    display: none;
+  }
+  .game:has(.screen.shop) .tray-row {
+    padding: 2px;
+  }
+  .shop-item {
+    --wc-w: clamp(24px, 5.5dvh, 36px);
+  }
+  .shop-item-text {
+    font-size: 11px;
   }
 }
