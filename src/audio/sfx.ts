@@ -1,26 +1,88 @@
 /**
- * Tiny synthesized sound kit (WebAudio, no audio files). Every sound is a few
- * oscillators with envelopes, so the whole kit weighs a couple of KB.
+ * Sound kit: synthesized blips (a few oscillators with envelopes, no files)
+ * plus a couple of recorded chiptune samples from public/fx/.
+ *
+ * Nothing makes a sound, and no AudioContext exists, until the first user
+ * interaction (pointer or key). Sound on/off and volume persist in localStorage.
  */
 
 const MUTE_KEY = 'card-gambit:muted';
+const VOLUME_KEY = 'card-gambit:volume';
+const MASTER_SCALE = 0.5;
+
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // storage may be unavailable (private mode); the setting still works for the session
+  }
+}
+
+function clamp01(x: number): number {
+  return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0.7;
+}
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let muted = typeof localStorage !== 'undefined' && localStorage.getItem(MUTE_KEY) === '1';
-const listeners = new Set<(muted: boolean) => void>();
+let unlocked = false;
+let muted = readStorage(MUTE_KEY) === '1';
+let volume = clamp01(Number(readStorage(VOLUME_KEY) ?? 0.7));
+const listeners = new Set<() => void>();
+
+export interface SoundSettings {
+  on: boolean;
+  volume: number;
+  /** False until the first pointer/key interaction; browsers block audio before that. */
+  unlocked: boolean;
+}
+let snapshot: SoundSettings = { on: !muted, volume, unlocked };
+
+function notify() {
+  snapshot = { on: !muted, volume, unlocked };
+  listeners.forEach((fn) => fn());
+}
 
 function audio(): AudioContext | null {
-  if (muted) return null;
+  if (muted || !unlocked || volume === 0) return null;
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.gain.value = 0.35;
+    master.gain.value = volume * MASTER_SCALE;
     master.connect(ctx.destination);
+    void loadSamples(ctx);
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
+}
+
+function unlock() {
+  if (unlocked) return;
+  unlocked = true;
+  ['pointerdown', 'keydown', 'touchend'].forEach((type) => window.removeEventListener(type, unlock, true));
+  audio();
+  notify();
+}
+
+if (typeof window !== 'undefined') {
+  ['pointerdown', 'keydown', 'touchend'].forEach((type) => window.addEventListener(type, unlock, true));
+}
+
+export function getSoundSettings(): SoundSettings {
+  return snapshot;
+}
+
+export function onSoundChange(fn: () => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }
 
 export function isMuted(): boolean {
@@ -29,17 +91,84 @@ export function isMuted(): boolean {
 
 export function setMuted(value: boolean): void {
   muted = value;
-  try {
-    localStorage.setItem(MUTE_KEY, value ? '1' : '0');
-  } catch {
-    // storage may be unavailable (private mode); muting still works for the session
-  }
-  listeners.forEach((fn) => fn(value));
+  writeStorage(MUTE_KEY, value ? '1' : '0');
+  if (muted) stopAllSamples();
+  else audio();
+  notify();
 }
 
-export function onMuteChange(fn: (muted: boolean) => void): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
+export function setVolume(value: number): void {
+  volume = clamp01(value);
+  writeStorage(VOLUME_KEY, String(Math.round(volume * 100) / 100));
+  if (ctx && master) master.gain.setTargetAtTime(volume * MASTER_SCALE, ctx.currentTime, 0.02);
+  if (volume === 0) stopAllSamples();
+  else audio();
+  notify();
+}
+
+/* ---------- Recorded samples (public/fx/<name>.ogg, .m4a fallback) ---------- */
+
+export type SampleName = 'joker-trigger' | 'big-win';
+const SAMPLE_NAMES: SampleName[] = ['joker-trigger', 'big-win'];
+const buffers = new Map<SampleName, AudioBuffer>();
+const playing = new Map<SampleName, { src: AudioBufferSourceNode; gain: GainNode }>();
+
+function sampleExt(): string {
+  const probe = document.createElement('audio');
+  return probe.canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a';
+}
+
+async function loadSamples(ac: AudioContext) {
+  const ext = sampleExt();
+  await Promise.all(
+    SAMPLE_NAMES.map(async (name) => {
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}fx/${name}.${ext}`);
+        if (!res.ok) return;
+        buffers.set(name, await ac.decodeAudioData(await res.arrayBuffer()));
+      } catch {
+        // A missing or undecodable sample just stays silent; the synth sounds still play.
+      }
+    }),
+  );
+}
+
+function stopSample(name: SampleName, fade = 0.06) {
+  const cur = playing.get(name);
+  if (!cur || !ctx) return;
+  const t = ctx.currentTime;
+  cur.gain.gain.cancelScheduledValues(t);
+  cur.gain.gain.setValueAtTime(cur.gain.gain.value, t);
+  cur.gain.gain.linearRampToValueAtTime(0, t + fade);
+  cur.src.stop(t + fade + 0.01);
+  playing.delete(name);
+}
+
+function stopAllSamples() {
+  SAMPLE_NAMES.forEach((n) => stopSample(n, 0.03));
+}
+
+/**
+ * Plays a recorded sample. A sample never overlaps itself: retriggering fades
+ * out the running copy first. Returns false if it could not play (sound off,
+ * not unlocked yet, or the file is unavailable) so callers can fall back.
+ */
+export function playSample(name: SampleName, gainValue = 1): boolean {
+  const ac = audio();
+  const buffer = buffers.get(name);
+  if (!ac || !master || !buffer) return false;
+  stopSample(name);
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  const gain = ac.createGain();
+  gain.gain.value = gainValue;
+  src.connect(gain).connect(master);
+  src.onended = () => {
+    if (playing.get(name)?.src === src) playing.delete(name);
+  };
+  src.start();
+  playing.set(name, { src, gain });
+  return true;
 }
 
 interface ToneOptions {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { preloadArt, ART_PATHS } from '../art/art';
+import { playFx, preloadFx } from '../fx/fx';
 import type { Card } from '../core/cards';
 import { evaluateHand } from '../core/evaluator';
 import {
@@ -68,6 +69,9 @@ function initialState(): GameState {
   return s;
 }
 
+/** A single hand scoring at least this share of the blind counts as a big hand. */
+const BIG_HAND_SHARE = 0.5;
+
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 export default function GamePage() {
@@ -85,6 +89,7 @@ export default function GamePage() {
   useEffect(() => {
     alive.current = true;
     preloadArt([ART_PATHS.cardBack, ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art))]);
+    preloadFx();
     return () => {
       alive.current = false;
     };
@@ -159,6 +164,11 @@ export default function GamePage() {
       if (ev.source.type === 'wild') {
         const uid = ev.source.uid;
         setWildBump((b) => ({ ...b, [uid]: (b[uid] ?? 0) + 1 }));
+        playFx('joker-trigger', document.querySelector(`[data-wild-uid="${uid}"]`), {
+          key: `wild-${uid}`,
+          scale: 2.4,
+          gain: 0.5,
+        });
       }
       a = {
         ...a,
@@ -182,8 +192,11 @@ export default function GamePage() {
     if (!alive.current) return;
     a = { ...a, activeId: null, popup: null, total: result.total };
     setAnim(a);
-    sfx.total();
     const target = state.round?.blind.target ?? 1;
+    const bigWin =
+      (report.outcome === 'won' || result.total >= target * BIG_HAND_SHARE) &&
+      playFx('big-win', document.querySelector('.play-area'), { scale: 0.85, maxSize: 760 });
+    if (!bigWin) sfx.total();
     if (result.total >= target) setShake('shake-hard');
     else if (result.total >= target * 0.35) setShake('shake');
     window.setTimeout(() => setShake(''), 650);
@@ -192,7 +205,7 @@ export default function GamePage() {
     setAnim(null);
     setState(report.state);
     if (report.spectral) push('The Spectral Dealer gives you that hand back!', 'good');
-    if (report.outcome === 'won') sfx.win();
+    if (report.outcome === 'won' && !bigWin) sfx.win();
     else if (report.outcome === 'saved') {
       sfx.levelUp();
       push(report.state.notice ?? 'Saved!', 'good');

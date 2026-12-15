@@ -2,7 +2,8 @@ import { lazy, Suspense } from 'react';
 import { useBackgroundArt } from './art/art';
 import { href, useRoute, type Route } from './router';
 import { Logo } from './ui/Logo';
-import { MuteButton } from './ui/MuteButton';
+import { SoundControl } from './ui/SoundControl';
+import { FxLayer } from './fx/FxLayer';
 import { MenuPage } from './pages/MenuPage';
 
 const GamePage = lazy(() => import('./game/GamePage'));
@@ -33,7 +34,7 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <MuteButton />
+        <SoundControl />
       </header>
       <main className="app-main">
         <Suspense fallback={<div className="page loading pixel">Shuffling…</div>}>
@@ -43,6 +44,7 @@ export default function App() {
           {route === 'menu' && <MenuPage />}
         </Suspense>
       </main>
+      <FxLayer />
     </div>
   );
 }

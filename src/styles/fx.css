@@ -1,0 +1,27 @@
+/*
+ * The effect clips are drawn on solid black. Screen blending turns black into
+ * "no change": the layer screens over the page, and each clip screens over the
+ * others, so overlapping effects never paint black boxes.
+ */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  overflow: hidden;
+}
+.fx-video {
+  position: absolute;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-layer {
+    display: none;
+  }
+}

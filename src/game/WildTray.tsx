@@ -23,7 +23,7 @@ function SortableWild({ inst, disabled, bump, selected, popup, onClick }: Sortab
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: inst.uid });
   const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 20 : undefined };
   return (
-    <div ref={setNodeRef} style={style} className="tray-slot" {...listeners}>
+    <div ref={setNodeRef} style={style} className="tray-slot" data-wild-uid={inst.uid} {...listeners}>
       {popup && (
         <span key={popup.key} className={`popup popup-${popup.kind}`}>
           {popup.label}
