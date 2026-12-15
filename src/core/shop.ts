@@ -101,6 +101,18 @@ function pickWildItem(rng: ReturnType<typeof streamRng>, ante: number, ownedIds:
   return { kind: 'wild', id: def.id, price: def.cost, sold: false };
 }
 
+function isRareOrBetter(id: WildId): boolean {
+  const def = WILD_LIST.find((w) => w.id === id);
+  return !!def && (def.rarity === 'rare' || def.rarity === 'legendary');
+}
+
+function pickRareWildItem(rng: ReturnType<typeof streamRng>, ownedIds: Set<WildId>, taken: Set<string>): ShopItem | null {
+  const pool = WILD_LIST.filter((w) => w.rarity === 'rare' && !ownedIds.has(w.id) && !taken.has(w.id));
+  if (pool.length === 0) return null;
+  const def = rng.pick(pool);
+  return { kind: 'wild', id: def.id, price: def.cost, sold: false };
+}
+
 function pickPlaybookItem(rng: ReturnType<typeof streamRng>, typeCounts: Partial<Record<HandType, number>>): ShopItem {
   const weights = playbookWeights(typeCounts);
   const type = rng.weighted(
@@ -156,6 +168,7 @@ export function generateShop(
   rerolls: number,
   owned: WildInstance[],
   typeCounts: Partial<Record<HandType, number>> = {},
+  opts: { guaranteeRare?: boolean } = {},
 ): ShopState {
   const rng = streamRng(seed, 'shop', ante, blindIndex, rerolls);
   const items: ShopItem[] = [];
@@ -165,6 +178,16 @@ export function generateShop(
   for (let i = 0; i < 2; i++) {
     const item = pickWildItem(rng, ante, ownedIds, taken());
     if (item) items.push(item);
+  }
+
+  // Ghost Deck: make sure one Wild Card slot is rare (or better).
+  if (opts.guaranteeRare && !items.some((it) => it.kind === 'wild' && isRareOrBetter(it.id))) {
+    const rare = pickRareWildItem(streamRng(seed, 'shop-rare', ante, blindIndex), ownedIds, new Set(items.map((it) => it.id)));
+    if (rare) {
+      const slot = items.findIndex((it) => it.kind === 'wild');
+      if (slot >= 0) items[slot] = rare;
+      else items.unshift(rare);
+    }
   }
 
   for (let i = 0; i < 2; i++) {

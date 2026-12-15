@@ -158,3 +158,89 @@
 .menu-fan .wc-name {
   display: none;
 }
+
+/* ---------- Daily challenge ---------- */
+.menu-daily {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.1;
+}
+.menu-daily-date {
+  font-size: 0.7em;
+  opacity: 0.8;
+}
+
+/* ---------- Starting deck picker ---------- */
+.deck-picker {
+  width: min(860px, 100%);
+  max-width: min(860px, 100%);
+}
+.deck-picker .modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.deck-picker .modal-head h2 {
+  margin: 0;
+}
+.deck-picker-seed {
+  margin: 0 0 10px;
+}
+.deck-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.deck-option {
+  --deck: var(--teal-bright);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 12px;
+  text-align: center;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid color-mix(in srgb, var(--deck) 45%, transparent);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    background 0.12s ease;
+}
+.deck-option:hover,
+.deck-option:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--deck);
+  background: color-mix(in srgb, var(--deck) 12%, transparent);
+  outline: none;
+}
+.deck-option-glyph {
+  font-size: 34px;
+  line-height: 1;
+  color: var(--deck);
+}
+.deck-option-name {
+  font-weight: 700;
+}
+.deck-option-text {
+  font-size: 15px;
+}
+.deck-red {
+  --deck: var(--crimson-bright);
+}
+.deck-gold {
+  --deck: var(--gold-bright);
+}
+.deck-half {
+  --deck: #c98bff;
+}
+.deck-ghost {
+  --deck: #b8c7d9;
+}

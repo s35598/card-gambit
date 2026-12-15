@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio/sfx';
 import { BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { startDeckOf } from '../core/decks';
 import { upcomingBlinds } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
@@ -175,6 +176,7 @@ export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenPro
           )}
           <div className="end-seed">
             Seed <span className="pixel">{state.seed}</span>
+            <span className="t-muted">· {startDeckOf(state).name}</span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>
               {copied ? 'Copied!' : 'Copy'}
             </button>

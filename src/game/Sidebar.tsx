@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
 import { SUIT_NAME } from '../core/cards';
+import { isDailySeed } from '../core/daily';
+import { startDeckOf } from '../core/decks';
 import { currentBlind, nextBlind } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
@@ -209,6 +211,8 @@ export function Sidebar({
       <div className="sb-seed">
         Seed <span className="pixel">{state.seed}</span>
         {state.endless && <span className="sb-endless">Endless</span>}
+        {isDailySeed(state.seed) && <span className="sb-endless">Daily</span>}
+        <span className="sb-deck t-muted">{startDeckOf(state).name}</span>
       </div>
     </aside>
   );

@@ -6,7 +6,8 @@ import {
   lakeSuitForHand,
   type BlindInfo,
 } from './blinds';
-import { cardCode, RANKS, standardDeck, SUITS, type Card } from './cards';
+import { cardCode, RANKS, SUITS, type Card } from './cards';
+import { START_DECKS, startDeckOf, type StartDeckId } from './decks';
 import { HAND_TYPES, type HandType } from './hands';
 import { Rng, streamRng } from './rng';
 import { scoreHand, shortHandsActive } from './scoring';
@@ -44,7 +45,8 @@ function clone(state: GameState): GameState {
   return structuredClone(state);
 }
 
-export function newGame(seed: string): GameState {
+export function newGame(seed: string, startDeck: StartDeckId = 'standard'): GameState {
+  const deckDef = START_DECKS[startDeck] ?? START_DECKS.standard;
   const handLevels = Object.fromEntries(HAND_TYPES.map((t) => [t, 1])) as Record<HandType, number>;
   return {
     version: SAVE_VERSION,
@@ -52,8 +54,8 @@ export function newGame(seed: string): GameState {
     ante: 1,
     blindIndex: 0,
     phase: 'blind_select',
-    money: START_MONEY,
-    deck: standardDeck(),
+    money: START_MONEY + deckDef.moneyBonus,
+    deck: deckDef.cards(),
     handLevels,
     wilds: [],
     consumables: [],
@@ -76,6 +78,7 @@ export function newGame(seed: string): GameState {
     nextUid: 1,
     notice: null,
     phoenixSaves: 0,
+    startDeck: deckDef.id,
   };
 }
 
@@ -86,6 +89,7 @@ export function currentBlind(state: GameState): BlindInfo {
 /** The blind the player will face next: after a win (cashout or shop) that is the one after the current blind. */
 export function nextBlind(state: GameState): BlindInfo {
   if (state.phase !== 'cashout' && state.phase !== 'shop') return currentBlind(state);
+  if (willRetryBlind(state)) return currentBlind(state);
   const ante = state.blindIndex === 2 ? state.ante + 1 : state.ante;
   return blindInfo(state.seed, ante, BLIND_KINDS[(state.blindIndex + 1) % 3]);
 }
@@ -193,7 +197,7 @@ export function startRound(prev: GameState): GameState {
 
   let hands = BASE_HANDS + sumModifier(wilds, 'hands');
   if (blind.boss === 'the_hourglass') hands = Math.min(hands, 2);
-  let discards = BASE_DISCARDS + sumModifier(wilds, 'discards');
+  let discards = BASE_DISCARDS + sumModifier(wilds, 'discards') + startDeckOf(state).discardBonus;
   if (blind.boss === 'the_miser') discards = 0;
   let handSize = BASE_HAND_SIZE + sumModifier(wilds, 'handSize');
   if (blind.boss === 'the_squeeze' || blind.boss === 'ev_genci') handSize -= 1;
@@ -437,7 +441,9 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
       if (phoenix && !isWildDisabled(state, phoenix.uid)) {
         state.wilds = state.wilds.filter((w) => w !== phoenix);
         state.phoenixSaves += 1;
-        state.notice = 'The Ashen Phoenix burned to ash and saved your run!';
+        state.notice = isRunWinningBlind(state)
+          ? 'The Ashen Phoenix saved your run, but the final boss still stands. Shop, then face it again!'
+          : 'The Ashen Phoenix burned to ash and saved your run!';
         outcome = 'saved';
         winRound(state, round, false);
       } else {
@@ -476,8 +482,16 @@ function winRound(state: GameState, round: RoundState, beaten: boolean): void {
   state.phase = 'cashout';
 }
 
+/** The very first shop of a run (after the Ante 1 Small Blind). */
+function isFirstShop(state: GameState): boolean {
+  return state.ante === 1 && state.blindIndex === 0;
+}
+
 function makeShop(state: GameState, rerolls: number) {
-  return generateShop(state.seed, state.ante, state.blindIndex, rerolls, state.wilds, state.stats.typeCounts);
+  const guaranteeRare = startDeckOf(state).rareFirstShop && isFirstShop(state) && rerolls === 0;
+  return generateShop(state.seed, state.ante, state.blindIndex, rerolls, state.wilds, state.stats.typeCounts, {
+    guaranteeRare,
+  });
 }
 
 export function discardCards(prev: GameState, ids: string[]): GameState {
@@ -510,6 +524,18 @@ function isRunWinningBlind(state: GameState): boolean {
   return !state.endless && state.ante === FINAL_ANTE && state.blindIndex === 2;
 }
 
+/** The final boss was only survived (phoenix), so the player faces it again after the shop. */
+export function willRetryBlind(state: GameState): boolean {
+  if (state.retryBlind) return true;
+  return state.phase === 'cashout' && isRunWinningBlind(state) && !roundBeaten(state);
+}
+
+/** True when the round being cashed out was actually beaten (not just survived by the phoenix). */
+function roundBeaten(state: GameState): boolean {
+  const round = state.round;
+  return !!round && round.score >= round.blind.target;
+}
+
 export function cashOut(prev: GameState): GameState {
   if (prev.phase !== 'cashout' || !prev.cashout) fail('Nothing to cash out.');
   const state = clone(prev);
@@ -519,9 +545,14 @@ export function cashOut(prev: GameState): GameState {
   state.cashout = null;
   state.notice = null;
   if (isRunWinningBlind(state)) {
-    state.phase = 'victory';
-    state.round = null;
-    return state;
+    if (roundBeaten(state)) {
+      state.phase = 'victory';
+      state.round = null;
+      return state;
+    }
+    // Survived the final boss only thanks to the phoenix: the run is not won.
+    // Shop as usual, then face the same boss again.
+    state.retryBlind = true;
   }
   state.round = null;
   state.phase = 'shop';
@@ -731,6 +762,11 @@ export function leaveShop(prev: GameState): GameState {
   const state = clone(prev);
   state.shop = null;
   state.packOffer = null;
+  if (state.retryBlind) {
+    state.retryBlind = false;
+    state.phase = 'blind_select';
+    return state;
+  }
   state.blindIndex += 1;
   if (state.blindIndex > 2) {
     state.blindIndex = 0;
