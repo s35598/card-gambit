@@ -21,6 +21,13 @@
 .pc-red {
   --pc-suit: #b0172f;
 }
+/* Four-colour deck: diamonds blue, clubs green, so suits are easy to tell apart. */
+.pc-suit-D {
+  --pc-suit: #1d5fc4;
+}
+.pc-suit-C {
+  --pc-suit: #1f7a3c;
+}
 .pc-inner {
   position: absolute;
   inset: 0;
@@ -269,4 +276,12 @@
   background:
     linear-gradient(45deg, transparent 47%, rgba(232, 51, 79, 0.8) 48%, rgba(232, 51, 79, 0.8) 52%, transparent 53%),
     linear-gradient(-45deg, transparent 47%, rgba(232, 51, 79, 0.8) 48%, rgba(232, 51, 79, 0.8) 52%, transparent 53%);
+}
+
+/* Four-colour deck for mini cards too. */
+.mini-card.suit-D {
+  color: #1d5fc4;
+}
+.mini-card.suit-C {
+  color: #1f7a3c;
 }

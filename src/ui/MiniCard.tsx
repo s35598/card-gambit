@@ -12,7 +12,7 @@ export function MiniCard({ card, className = '' }: MiniCardProps) {
   const c = indexToCard(card);
   return (
     <span
-      className={`mini-card ${isRed(c.suit) ? 'mini-red' : 'mini-black'} ${className}`}
+      className={`mini-card ${isRed(c.suit) ? 'mini-red' : 'mini-black'} suit-${c.suit} ${className}`}
       role="img"
       aria-label={`${rankName(c.rank)} of ${SUIT_NAME[c.suit]}`}
     >

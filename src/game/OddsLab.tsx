@@ -101,7 +101,7 @@ export function OddsLab({ state, selected, enabled, busy, onToggle, onSelect }: 
     ids.map((id) => {
       const c = byId.get(id);
       return c ? (
-        <span key={id} className={`mini-card ${isRed(c.suit) ? 'red' : ''}`}>
+        <span key={id} className={`mini-card ${isRed(c.suit) ? 'red' : ''} suit-${c.suit}`}>
           {cardLabel(c)}
         </span>
       ) : null;
