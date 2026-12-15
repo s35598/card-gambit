@@ -5,6 +5,7 @@ import { currentBlind, nextBlind } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
 import { WILDS } from '../core/wildcards';
+import { href } from '../router';
 import { FacePortrait } from '../ui/FacePortrait';
 import type { BossFaceMood, PlayerFaceMood } from './faceMood';
 import { fmtInt, fmtMult } from './format';
@@ -175,6 +176,9 @@ export function Sidebar({
         <button type="button" className="btn btn-ghost btn-sm" onClick={onDeck}>
           Deck
         </button>
+        <a className="btn btn-ghost btn-sm" href={href('achievements')}>
+          Badges
+        </a>
         <button
           type="button"
           className="btn btn-ghost btn-sm"

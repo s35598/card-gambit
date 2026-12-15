@@ -126,6 +126,7 @@ describe('music scene resolution', () => {
     expect(resolveMusicScene('menu', null)).toBe('menu');
     expect(resolveMusicScene('holdem', null)).toBe('menu');
     expect(resolveMusicScene('learn', null)).toBe('menu');
+    expect(resolveMusicScene('achievements', null)).toBe('menu');
     expect(
       resolveMusicScene('play', {
         phase: 'shop',
