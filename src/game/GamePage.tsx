@@ -74,7 +74,7 @@ export interface ScoringAnim {
 function initialState(): GameState {
   const pending = takePendingSeed();
   if (pending) {
-    const s = newGame(pending);
+    const s = newGame(pending.seed, pending.deck);
     saveGame(s);
     return s;
   }
@@ -434,7 +434,7 @@ export default function GamePage() {
 
   const newRun = (seed?: string) => {
     clearGame();
-    const next = newGame(seed ?? randomSeed());
+    const next = newGame(seed ?? randomSeed(), state.startDeck ?? 'standard');
     commit(next);
     setSelected([]);
     setAnim(null);

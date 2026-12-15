@@ -1,5 +1,6 @@
 import type { BossId, BlindInfo } from './blinds';
 import type { Card, Enhancement, Suit } from './cards';
+import type { StartDeckId } from './decks';
 import type { HandType } from './hands';
 
 export type WildId =
@@ -191,6 +192,13 @@ export interface GameState {
   notice: string | null;
   /** Rounds that were survived thanks to the phoenix. */
   phoenixSaves: number;
+  /** Starting deck picked for this run (missing in old saves = standard). */
+  startDeck?: StartDeckId;
+  /**
+   * The current blind was survived (Ashen Phoenix) but not beaten and must be
+   * fought again after the shop. Only used for the run-winning final boss.
+   */
+  retryBlind?: boolean;
 }
 
 /** Everything scoring needs to know about the run, independent of React. */

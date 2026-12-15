@@ -1,3 +1,4 @@
+import { isStartDeckId, type StartDeckId } from '../core/decks';
 import { SAVE_VERSION } from '../core/game';
 import type { GameState } from '../core/types';
 
@@ -78,20 +79,40 @@ export function saveSettings(s: Settings): void {
 
 const PENDING_SEED_KEY = 'card-gambit:pending-seed';
 
-/** The menu hands a requested seed to the game page through sessionStorage. */
-export function setPendingSeed(seed: string): void {
+export interface PendingRun {
+  seed: string;
+  deck: StartDeckId;
+}
+
+/** The menu hands a requested seed (and starting deck) to the game page through sessionStorage. */
+export function setPendingSeed(seed: string, deck: StartDeckId = 'standard'): void {
   try {
-    sessionStorage.setItem(PENDING_SEED_KEY, seed);
+    sessionStorage.setItem(PENDING_SEED_KEY, JSON.stringify({ seed, deck }));
   } catch {
     // ignore
   }
 }
 
-export function takePendingSeed(): string | null {
+/** Parses what setPendingSeed stored; older builds stored the bare seed string. */
+export function parsePendingRun(raw: string | null): PendingRun | null {
+  if (!raw) return null;
   try {
-    const seed = sessionStorage.getItem(PENDING_SEED_KEY);
+    const value = JSON.parse(raw) as Partial<PendingRun> | unknown;
+    if (value && typeof value === 'object' && typeof (value as PendingRun).seed === 'string') {
+      const { seed, deck } = value as PendingRun;
+      return { seed, deck: isStartDeckId(deck) ? deck : 'standard' };
+    }
+  } catch {
+    // Not JSON: a bare seed from an older build.
+  }
+  return { seed: raw, deck: 'standard' };
+}
+
+export function takePendingSeed(): PendingRun | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_SEED_KEY);
     sessionStorage.removeItem(PENDING_SEED_KEY);
-    return seed;
+    return parsePendingRun(raw);
   } catch {
     return null;
   }

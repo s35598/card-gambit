@@ -1,6 +1,8 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
 import { FINAL_ANTE } from '../core/blinds';
+import { dailySeed, utcDayKey } from '../core/daily';
+import { START_DECK_LIST, type StartDeckId } from '../core/decks';
 import { normalizeSeed, randomSeed } from '../core/rng';
 import { WILDS, WILD_LIST } from '../core/wildcards';
 import { clearGame, loadGame, loadRecords, setPendingSeed } from '../game/save';
@@ -20,14 +22,25 @@ export function MenuPage() {
   const save = useMemo(() => loadGame(), []);
   const records = useMemo(() => loadRecords(), []);
   const [seed, setSeed] = useState('');
+  /** Seed waiting for a starting deck; undefined = picker closed, null = random seed. */
+  const [picking, setPicking] = useState<string | null | undefined>(undefined);
   const active = save && save.phase !== 'game_over' && save.phase !== 'victory';
+  const today = dailySeed();
 
-  const startNew = (s?: string) => {
+  const launch = (s: string, deck: StartDeckId) => {
     sfx.play();
     clearGame();
-    setPendingSeed(s ? normalizeSeed(s) : randomSeed());
+    setPendingSeed(s, deck);
     navigate('play');
   };
+
+  const startNew = (s?: string) => {
+    sfx.click();
+    setPicking(s ? normalizeSeed(s) : null);
+  };
+
+  /** Daily challenge: same seed and the Standard Deck for everyone. */
+  const startDaily = () => launch(today, 'standard');
 
   return (
     <div className="page menu">
@@ -56,6 +69,16 @@ export function MenuPage() {
             onClick={() => startNew()}
           >
             {active ? 'New run' : 'Play'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-teal btn-lg menu-daily"
+            onPointerEnter={() => sfx.hover()}
+            onClick={startDaily}
+            title={`Seed ${today}: the same run for everyone until midnight UTC`}
+          >
+            Daily challenge
+            <span className="menu-daily-date">{utcDayKey()} UTC</span>
           </button>
         </div>
         <form
@@ -88,6 +111,14 @@ export function MenuPage() {
           </div>
         )}
       </section>
+
+      {picking !== undefined && (
+        <DeckPicker
+          seed={picking}
+          onPick={(deck) => launch(picking ?? randomSeed(), deck)}
+          onClose={() => setPicking(undefined)}
+        />
+      )}
 
       <section className="menu-fan" aria-hidden>
         {FAN.map((id, i) => (
@@ -161,6 +192,57 @@ export function MenuPage() {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+function DeckPicker({
+  seed,
+  onPick,
+  onClose,
+}: {
+  seed: string | null;
+  onPick: (deck: StartDeckId) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        className="modal panel deck-picker"
+        role="dialog"
+        aria-label="Choose a starting deck"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-head">
+          <h2>Choose a starting deck</h2>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        {seed && <p className="t-muted deck-picker-seed">Seed {seed}</p>}
+        <div className="deck-picker-grid">
+          {START_DECK_LIST.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              className={`deck-option deck-${d.id}`}
+              onPointerEnter={() => sfx.hover()}
+              onClick={() => onPick(d.id)}
+            >
+              <span className="deck-option-glyph" aria-hidden>
+                {d.glyph}
+              </span>
+              <span className="deck-option-name">{d.name}</span>
+              <span className="deck-option-text t-muted">{d.text}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
