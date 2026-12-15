@@ -7,6 +7,7 @@ import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
 import { WILDS } from '../core/wildcards';
 import { playFx, stopFx } from '../fx/fx';
+import { FacePortrait } from '../ui/FacePortrait';
 import { WildCardView } from '../ui/WildCardView';
 import { fmtInt } from './format';
 
@@ -22,15 +23,20 @@ export function BlindSelect({ state, onStart }: { state: GameState; onStart: () 
         {blinds.map((b, i) => {
           const boss = b.boss ? BOSSES[b.boss] : null;
           const status = i < state.blindIndex ? 'done' : i === state.blindIndex ? 'current' : 'later';
+          const portraitMood = status === 'done' ? 'defeated' : 'menacing';
           return (
             <div
               key={b.kind}
               className={`blind-card panel ${status} ${boss ? 'boss' : ''}`}
               style={boss ? ({ '--boss': boss.color } as CSSProperties) : undefined}
             >
-              <div className="blind-chip" aria-hidden>
-                <span>{boss ? boss.glyph : b.kind === 'small' ? 'S' : 'B'}</span>
-              </div>
+              {boss?.hasPortrait ? (
+                <FacePortrait kind="boss" mood={portraitMood} className="blind-face" />
+              ) : (
+                <div className="blind-chip" aria-hidden>
+                  <span>{boss ? boss.glyph : b.kind === 'small' ? 'S' : 'B'}</span>
+                </div>
+              )}
               <div className="blind-name pixel">{b.name}</div>
               {boss ? <div className="blind-rule">{bossRuleText(b)}</div> : <div className="blind-rule t-muted">No special rule</div>}
               <div className="blind-target">

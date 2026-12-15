@@ -13,8 +13,10 @@ export function isDebuffed(card: Card, ctx: Pick<ScoreContext, 'boss' | 'shadeSu
   return false;
 }
 
-export function shortHandsActive(ctx: Pick<ScoreContext, 'wilds' | 'wildsDisabled'>): boolean {
-  return !ctx.wildsDisabled && ctx.wilds.some((w) => WILDS[w.id].shortHands);
+export function shortHandsActive(ctx: Pick<ScoreContext, 'wilds' | 'wildsDisabled' | 'disabledWildUid'>): boolean {
+  if (ctx.wildsDisabled) return false;
+  const wilds = ctx.disabledWildUid ? ctx.wilds.filter((w) => w.uid !== ctx.disabledWildUid) : ctx.wilds;
+  return wilds.some((w) => WILDS[w.id].shortHands);
 }
 
 export const CRYSTAL_SHATTER_CHANCE = 0.25;
@@ -48,7 +50,11 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
     push('money', -played.length, { type: 'boss' }, `Taxman: -$${played.length}`);
   }
 
-  const wilds = ctx.wildsDisabled ? [] : ctx.wilds;
+  const wilds = ctx.wildsDisabled
+    ? []
+    : ctx.disabledWildUid
+      ? ctx.wilds.filter((w) => w.uid !== ctx.disabledWildUid)
+      : ctx.wilds;
   const debuffed = played.filter((c) => isDebuffed(c, ctx));
   const scoring = evaluation.scoring;
   const h: HandCtx = {

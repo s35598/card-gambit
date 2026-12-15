@@ -5,7 +5,7 @@ import { Rng, streamRng } from './rng';
 import { scoreHand, shortHandsActive } from './scoring';
 import { generateShop, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from './shop';
 import type { CashoutLine, GameState, RoundState, ScoreContext, ScoreResult, WildInstance } from './types';
-import { hasWild, sumModifier, WILDS, wildSellValue } from './wildcards';
+import { sumModifier, WILDS, wildSellValue } from './wildcards';
 
 export const SAVE_VERSION = 1;
 export const BASE_HANDS = 4;
@@ -76,20 +76,38 @@ export function upcomingBlinds(state: GameState): BlindInfo[] {
   return BLIND_KINDS.map((k) => blindInfo(state.seed, state.ante, k));
 }
 
-export function wildsDisabled(state: GameState): boolean {
-  return state.round?.blind.boss === 'the_static';
+/** True when a specific Wild Card is silenced by The Static this hand. */
+export function isWildDisabled(state: GameState, uid: string): boolean {
+  return state.round?.blind.boss === 'the_static' && state.round.disabledWildUid === uid;
+}
+
+/** @deprecated The Static no longer disables every Wild Card; prefer isWildDisabled. */
+export function wildsDisabled(_state: GameState): boolean {
+  return false;
 }
 
 export function activeWildList(state: GameState): WildInstance[] {
-  return wildsDisabled(state) ? [] : state.wilds;
+  const uid = state.round?.blind.boss === 'the_static' ? state.round.disabledWildUid : null;
+  if (!uid) return state.wilds;
+  return state.wilds.filter((w) => w.uid !== uid);
+}
+
+/** Pick which Wild Card The Static disables; prefers a different uid than `avoid`. */
+export function pickStaticDisabledUid(wilds: WildInstance[], rng: Rng, avoid: string | null = null): string | null {
+  if (wilds.length === 0) return null;
+  if (wilds.length === 1) return wilds[0].uid;
+  const pool = avoid ? wilds.filter((w) => w.uid !== avoid) : wilds;
+  return rng.pick(pool.length > 0 ? pool : wilds).uid;
 }
 
 export function scoreContext(state: GameState): ScoreContext {
   const round = state.round;
+  const disabledWildUid = round?.blind.boss === 'the_static' ? (round.disabledWildUid ?? null) : null;
   return {
     handLevels: state.handLevels,
     wilds: state.wilds,
-    wildsDisabled: wildsDisabled(state),
+    wildsDisabled: false,
+    disabledWildUid,
     money: state.money,
     handsLeft: round?.handsLeft ?? BASE_HANDS,
     discardsLeft: round?.discardsLeft ?? BASE_DISCARDS,
@@ -129,8 +147,7 @@ export function startRound(prev: GameState): GameState {
   if (prev.phase !== 'blind_select') fail('Not choosing a blind right now.');
   const state = clone(prev);
   const blind = currentBlind(state);
-  const disabled = blind.boss === 'the_static';
-  const wilds = disabled ? [] : state.wilds;
+  const wilds = state.wilds;
 
   let hands = BASE_HANDS + sumModifier(wilds, 'hands');
   if (blind.boss === 'the_hourglass') hands = Math.min(hands, 2);
@@ -145,6 +162,8 @@ export function startRound(prev: GameState): GameState {
   }
   const drawPile = streamRng(state.seed, 'deck', state.ante, state.blindIndex).shuffle(state.deck.map((c) => c.id));
 
+  const disabledWildUid = blind.boss === 'the_static' ? pickStaticDisabledUid(state.wilds, roundRng) : null;
+
   const round: RoundState = {
     blind,
     drawPile,
@@ -157,6 +176,8 @@ export function startRound(prev: GameState): GameState {
     rngState: roundRng.state,
     spectralUsed: false,
     handsPlayed: 0,
+    disabledWildUid,
+    freeDiscardAvailable: blind.boss === 'depo_canavari',
   };
   drawUp(round);
   state.round = round;
@@ -216,15 +237,21 @@ export function discardBlockReason(state: GameState, ids: string[]): string | nu
   if (state.phase !== 'round' || !round) return 'No round in progress.';
   if (ids.length === 0) return 'Select cards to discard.';
   if (ids.length > MAX_PLAY) return `You can discard at most ${MAX_PLAY} cards.`;
-  if (round.discardsLeft <= 0) return 'No discards left.';
+  const free = round.blind.boss === 'depo_canavari' && round.freeDiscardAvailable;
+  if (round.discardsLeft <= 0 && !free) return 'No discards left.';
   return null;
+}
+
+function wildActive(state: GameState, id: WildInstance['id']): boolean {
+  const inst = state.wilds.find((w) => w.id === id);
+  return !!inst && !isWildDisabled(state, inst.uid);
 }
 
 /** Score the selected cards without changing anything (used for previews and the Odds Lab). */
 export function previewPlay(state: GameState, ids: string[]): ScoreResult {
   const { played, held } = selectedInHandOrder(state, ids);
   const ctx = scoreContext(state);
-  if (!ctx.wildsDisabled && hasWild(state.wilds, 'snowball')) {
+  if (wildActive(state, 'snowball')) {
     ctx.wilds = ctx.wilds.map((w) => (w.id === 'snowball' ? { ...w, counter: w.counter + 1 } : w));
   }
   return scoreHand(ctx, played, held, new Rng(state.round!.rngState));
@@ -263,9 +290,17 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
   if (block) fail(block);
   const state = clone(prev);
   const round = state.round!;
-  const disabled = wildsDisabled(state);
 
-  if (!disabled) {
+  // Mid-run saves from before disabledWildUid existed still need a target.
+  if (round.blind.boss === 'the_static' && state.wilds.length > 0) {
+    if (!round.disabledWildUid || !state.wilds.some((w) => w.uid === round.disabledWildUid)) {
+      const fix = new Rng(round.rngState);
+      round.disabledWildUid = pickStaticDisabledUid(state.wilds, fix);
+      round.rngState = fix.state;
+    }
+  }
+
+  if (wildActive(state, 'snowball')) {
     for (const w of state.wilds) if (w.id === 'snowball') w.counter += 1;
   }
 
@@ -293,10 +328,20 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
   if (result.shattered.length) {
     const gone = new Set(result.shattered);
     state.deck = state.deck.filter((c) => !gone.has(c.id));
+    round.drawPile = round.drawPile.filter((id) => !gone.has(id));
+  }
+  // Depo Canavarı: non-scoring kickers are shelved to the bottom of the draw pile.
+  if (round.blind.boss === 'depo_canavari') {
+    const scoring = new Set(result.scoringIds);
+    const shattered = new Set(result.shattered);
+    for (const id of ids) {
+      if (scoring.has(id) || shattered.has(id)) continue;
+      round.drawPile.push(id);
+    }
   }
 
   let spectral = false;
-  const spectralDealer = !disabled && hasWild(state.wilds, 'spectral_dealer');
+  const spectralDealer = wildActive(state, 'spectral_dealer');
   if (
     spectralDealer &&
     !round.spectralUsed &&
@@ -320,7 +365,7 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
     const outOfCards = round.hand.length === 0;
     if (round.handsLeft <= 0 || outOfCards) {
       const phoenix = state.wilds.find((w) => w.id === 'ashen_phoenix');
-      if (phoenix) {
+      if (phoenix && !isWildDisabled(state, phoenix.uid)) {
         state.wilds = state.wilds.filter((w) => w !== phoenix);
         state.phoenixSaves += 1;
         state.notice = 'The Ashen Phoenix burned to ash and saved your run!';
@@ -330,6 +375,14 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
         outcome = 'lost';
         state.phase = 'game_over';
       }
+    } else {
+      if (round.blind.boss === 'the_static' && state.wilds.length > 0) {
+        // Next hand: re-roll the disabled Wild Card, preferring a different one.
+        const prevUid = round.disabledWildUid;
+        round.disabledWildUid = pickStaticDisabledUid(state.wilds, rng, prevUid);
+        round.rngState = rng.state;
+      }
+      if (round.blind.boss === 'depo_canavari') round.freeDiscardAvailable = true;
     }
   }
   return { state, result, outcome, spectral };
@@ -354,9 +407,13 @@ export function discardCards(prev: GameState, ids: string[]): GameState {
   selectedInHandOrder(state, ids);
   const set = new Set(ids);
   round.hand = round.hand.filter((id) => !set.has(id));
-  round.discardsLeft -= 1;
+  if (round.blind.boss === 'depo_canavari' && round.freeDiscardAvailable) {
+    round.freeDiscardAvailable = false;
+  } else {
+    round.discardsLeft -= 1;
+  }
   state.stats.cardsDiscarded += ids.length;
-  if (!wildsDisabled(state)) {
+  if (wildActive(state, 'deepwater_hustler')) {
     for (const w of state.wilds) if (w.id === 'deepwater_hustler') w.counter += 4 * ids.length;
   }
   drawUp(round);

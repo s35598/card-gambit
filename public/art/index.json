@@ -17,6 +17,105 @@
     "w": 60,
     "h": 90
   },
+  "faces/boss-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "01012c0af7",
+    "w": 64,
+    "h": 64
+  },
+  "faces/boss-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "983e68e3f5",
+    "w": 64,
+    "h": 64
+  },
+  "faces/boss-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "f665c3a40a",
+    "w": 64,
+    "h": 64
+  },
+  "faces/boss-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "ebcfd19cb5",
+    "w": 64,
+    "h": 64
+  },
+  "faces/face-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "59ed96b2a7",
+    "w": 64,
+    "h": 64
+  },
+  "faces/face-ecstatic": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "9c7b748217",
+    "w": 64,
+    "h": 64
+  },
+  "faces/face-happy": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "9915d0f79a",
+    "w": 64,
+    "h": 64
+  },
+  "faces/face-nervous": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "d8b1d16305",
+    "w": 64,
+    "h": 64
+  },
+  "faces/face-neutral": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "1c9a9c19e6",
+    "w": 64,
+    "h": 64
+  },
+  "faces/face-sad": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "0a2f1307b4",
+    "w": 64,
+    "h": 64
+  },
+  "faces/face-shocked": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "b9374227b5",
+    "w": 64,
+    "h": 64
+  },
   "logo": {
     "files": [
       "webp",

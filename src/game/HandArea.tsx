@@ -52,7 +52,7 @@ function SortableCard({ card, index, count, selected, debuffed, disabled, popup,
           selected={selected}
           debuffed={debuffed}
           onClick={disabled ? undefined : () => onToggle(card.id)}
-          className="deal-in"
+          className={`deal-in ${selected ? 'hand-lift' : ''}`}
         />
       </div>
     </div>
@@ -86,8 +86,11 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
     if (!el) return;
     const measure = () => {
       const W = el.clientWidth - 16;
-      const maxW = window.innerWidth < 700 ? 82 : 108;
-      const w = Math.max(44, Math.min(maxW, W / (n * 0.92)));
+      const byWidth = window.innerWidth < 700 ? 82 : 108;
+      // Short laptop windows: keep hand + action buttons fully on screen.
+      const byHeight = Math.floor(window.innerHeight * (window.innerHeight <= 600 ? 0.12 : 0.16));
+      const maxW = Math.min(byWidth, Math.max(36, byHeight));
+      const w = Math.max(34, Math.min(maxW, W / (n * 0.92)));
       const gap = 6;
       const overlap = n > 1 ? Math.max(-gap, (n * w - W) / (n - 1)) : 0;
       setDims({ w, overlap });

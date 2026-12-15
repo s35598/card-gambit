@@ -2,6 +2,9 @@
  * The effect clips are drawn on solid black. Screen blending turns black into
  * "no change": the layer screens over the page, and each clip screens over the
  * others, so overlapping effects never paint black boxes.
+ *
+ * Overlays live in a fixed viewport layer and are sized with object-fit:
+ * contain against min(vw, vh) so short laptop windows never clip them.
  */
 .fx-layer {
   position: fixed;
@@ -14,7 +17,9 @@
 .fx-video {
   position: absolute;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
+  max-width: min(100vw, 100vh);
+  max-height: min(100vw, 100vh);
   pointer-events: none;
   mix-blend-mode: screen;
   background: transparent;
@@ -29,11 +34,20 @@
     linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
   mask-composite: intersect;
 }
-.fx-boss-intro {
+.fx-boss-intro,
+.fx-depo-intro,
+.fx-depo-laugh,
+.fx-depo-defeat {
   mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+}
+.fx-skippable {
+  pointer-events: auto;
+  cursor: pointer;
 }
 .fx-card-burn {
   object-fit: fill;
+  max-width: none;
+  max-height: none;
   mask-image: linear-gradient(to bottom, transparent, #000 14%);
 }
 
@@ -48,8 +62,10 @@
 .fx-game-over {
   left: 50%;
   bottom: 0;
-  width: min(100dvh, 140vw);
-  height: min(100dvh, 140vw);
+  width: min(100dvh, 100vw, 140vw);
+  height: min(100dvh, 100vw);
+  max-width: min(100vw, 100vh);
+  max-height: min(100vw, 100vh);
   transform: translateX(-50%);
   mask-image:
     linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
@@ -71,6 +87,13 @@
   }
   100% {
     opacity: 0;
+  }
+}
+
+@media (max-height: 600px) {
+  .fx-game-over {
+    width: min(100dvh, 90vw);
+    height: min(100dvh, 90vw);
   }
 }
 

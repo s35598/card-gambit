@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { syncGameMusic } from '../audio/MusicController';
 import { sfx } from '../audio/sfx';
 import { preloadArt, ART_PATHS } from '../art/art';
-import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx } from '../fx/fx';
+import { shouldDepoLaugh, tickDepoLaughCooldown } from '../fx/depoFx';
+import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx, stopFx } from '../fx/fx';
 import type { Card } from '../core/cards';
 import { evaluateHand } from '../core/evaluator';
 import {
@@ -35,13 +37,20 @@ import { BlindSelect, CashoutScreen, EndScreen } from './screens';
 import { HandArea } from './HandArea';
 import { OddsLab } from './OddsLab';
 import { PlayArea } from './PlayArea';
+import { ScoreFly } from './ScoreFly';
 import { clearGame, loadGame, loadSettings, recordRun, saveGame, saveSettings, takePendingSeed, type Settings } from './save';
 import { Shop } from './Shop';
 import { Sidebar } from './Sidebar';
+import { useFaceMood } from './useFaceMood';
 import { useToasts } from './useToasts';
 import { WildTray, type TrayGhost } from './WildTray';
 import { DeckView, RunInfo } from './Modals';
 import '../styles/game.css';
+
+/** Whole scoring sequence budget at 1× (ms). Speed 2×/4× divides waits. */
+const SCORING_BUDGET_MS = 2000;
+const SCORING_INTRO_MS = 220;
+const SCORING_FINALE_MS = 380;
 
 export interface ScoringAnim {
   played: Card[];
@@ -53,6 +62,8 @@ export interface ScoringAnim {
   popup: { id: string; label: string; kind: ScoreEvent['kind']; key: number } | null;
   total: number | null;
   shattered: string[];
+  /** True when mult just jumped hard — triggers a bigger sidebar pop. */
+  multPop: boolean;
 }
 
 function initialState(): GameState {
@@ -104,16 +115,37 @@ export default function GamePage() {
   const [ghosts, setGhosts] = useState<TrayGhost[]>([]);
   const { toasts, push } = useToasts();
   const alive = useRef(true);
+  /** Hands remaining before Depo laugh may fire again (0 = allowed). */
+  const depoLaughCooldown = useRef(0);
   const busy = anim !== null;
+
+  const [flyScore, setFlyScore] = useState<{ amount: number; token: number } | null>(null);
+  const faceCtx = useMemo(
+    () => ({
+      bossActive: !!state.round?.blind.boss && state.phase === 'round',
+      handsLeft: state.round?.handsLeft ?? 4,
+    }),
+    [state.phase, state.round?.blind.boss, state.round?.handsLeft],
+  );
+  const { playerMood, bossMood, react: reactFace, resetFaces } = useFaceMood(faceCtx);
 
   useEffect(() => {
     alive.current = true;
-    preloadArt([ART_PATHS.cardBack, ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art))]);
+    preloadArt([
+      ART_PATHS.cardBack,
+      ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art)),
+      ...(['neutral', 'happy', 'ecstatic', 'sad', 'angry', 'nervous', 'shocked'] as const).map((m) => ART_PATHS.face(m)),
+      ...(['menacing', 'laughing', 'angry', 'defeated'] as const).map((m) => ART_PATHS.bossFace(m)),
+    ]);
     preloadFx();
     return () => {
       alive.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    syncGameMusic(state);
+  }, [state]);
 
   const commit = useCallback((next: GameState) => {
     setState(next);
@@ -165,8 +197,12 @@ export default function GamePage() {
 
   const runScoring = async (report: PlayReport, played: Card[]) => {
     const speed = settings.speed;
+    const reduced = prefersReducedMotion();
     const { result } = report;
-    const wait = (ms: number) => sleep(ms / speed);
+    const wait = (ms: number) => sleep(reduced ? Math.min(ms, 40) : ms / speed);
+    const n = Math.max(1, result.events.length);
+    const eventBudget = Math.max(200, SCORING_BUDGET_MS - SCORING_INTRO_MS - SCORING_FINALE_MS);
+    const perEvent = Math.max(45, Math.min(110, eventBudget / n));
     let a: ScoringAnim = {
       played,
       result,
@@ -177,10 +213,11 @@ export default function GamePage() {
       popup: null,
       total: null,
       shattered: [],
+      multPop: false,
     };
     setAnim(a);
     sfx.play();
-    await wait(550);
+    await wait(SCORING_INTRO_MS);
     let chipStep = 0;
     let multStep = 0;
     for (let i = 0; i < result.events.length; i++) {
@@ -196,6 +233,8 @@ export default function GamePage() {
           gain: 0.5,
         });
       }
+      const multJump = ev.mult > a.mult && (ev.kind === 'mult' || ev.kind === 'xmult');
+      const bigMult = multJump && (ev.kind === 'xmult' || ev.mult >= a.mult * 1.5 || ev.mult - a.mult >= 8);
       a = {
         ...a,
         step: i,
@@ -204,6 +243,7 @@ export default function GamePage() {
         activeId: id,
         popup: { id, label: ev.label, kind: ev.kind, key: i },
         shattered: ev.kind === 'shatter' ? [...a.shattered, id] : a.shattered,
+        multPop: bigMult,
       };
       setAnim(a);
       if (ev.kind === 'chips') sfx.chips(chipStep++);
@@ -212,27 +252,69 @@ export default function GamePage() {
       else if (ev.kind === 'money') sfx.money();
       else if (ev.kind === 'shatter') {
         if (!burnCards([{ key: id, el: document.querySelector(`.play-slot [data-card-id="${id}"]`) }])) sfx.shatter();
-      }
-      else if (ev.kind === 'retrigger') sfx.click();
+      } else if (ev.kind === 'retrigger') sfx.click();
       else if (ev.kind === 'debuffed') sfx.error();
-      await wait(Math.max(130, 430 - i * 18));
+      await wait(perEvent);
     }
     if (!alive.current) return;
-    a = { ...a, activeId: null, popup: null, total: result.total };
+    a = { ...a, activeId: null, popup: null, total: result.total, multPop: false };
     setAnim(a);
+    setFlyScore({ amount: result.total, token: Date.now() });
     const target = state.round?.blind.target ?? 1;
     const bigWin =
       (report.outcome === 'won' || result.total >= target * BIG_HAND_SHARE) &&
-      playFx('big-win', document.querySelector('.play-area'), { scale: 0.7, maxSize: 560 });
+      playFx('big-win', null, { viewport: true, scale: 0.9, maxSize: 640 });
     if (!bigWin) sfx.total();
-    if (result.total >= target) setShake('shake-hard');
-    else if (result.total >= target * 0.35) setShake('shake');
-    window.setTimeout(() => setShake(''), 650);
-    await wait(1100);
+    if (!reduced) {
+      if (result.total >= target) setShake('shake-hard');
+      else if (result.total >= target * 0.35) setShake('shake');
+      window.setTimeout(() => setShake(''), 650 / speed);
+    }
+    if (report.outcome === 'lost') {
+      reactFace({ type: 'blind_lost' });
+    } else {
+      reactFace({
+        type: 'hand_scored',
+        total: result.total,
+        target,
+        mult: result.mult,
+        baseMult: result.baseMult,
+        clearedBlind: report.outcome === 'won',
+      });
+    }
+
+    const bossId = state.round?.blind.boss;
+    if (bossId === 'depo_canavari') {
+      if (report.outcome === 'won') {
+        stopFx('depo-laugh');
+        playFx('depo-defeat', null, { viewport: true, scale: 0.9, maxSize: 640 });
+      } else {
+        const laughTick = tickDepoLaughCooldown(
+          depoLaughCooldown.current,
+          shouldDepoLaugh({ outcome: report.outcome, total: result.total, target }),
+        );
+        depoLaughCooldown.current = laughTick.next;
+        if (laughTick.play) {
+          playFx('depo-laugh', null, {
+            viewport: true,
+            scale: 0.85,
+            maxSize: 560,
+            loop: true,
+            skippable: true,
+            durationMs: 5000,
+          });
+        }
+      }
+    }
+
+    await wait(SCORING_FINALE_MS);
     if (!alive.current) return;
     const burned = state.wilds.filter((w) => !report.state.wilds.some((x) => x.uid === w.uid));
-    burnCards(burned.map((w) => ({ key: w.uid, el: wildEl(w.uid) })));
-    addGhosts(burned.map((inst) => ({ key: inst.uid, index: state.wilds.indexOf(inst), kind: 'wild', inst })));
+    if (burned.length) {
+      burnCards(burned.map((w) => ({ key: w.uid, el: wildEl(w.uid) })));
+      addGhosts(burned.map((inst) => ({ key: inst.uid, index: state.wilds.indexOf(inst), kind: 'wild', inst })));
+      if (report.outcome !== 'won') reactFace({ type: 'burn' });
+    }
     setAnim(null);
     setState(report.state);
     if (report.spectral) push('The Spectral Dealer gives you that hand back!', 'good');
@@ -275,6 +357,7 @@ export default function GamePage() {
       commit(discardCards(state, selected));
       setSelected([]);
       sfx.discard();
+      reactFace({ type: 'discard' });
     });
   };
 
@@ -295,8 +378,18 @@ export default function GamePage() {
       const next = startRound(state);
       commit(next);
       setSelected([]);
+      sfx.shuffle();
       next.round!.hand.forEach((_, i) => sfx.deal(i));
-      if (next.round!.blind.boss) playFx('boss-intro', document.querySelector('.table'), { scale: 0.62, maxSize: 520 });
+      if (next.round!.blind.boss === 'depo_canavari') {
+        depoLaughCooldown.current = 0;
+        playFx('depo-intro', null, { viewport: true, scale: 0.85, maxSize: 560 });
+        reactFace({ type: 'boss_intro' });
+      } else if (next.round!.blind.boss) {
+        playFx('boss-intro', null, { viewport: true, scale: 0.85, maxSize: 560 });
+        reactFace({ type: 'boss_intro' });
+      } else {
+        resetFaces();
+      }
     });
 
   const doCashOut = () =>
@@ -316,6 +409,7 @@ export default function GamePage() {
     commit(next);
     setSelected([]);
     setAnim(null);
+    resetFaces();
     sfx.click();
   };
 
@@ -400,6 +494,9 @@ export default function GamePage() {
         state={state}
         preview={preview}
         speed={settings.speed}
+        multPop={anim?.multPop ?? false}
+        playerMood={playerMood}
+        bossMood={bossMood}
         onSpeed={(speed) => updateSettings({ speed })}
         onDeck={() => setModal('deck')}
         onInfo={() => setModal('info')}
@@ -465,6 +562,8 @@ export default function GamePage() {
 
       {modal === 'deck' && <DeckView state={state} onClose={() => setModal(null)} />}
       {modal === 'info' && <RunInfo state={state} onClose={() => setModal(null)} />}
+
+      {flyScore && <ScoreFly amount={flyScore.amount} token={flyScore.token} />}
 
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (

@@ -1,14 +1,18 @@
 /**
- * Sound kit: synthesized blips (a few oscillators with envelopes, no files)
- * plus a couple of recorded chiptune samples from public/fx/.
+ * Sound kit: Kenney CC0 samples from public/sfx/ (ogg + m4a), plus improved
+ * procedural fallbacks (layered oscillators, noise, ADSR, light reverb).
  *
- * Nothing makes a sound, and no AudioContext exists, until the first user
- * interaction (pointer or key). Sound on/off and volume persist in localStorage.
+ * FX video one-shots still live under public/fx/ and play through playSample.
+ * Nothing makes a sound until the first user gesture. Mute/volume persist.
  */
+
+import { getAudioContext, isAudioUnlocked, onAudioUnlock } from './context';
+import { createCooldownGate, scoringPitchRate, varyPlayback } from './sfxUtil';
 
 const MUTE_KEY = 'card-gambit:muted';
 const VOLUME_KEY = 'card-gambit:volume';
-const MASTER_SCALE = 0.5;
+/** Keep SFX below unity so ~70% UI volume sits comfortably against music at ~35%. */
+const MASTER_SCALE = 0.45;
 
 function readStorage(key: string): string | null {
   try {
@@ -22,7 +26,7 @@ function writeStorage(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // storage may be unavailable (private mode); the setting still works for the session
+    // private mode / blocked storage — session still works
   }
 }
 
@@ -30,12 +34,20 @@ function clamp01(x: number): number {
   return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0.7;
 }
 
-let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let unlocked = false;
 let muted = readStorage(MUTE_KEY) === '1';
 let volume = clamp01(Number(readStorage(VOLUME_KEY) ?? 0.7));
 const listeners = new Set<() => void>();
+const cooldown = createCooldownGate(55, {
+  chips: 38,
+  mult: 55,
+  xmult: 90,
+  click: 70,
+  hover: 90,
+  select: 45,
+  deal: 28,
+  money: 70,
+});
 
 export interface SoundSettings {
   on: boolean;
@@ -43,38 +55,30 @@ export interface SoundSettings {
   /** False until the first pointer/key interaction; browsers block audio before that. */
   unlocked: boolean;
 }
-let snapshot: SoundSettings = { on: !muted, volume, unlocked };
+let snapshot: SoundSettings = { on: !muted, volume, unlocked: isAudioUnlocked() };
 
 function notify() {
-  snapshot = { on: !muted, volume, unlocked };
+  snapshot = { on: !muted, volume, unlocked: isAudioUnlocked() };
   listeners.forEach((fn) => fn());
 }
 
 function audio(): AudioContext | null {
-  if (muted || !unlocked || volume === 0) return null;
-  if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
-  if (!ctx) {
-    ctx = new AudioContext();
+  if (muted || !isAudioUnlocked() || volume === 0) return null;
+  const ctx = getAudioContext();
+  if (!ctx) return null;
+  if (!master) {
     master = ctx.createGain();
     master.gain.value = volume * MASTER_SCALE;
     master.connect(ctx.destination);
-    void loadSamples(ctx);
+    void loadAllBuffers(ctx);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 }
 
-function unlock() {
-  if (unlocked) return;
-  unlocked = true;
-  ['pointerdown', 'keydown', 'touchend'].forEach((type) => window.removeEventListener(type, unlock, true));
+onAudioUnlock(() => {
   audio();
   notify();
-}
-
-if (typeof window !== 'undefined') {
-  ['pointerdown', 'keydown', 'touchend'].forEach((type) => window.addEventListener(type, unlock, true));
-}
+});
 
 export function getSoundSettings(): SoundSettings {
   return snapshot;
@@ -100,14 +104,16 @@ export function setMuted(value: boolean): void {
 export function setVolume(value: number): void {
   volume = clamp01(value);
   writeStorage(VOLUME_KEY, String(Math.round(volume * 100) / 100));
+  const ctx = getAudioContext();
   if (ctx && master) master.gain.setTargetAtTime(volume * MASTER_SCALE, ctx.currentTime, 0.02);
   if (volume === 0) stopAllSamples();
   else audio();
   notify();
 }
 
-/* ---------- Recorded samples (public/fx/<name>.ogg, .m4a fallback) ---------- */
+/* ---------- Sample library (public/sfx + public/fx) ---------- */
 
+/** One-shots used by the FX video pipeline (public/fx/). */
 export type SampleName =
   | 'joker-trigger'
   | 'big-win'
@@ -115,8 +121,32 @@ export type SampleName =
   | 'card-burn'
   | 'game-over'
   | 'level-up'
-  | 'shop-buy';
-const SAMPLE_NAMES: SampleName[] = [
+  | 'shop-buy'
+  | 'depo-intro'
+  | 'depo-laugh'
+  | 'depo-defeat';
+
+/** Gameplay foley from public/sfx/ (Kenney CC0). */
+export type SfxSampleName =
+  | 'card-slide'
+  | 'card-slide-b'
+  | 'card-place'
+  | 'card-flip'
+  | 'shuffle'
+  | 'chip-clink'
+  | 'chip-lay'
+  | 'chip-stack'
+  | 'coin'
+  | 'click'
+  | 'hover'
+  | 'select'
+  | 'confirm'
+  | 'error'
+  | 'glass'
+  | 'cash-register'
+  | 'lose-sting';
+
+const FX_SAMPLES: SampleName[] = [
   'joker-trigger',
   'big-win',
   'boss-intro',
@@ -124,67 +154,135 @@ const SAMPLE_NAMES: SampleName[] = [
   'game-over',
   'level-up',
   'shop-buy',
+  'depo-intro',
+  'depo-laugh',
+  'depo-defeat',
 ];
-const buffers = new Map<SampleName, AudioBuffer>();
-const playing = new Map<SampleName, { src: AudioBufferSourceNode; gain: GainNode }>();
+
+const SFX_SAMPLES: SfxSampleName[] = [
+  'card-slide',
+  'card-slide-b',
+  'card-place',
+  'card-flip',
+  'shuffle',
+  'chip-clink',
+  'chip-lay',
+  'chip-stack',
+  'coin',
+  'click',
+  'hover',
+  'select',
+  'confirm',
+  'error',
+  'glass',
+  'cash-register',
+  'lose-sting',
+];
+
+type AnySample = SampleName | SfxSampleName;
+const buffers = new Map<AnySample, AudioBuffer>();
+const playing = new Map<string, { src: AudioBufferSourceNode; gain: GainNode }>();
 
 function sampleExt(): string {
   const probe = document.createElement('audio');
-  return probe.canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a';
+  return probe.canPlayType('audio/ogg; codecs="opus"') || probe.canPlayType('audio/ogg') ? 'ogg' : 'm4a';
 }
 
-async function loadSamples(ac: AudioContext) {
+async function fetchBuffer(ac: AudioContext, folder: 'fx' | 'sfx', name: string): Promise<AudioBuffer | null> {
   const ext = sampleExt();
-  await Promise.all(
-    SAMPLE_NAMES.map(async (name) => {
-      try {
-        const res = await fetch(`${import.meta.env.BASE_URL}fx/${name}.${ext}`);
-        if (!res.ok) return;
-        buffers.set(name, await ac.decodeAudioData(await res.arrayBuffer()));
-      } catch {
-        // A missing or undecodable sample just stays silent; the synth sounds still play.
-      }
-    }),
-  );
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}${folder}/${name}.${ext}`);
+    if (!res.ok) return null;
+    return await ac.decodeAudioData(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
 }
 
-function stopSample(name: SampleName, fade = 0.06) {
-  const cur = playing.get(name);
+async function loadAllBuffers(ac: AudioContext) {
+  await Promise.all([
+    ...FX_SAMPLES.map(async (name) => {
+      const buf = await fetchBuffer(ac, 'fx', name);
+      if (buf) buffers.set(name, buf);
+    }),
+    ...SFX_SAMPLES.map(async (name) => {
+      const buf = await fetchBuffer(ac, 'sfx', name);
+      if (buf) buffers.set(name, buf);
+    }),
+  ]);
+}
+
+function stopVoice(key: string, fade = 0.05) {
+  const cur = playing.get(key);
+  const ctx = getAudioContext();
   if (!cur || !ctx) return;
   const t = ctx.currentTime;
   cur.gain.gain.cancelScheduledValues(t);
-  cur.gain.gain.setValueAtTime(cur.gain.gain.value, t);
-  cur.gain.gain.linearRampToValueAtTime(0, t + fade);
-  cur.src.stop(t + fade + 0.01);
-  playing.delete(name);
+  cur.gain.gain.setValueAtTime(Math.max(0.0001, cur.gain.gain.value), t);
+  cur.gain.gain.linearRampToValueAtTime(0.0001, t + fade);
+  try {
+    cur.src.stop(t + fade + 0.01);
+  } catch {
+    /* already stopped */
+  }
+  playing.delete(key);
 }
 
 function stopAllSamples() {
-  SAMPLE_NAMES.forEach((n) => stopSample(n, 0.03));
+  [...playing.keys()].forEach((k) => stopVoice(k, 0.03));
+  cooldown.reset();
 }
 
 /**
- * Plays a recorded sample. A sample never overlaps itself: retriggering fades
- * out the running copy first. Returns false if it could not play (sound off,
- * not unlocked yet, or the file is unavailable) so callers can fall back.
+ * Plays a recorded FX sample. Retriggering fades out the running copy first.
+ * Returns false if unavailable so callers can fall back to synth.
  */
 export function playSample(name: SampleName, gainValue = 1): boolean {
+  return playBuffer(name, name, { gain: gainValue, exclusive: true });
+}
+
+interface PlayOpts {
+  gain?: number;
+  rate?: number;
+  exclusive?: boolean;
+  vary?: boolean;
+}
+
+function playBuffer(name: AnySample, voiceKey: string, opts: PlayOpts = {}): boolean {
   const ac = audio();
   const buffer = buffers.get(name);
   if (!ac || !master || !buffer) return false;
-  stopSample(name);
+  const vary = opts.vary === false ? { rate: 1, gain: 1 } : varyPlayback();
+  const rate = (opts.rate ?? 1) * vary.rate;
+  const gainValue = (opts.gain ?? 1) * vary.gain;
+  if (opts.exclusive !== false) stopVoice(voiceKey);
   const src = ac.createBufferSource();
   src.buffer = buffer;
+  src.playbackRate.value = rate;
   const gain = ac.createGain();
   gain.gain.value = gainValue;
   src.connect(gain).connect(master);
   src.onended = () => {
-    if (playing.get(name)?.src === src) playing.delete(name);
+    if (playing.get(voiceKey)?.src === src) playing.delete(voiceKey);
   };
   src.start();
-  playing.set(name, { src, gain });
+  playing.set(voiceKey, { src, gain });
   return true;
 }
+
+function trySfx(key: string, names: SfxSampleName[], opts: PlayOpts = {}): boolean {
+  const now = performance.now();
+  if (!cooldown.allow(key, now)) return false;
+  for (const name of names) {
+    if (playBuffer(name, `${key}:${name}`, { ...opts, exclusive: false })) {
+      cooldown.mark(key, now);
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- Procedural synthesis (fallback + layered hits) ---------- */
 
 interface ToneOptions {
   freq: number;
@@ -194,9 +292,37 @@ interface ToneOptions {
   delay?: number;
   volume?: number;
   attack?: number;
+  release?: number;
+  filterFreq?: number;
 }
 
-function tone({ freq, to, type = 'square', duration = 0.12, delay = 0, volume = 0.3, attack = 0.005 }: ToneOptions) {
+function connectBus(node: AudioNode, ac: AudioContext) {
+  if (!master) return;
+  // Tiny one-tap delay for a cheap "room" without stacking reverb noise.
+  const dry = ac.createGain();
+  dry.gain.value = 0.85;
+  const wet = ac.createGain();
+  wet.gain.value = 0.12;
+  const delay = ac.createDelay(0.2);
+  delay.delayTime.value = 0.045;
+  const filter = ac.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 2800;
+  node.connect(dry).connect(master);
+  node.connect(filter).connect(delay).connect(wet).connect(master);
+}
+
+function tone({
+  freq,
+  to,
+  type = 'triangle',
+  duration = 0.12,
+  delay = 0,
+  volume = 0.22,
+  attack = 0.008,
+  release,
+  filterFreq,
+}: ToneOptions) {
   const ac = audio();
   if (!ac || !master) return;
   const t0 = ac.currentTime + delay;
@@ -204,95 +330,227 @@ function tone({ freq, to, type = 'square', duration = 0.12, delay = 0, volume = 
   const gain = ac.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t0);
-  if (to) osc.frequency.exponentialRampToValueAtTime(to, t0 + duration);
+  if (to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + duration);
+  const rel = release ?? duration * 0.55;
   gain.gain.setValueAtTime(0.0001, t0);
   gain.gain.exponentialRampToValueAtTime(volume, t0 + attack);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-  osc.connect(gain).connect(master);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack + 0.01, duration - rel * 0.15));
+  if (filterFreq) {
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = filterFreq;
+    osc.connect(filter).connect(gain);
+  } else {
+    osc.connect(gain);
+  }
+  connectBus(gain, ac);
   osc.start(t0);
-  osc.stop(t0 + duration + 0.02);
+  osc.stop(t0 + duration + 0.03);
 }
 
-function noise(duration = 0.15, volume = 0.2, delay = 0, highpass = 1200) {
+function noiseBurst(duration = 0.12, volume = 0.15, delay = 0, highpass = 1200, lowpass = 8000) {
   const ac = audio();
   if (!ac || !master) return;
   const t0 = ac.currentTime + delay;
   const buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * duration), ac.sampleRate);
   const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  for (let i = 0; i < data.length; i++) {
+    const env = 1 - i / data.length;
+    data[i] = (Math.random() * 2 - 1) * env * env;
+  }
   const src = ac.createBufferSource();
   src.buffer = buffer;
-  const filter = ac.createBiquadFilter();
-  filter.type = 'highpass';
-  filter.frequency.value = highpass;
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = highpass;
+  const lp = ac.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = lowpass;
   const gain = ac.createGain();
-  gain.gain.value = volume;
-  src.connect(filter).connect(gain).connect(master);
+  gain.gain.setValueAtTime(volume, t0);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  src.connect(hp).connect(lp).connect(gain);
+  connectBus(gain, ac);
   src.start(t0);
+}
+
+/** Punchy sub hit under mult / x-mult. */
+function thump(freq = 70, volume = 0.28) {
+  tone({ freq, to: 40, type: 'sine', duration: 0.18, volume, attack: 0.004, filterFreq: 220 });
+  noiseBurst(0.06, 0.08, 0, 80, 400);
 }
 
 const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const semis = (base: number, n: number) => base * Math.pow(2, n / 12);
 
+function gated(key: string, fn: () => void): void {
+  if (!cooldown.try(key, performance.now())) return;
+  fn();
+}
+
 export const sfx = {
-  select: () => tone({ freq: 660, to: 880, duration: 0.06, volume: 0.15 }),
-  deselect: () => tone({ freq: 520, to: 400, duration: 0.06, volume: 0.12 }),
-  deal: (i = 0) => noise(0.05, 0.08, i * 0.03, 3000),
+  select: () => {
+    if (trySfx('select', ['select', 'click'], { gain: 0.55 })) return;
+    gated('select', () => tone({ freq: 720, to: 960, duration: 0.05, volume: 0.12, type: 'triangle' }));
+  },
+  deselect: () => {
+    if (trySfx('deselect', ['hover', 'click'], { gain: 0.4, rate: 0.9 })) return;
+    gated('deselect', () => tone({ freq: 520, to: 360, duration: 0.06, volume: 0.1, type: 'triangle' }));
+  },
+  hover: () => {
+    if (trySfx('hover', ['hover', 'click'], { gain: 0.28, rate: 1.05 })) return;
+    gated('hover', () => tone({ freq: 880, duration: 0.025, volume: 0.05, type: 'sine' }));
+  },
+  deal: (i = 0) => {
+    const name: SfxSampleName = i % 2 === 0 ? 'card-slide' : 'card-slide-b';
+    if (trySfx('deal', [name, 'card-slide'], { gain: 0.7, rate: 1 + i * 0.015 })) return;
+    gated('deal', () => {
+      noiseBurst(0.05, 0.07, i * 0.028, 2500, 9000);
+      tone({ freq: 180 + i * 8, duration: 0.04, volume: 0.06, type: 'triangle', delay: i * 0.028 });
+    });
+  },
   play: () => {
-    noise(0.12, 0.15, 0, 2000);
-    tone({ freq: 220, to: 440, duration: 0.15, type: 'triangle', volume: 0.2 });
+    if (trySfx('play', ['card-place', 'card-flip'], { gain: 0.75 })) {
+      trySfx('play2', ['card-flip'], { gain: 0.35, rate: 1.08 });
+      return;
+    }
+    gated('play', () => {
+      noiseBurst(0.1, 0.12, 0, 1800, 7000);
+      tone({ freq: 240, to: 420, duration: 0.12, type: 'triangle', volume: 0.16 });
+    });
   },
   discard: () => {
-    noise(0.18, 0.12, 0, 800);
-    tone({ freq: 300, to: 150, duration: 0.18, type: 'sawtooth', volume: 0.08 });
+    if (trySfx('discard', ['card-slide-b', 'card-slide'], { gain: 0.55, rate: 0.88 })) return;
+    gated('discard', () => {
+      noiseBurst(0.16, 0.1, 0, 600, 4000);
+      tone({ freq: 280, to: 140, duration: 0.16, type: 'sawtooth', volume: 0.06, filterFreq: 900 });
+    });
   },
-  chips: (step = 0) =>
-    tone({ freq: semis(392, PENTATONIC[Math.min(step, PENTATONIC.length - 1)]), duration: 0.09, volume: 0.18 }),
-  mult: (step = 0) =>
-    tone({
-      freq: semis(523, PENTATONIC[Math.min(step, PENTATONIC.length - 1)]),
-      duration: 0.11,
-      type: 'sawtooth',
-      volume: 0.12,
-    }),
+  shuffle: () => {
+    if (trySfx('shuffle', ['shuffle'], { gain: 0.65 })) return;
+    gated('shuffle', () => {
+      for (let i = 0; i < 5; i++) noiseBurst(0.05, 0.06, i * 0.04, 2000, 8000);
+    });
+  },
+  chips: (step = 0) => {
+    const rate = scoringPitchRate(step);
+    if (trySfx('chips', ['chip-clink', 'chip-lay', 'chip-stack'], { gain: 0.7, rate })) return;
+    gated('chips', () =>
+      tone({
+        freq: semis(392, PENTATONIC[Math.min(step, PENTATONIC.length - 1)]) * rate,
+        duration: 0.08,
+        volume: 0.16,
+        type: 'triangle',
+        filterFreq: 4200,
+      }),
+    );
+  },
+  mult: (step = 0) => {
+    const rate = scoringPitchRate(step, 0.035);
+    const hit = trySfx('mult', ['chip-stack', 'confirm'], { gain: 0.55, rate });
+    gated('mult-thump', () => thump(65 + step * 2, 0.22));
+    if (hit) return;
+    gated('mult', () => {
+      tone({
+        freq: semis(523, PENTATONIC[Math.min(step, PENTATONIC.length - 1)]) * rate,
+        duration: 0.1,
+        type: 'sawtooth',
+        volume: 0.1,
+        filterFreq: 1800,
+      });
+    });
+  },
   xmult: () => {
-    tone({ freq: 440, to: 1320, duration: 0.25, type: 'sawtooth', volume: 0.15 });
-    tone({ freq: 660, to: 1760, duration: 0.25, type: 'square', volume: 0.08, delay: 0.03 });
+    const hit = trySfx('xmult', ['confirm', 'glass'], { gain: 0.6, rate: 1.12 });
+    gated('xmult-thump', () => thump(55, 0.32));
+    if (hit) return;
+    gated('xmult', () => {
+      tone({ freq: 440, to: 1320, duration: 0.22, type: 'sawtooth', volume: 0.12, filterFreq: 2400 });
+      tone({ freq: 220, to: 110, duration: 0.2, type: 'sine', volume: 0.18, delay: 0.01 });
+    });
   },
   money: () => {
-    tone({ freq: 1318, duration: 0.07, volume: 0.15 });
-    tone({ freq: 1760, duration: 0.12, volume: 0.15, delay: 0.07 });
+    if (trySfx('money', ['coin', 'chip-stack'], { gain: 0.65 })) return;
+    gated('money', () => {
+      tone({ freq: 1318, duration: 0.06, volume: 0.12, type: 'triangle' });
+      tone({ freq: 1760, duration: 0.1, volume: 0.12, delay: 0.06, type: 'triangle' });
+    });
   },
   buy: () => {
-    tone({ freq: 784, duration: 0.07, volume: 0.15 });
-    tone({ freq: 1046, duration: 0.07, volume: 0.15, delay: 0.06 });
-    tone({ freq: 1568, duration: 0.12, volume: 0.15, delay: 0.12 });
+    if (trySfx('buy', ['confirm', 'coin'], { gain: 0.6 })) return;
+    gated('buy', () => {
+      tone({ freq: 784, duration: 0.06, volume: 0.12 });
+      tone({ freq: 1046, duration: 0.06, volume: 0.12, delay: 0.055 });
+      tone({ freq: 1568, duration: 0.1, volume: 0.12, delay: 0.11 });
+    });
   },
   sell: () => {
-    tone({ freq: 1046, duration: 0.07, volume: 0.15 });
-    tone({ freq: 784, duration: 0.1, volume: 0.15, delay: 0.06 });
+    if (trySfx('sell', ['coin', 'click'], { gain: 0.5, rate: 0.92 })) return;
+    gated('sell', () => {
+      tone({ freq: 1046, duration: 0.06, volume: 0.12 });
+      tone({ freq: 784, duration: 0.09, volume: 0.12, delay: 0.055 });
+    });
   },
   shatter: () => {
-    noise(0.35, 0.3, 0, 2500);
-    tone({ freq: 2400, to: 600, duration: 0.3, type: 'triangle', volume: 0.1 });
+    if (trySfx('shatter', ['glass', 'error'], { gain: 0.7 })) return;
+    gated('shatter', () => {
+      noiseBurst(0.28, 0.22, 0, 2200, 10000);
+      tone({ freq: 2400, to: 500, duration: 0.25, type: 'triangle', volume: 0.08 });
+    });
   },
   levelUp: () => {
-    [0, 4, 7, 12].forEach((n, i) => tone({ freq: semis(523, n), duration: 0.12, volume: 0.15, delay: i * 0.07 }));
+    if (trySfx('levelUp', ['confirm', 'cash-register'], { gain: 0.55 })) return;
+    gated('levelUp', () => {
+      [0, 4, 7, 12].forEach((n, i) =>
+        tone({ freq: semis(523, n), duration: 0.1, volume: 0.12, delay: i * 0.06, type: 'triangle' }),
+      );
+    });
   },
   total: () => {
-    tone({ freq: 196, to: 392, duration: 0.35, type: 'sawtooth', volume: 0.18 });
-    noise(0.3, 0.12, 0.05, 400);
+    if (trySfx('total', ['chip-stack', 'confirm'], { gain: 0.55, rate: 0.95 })) {
+      thump(80, 0.18);
+      return;
+    }
+    gated('total', () => {
+      tone({ freq: 196, to: 392, duration: 0.28, type: 'sawtooth', volume: 0.14, filterFreq: 1200 });
+      noiseBurst(0.22, 0.08, 0.04, 300, 2000);
+    });
   },
+  /** Round / blind win — cash-register moment. */
   win: () => {
-    [0, 4, 7, 12, 16, 19, 24].forEach((n, i) =>
-      tone({ freq: semis(392, n), duration: 0.16, volume: 0.15, delay: i * 0.08, type: 'square' }),
-    );
+    if (trySfx('win', ['cash-register', 'confirm'], { gain: 0.7 })) {
+      trySfx('win-coin', ['coin'], { gain: 0.4, rate: 1.1 });
+      return;
+    }
+    gated('win', () => {
+      [0, 4, 7, 12, 16].forEach((n, i) =>
+        tone({ freq: semis(392, n), duration: 0.14, volume: 0.12, delay: i * 0.07, type: 'triangle' }),
+      );
+      thump(90, 0.2);
+    });
   },
+  /** Lost blind — descending sting. */
   lose: () => {
-    [0, -3, -6, -12].forEach((n, i) =>
-      tone({ freq: semis(330, n), duration: 0.3, volume: 0.15, delay: i * 0.18, type: 'triangle' }),
-    );
+    if (trySfx('lose', ['lose-sting', 'error'], { gain: 0.65, rate: 0.95 })) return;
+    gated('lose', () => {
+      [0, -3, -7, -12].forEach((n, i) =>
+        tone({
+          freq: semis(330, n),
+          duration: 0.28,
+          volume: 0.14,
+          delay: i * 0.16,
+          type: 'triangle',
+          filterFreq: 1400,
+        }),
+      );
+    });
   },
-  error: () => tone({ freq: 140, duration: 0.15, type: 'square', volume: 0.12 }),
-  click: () => tone({ freq: 900, duration: 0.03, volume: 0.08 }),
+  error: () => {
+    if (trySfx('error', ['error'], { gain: 0.45 })) return;
+    gated('error', () => tone({ freq: 140, duration: 0.14, type: 'square', volume: 0.1, filterFreq: 600 }));
+  },
+  click: () => {
+    if (trySfx('click', ['click', 'hover'], { gain: 0.4 })) return;
+    gated('click', () => tone({ freq: 900, duration: 0.025, volume: 0.06, type: 'sine' }));
+  },
 };

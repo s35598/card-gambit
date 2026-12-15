@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { MAX_CONSUMABLES, MAX_WILDS, wildsDisabled } from '../core/game';
+import { isWildDisabled, MAX_CONSUMABLES, MAX_WILDS } from '../core/game';
 import { consumableName, consumableText, playbookType } from '../core/shop';
 import type { ConsumableId, GameState, WildInstance } from '../core/types';
 import { WILDS, wildSellValue } from '../core/wildcards';
@@ -84,7 +84,7 @@ export function WildTray({
   const [inspect, setInspect] = useState<string | null>(null);
   const [inspectConsumable, setInspectConsumable] = useState<number | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
-  const disabled = wildsDisabled(state);
+  const staticBoss = state.round?.blind.boss === 'the_static';
   const inspected = state.wilds.find((w) => w.uid === inspect);
   const over = state.phase === 'game_over' || state.phase === 'victory';
   const wildGhosts = ghosts.filter((g) => g.kind === 'wild');
@@ -114,7 +114,7 @@ export function WildTray({
                   <SortableWild
                     key={w.uid}
                     inst={w}
-                    disabled={disabled}
+                    disabled={isWildDisabled(state, w.uid)}
                     bump={bumps[w.uid] ?? 0}
                     selected={inspect === w.uid}
                     popup={popup && popup.id === w.uid ? popup : null}
@@ -161,7 +161,16 @@ export function WildTray({
             </div>
           </div>
         )}
-        {disabled && <div className="tray-static">The Static: Wild Cards are disabled this round</div>}
+        {staticBoss && (
+          <div className="tray-static">
+            {(() => {
+              const locked = state.wilds.find((w) => w.uid === state.round?.disabledWildUid);
+              return locked
+                ? `The Static: ${WILDS[locked.id].name} is disabled this hand`
+                : 'The Static: one Wild Card is disabled each hand';
+            })()}
+          </div>
+        )}
       </div>
 
       <div className="tray-consumables">

@@ -270,10 +270,11 @@ kbd {
   filter: brightness(1.15);
 }
 .btn:active:not(:disabled) {
-  transform: translateY(3px);
+  transform: translateY(3px) scale(0.97);
   box-shadow:
     0 1px 0 var(--btn-edge),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  filter: brightness(0.95);
 }
 .btn:disabled {
   opacity: 0.4;
@@ -330,10 +331,10 @@ kbd {
   top: calc(100% + 8px);
   right: 0;
   z-index: 120;
-  width: 260px;
+  width: 280px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 10px;
   padding: 12px 14px;
   background: rgba(3, 16, 18, 0.97);
   animation: pop-in 0.18s cubic-bezier(0.2, 1.4, 0.4, 1);

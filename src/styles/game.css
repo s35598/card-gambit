@@ -5,7 +5,8 @@
   min-height: 0;
 }
 .game {
-  --wc-w: 74px;
+  /* Tray / Wild Card width scales with short viewports (vh) and width. */
+  --wc-w: clamp(40px, 8.5vh, 74px);
   flex: 1;
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
@@ -14,7 +15,10 @@
   gap: 12px;
   padding: 12px;
   min-height: calc(100dvh - 48px);
+  height: calc(100dvh - 48px);
+  max-height: calc(100dvh - 48px);
   position: relative;
+  overflow: hidden;
 }
 .game > .sidebar {
   grid-column: 1;
@@ -31,9 +35,10 @@
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 
 /* ================= Sidebar ================= */
@@ -81,6 +86,94 @@
   color: #ffb3bf;
   font-size: 18px;
   margin-bottom: 6px;
+}
+.sb-free-discard {
+  font-size: 9px;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+  text-shadow: var(--glow-gold);
+}
+
+/* Doom-style reaction faces */
+.sb-faces {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: flex-end;
+}
+.sb-faces.with-boss {
+  justify-content: space-between;
+}
+.face-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.face-frame {
+  width: clamp(56px, min(12vh, 22vw), 120px);
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.08), transparent 55%),
+    #061a1c;
+  border: 2px solid rgba(217, 164, 65, 0.55);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.45),
+    0 4px 0 rgba(0, 0, 0, 0.45),
+    0 0 12px rgba(217, 164, 65, 0.18);
+  animation: face-bob 2.4s ease-in-out infinite;
+}
+.face-boss .face-frame {
+  border-color: color-mix(in srgb, var(--boss, var(--crimson)) 70%, #d9a441);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.45),
+    0 4px 0 rgba(0, 0, 0, 0.45),
+    0 0 14px color-mix(in srgb, var(--boss, var(--crimson)) 45%, transparent);
+}
+.face-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.face-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  color: var(--cream-dim);
+  background: #0a2426;
+}
+.face-label {
+  font-size: 8px;
+  color: var(--cream-dim);
+  max-width: 120px;
+  text-align: center;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes face-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+.blind-face {
+  margin: 0 auto 8px;
+}
+.blind-face .face-frame {
+  width: 96px;
 }
 .sb-target {
   display: grid;
@@ -182,6 +275,24 @@
   box-shadow:
     inset 0 -3px 0 rgba(0, 0, 0, 0.25),
     var(--glow-crimson);
+}
+.sb-mult-pop {
+  animation: mult-burst 0.38s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes mult-burst {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+    filter: brightness(1.7);
+    box-shadow:
+      inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+      0 0 22px rgba(232, 51, 79, 0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 .sb-x {
   color: var(--gold-bright);
@@ -443,53 +554,67 @@
 /* ================= Tray (wild cards + playbooks) ================= */
 .tray {
   display: flex;
-  gap: 12px;
+  gap: clamp(6px, 1.2vh, 12px);
   align-items: flex-start;
   flex-wrap: wrap;
+  flex: 0 0 auto;
 }
 .tray-wilds {
   flex: 1 1 auto;
   position: relative;
+  min-width: 0;
 }
 .tray-consumables {
   position: relative;
+  flex: 0 0 auto;
 }
 .tray-label {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: 15px;
+  font-size: clamp(11px, 2.4vh, 15px);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .tray-label .pixel {
-  font-size: 9px;
+  font-size: clamp(7px, 1.6vh, 9px);
 }
 .tray-row {
   display: flex;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 10px;
+  gap: clamp(4px, 0.8vh, 8px);
+  padding: clamp(3px, 0.7vh, 8px);
+  border-radius: 8px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(217, 164, 65, 0.2);
-  min-height: calc(var(--wc-w) * 1.5 + 18px);
+  min-height: 0;
   align-items: center;
 }
 .tray-slot {
   position: relative;
   touch-action: none;
+  z-index: 1;
+}
+.tray-slot:hover,
+.tray-slot:focus-within {
+  z-index: 25;
+}
+.tray-slot:hover .wc,
+.tray-slot:focus-within .wc,
+.tray-slot .wc.selected {
+  transform: scale(1.28);
+  transform-origin: bottom center;
 }
 .tray-empty {
   width: var(--wc-w);
   aspect-ratio: 2 / 3;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 1px dashed rgba(217, 164, 65, 0.22);
   background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0 6px, transparent 6px 12px);
 }
 .tray-empty.small {
-  width: calc(var(--wc-w) * 0.8);
+  width: calc(var(--wc-w) * 0.78);
 }
 .tray-inspect {
   position: absolute;
@@ -524,9 +649,9 @@
   font-size: 16px;
 }
 .playbook {
-  width: calc(var(--wc-w) * 0.8);
+  width: calc(var(--wc-w) * 0.78);
   aspect-ratio: 2 / 3;
-  border-radius: 8px;
+  border-radius: 6px;
   border: 2px solid var(--gold);
   background:
     radial-gradient(circle at 50% 35%, rgba(255, 211, 107, 0.25), transparent 60%),
@@ -536,37 +661,39 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 3px;
   cursor: pointer;
   font-family: inherit;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
   transition: transform 0.15s;
+  transform-origin: bottom center;
 }
 .playbook:hover,
 .playbook.selected {
-  transform: translateY(-4px);
+  transform: translateY(-2px) scale(1.22);
   box-shadow: var(--glow-gold);
+  z-index: 26;
 }
 .playbook-title {
-  font-size: 7px;
+  font-size: clamp(5px, 1.3vh, 7px);
   text-align: center;
-  line-height: 1.4;
+  line-height: 1.3;
   color: var(--gold-bright);
 }
 .playbook-sub {
-  font-size: 13px;
+  font-size: clamp(10px, 2vh, 13px);
   color: var(--cream-dim);
 }
 .playbook-hand {
-  font-size: 20px;
+  font-size: clamp(14px, 3vh, 20px);
   color: var(--gold-bright);
 }
 
 /* ================= Play area ================= */
 .play-area {
-  flex: 1;
-  min-height: 190px;
+  flex: 1 1 auto;
+  min-height: 0;
   border-radius: 14px;
   border: 1px solid rgba(217, 164, 65, 0.22);
   background:
@@ -576,10 +703,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: clamp(6px, 1.5vh, 14px);
   position: relative;
-  padding: 18px 10px;
-  overflow: hidden;
+  padding: clamp(6px, 1.5vh, 18px) 10px;
+  overflow: visible;
 }
 .play-idle {
   text-align: center;
@@ -768,6 +895,38 @@
   }
 }
 
+/* Flying score toward round total */
+.score-fly {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  z-index: 80;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.score-fly-num {
+  display: block;
+  font-size: clamp(22px, 4vw, 36px);
+  color: var(--gold-bright);
+  text-shadow:
+    0 2px 0 #6b1020,
+    var(--glow-gold);
+  animation: score-fly 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes score-fly {
+  0% {
+    transform: translate(0, 0) scale(1.35);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-42vw, -28vh) scale(0.45);
+    opacity: 0;
+  }
+}
+
 /* Screen shake */
 .shake {
   animation: shake 0.45s;
@@ -822,7 +981,9 @@
 .hand-area {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: clamp(4px, 0.8vh, 8px);
+  flex: 0 0 auto;
+  min-height: 0;
 }
 .hand-row {
   display: flex;
@@ -1371,7 +1532,6 @@
 @media (min-width: 861px) {
   /* Keep the whole table on one screen: the Odds Lab scrolls inside its own panel instead of stretching the page. */
   .game {
-    height: max(660px, calc(100dvh - 48px));
     grid-template-rows: auto minmax(0, 1fr);
   }
   .game > .odds-lab {
@@ -1386,6 +1546,138 @@
   }
 }
 
+/* Tall enough for the previous desktop floor without forcing short laptop windows to scroll. */
+@media (min-width: 861px) and (min-height: 720px) {
+  .game {
+    height: max(660px, calc(100dvh - 48px));
+    max-height: none;
+  }
+}
+
+/* Short / wide laptop windows (e.g. 1024×460) — keep trays tiny and hand/actions on screen. */
+@media (max-height: 600px) {
+  .game {
+    --wc-w: clamp(28px, 6vh, 42px);
+    gap: 4px;
+    padding: 4px 6px;
+    /* One row: sidebar + table share the clipped viewport height (sidebar was stretching the grid). */
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .game > .sidebar {
+    grid-row: 1;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .game > .odds-lab {
+    display: none !important;
+  }
+  .table {
+    grid-row: 1;
+    height: 100%;
+    max-height: 100%;
+  }
+  .sidebar {
+    gap: 4px;
+    padding: 6px;
+  }
+  .sb-blind {
+    padding: 6px;
+  }
+  .sb-boss-rule {
+    display: none;
+  }
+  .sb-faces {
+    gap: 4px;
+  }
+  .face-frame {
+    width: clamp(40px, 8.5vh, 56px);
+  }
+  .face-label {
+    display: none;
+  }
+  .sb-score-num {
+    font-size: 18px;
+  }
+  .sb-hand {
+    padding: 4px 6px;
+  }
+  .sb-chips,
+  .sb-mult {
+    font-size: 16px;
+    padding: 4px 8px;
+  }
+  .sb-stats {
+    gap: 4px;
+  }
+  .sb-buttons .btn {
+    padding: 4px 6px;
+    font-size: 7px;
+  }
+  .tray {
+    gap: 4px;
+  }
+  .tray-row {
+    padding: 2px 3px;
+    gap: 2px;
+    border-radius: 6px;
+  }
+  .tray-label {
+    font-size: 10px;
+    margin-bottom: 0;
+    letter-spacing: 0.06em;
+  }
+  .playbook-sub {
+    display: none;
+  }
+  .play-area {
+    padding: 2px 4px;
+    gap: 2px;
+    border-radius: 8px;
+  }
+  .play-idle {
+    transform: scale(0.85);
+  }
+  .play-idle p {
+    font-size: 14px;
+    margin: 0;
+  }
+  .play-idle-suits {
+    font-size: 18px;
+  }
+  .hand-row {
+    padding-top: 12px;
+    min-height: calc(var(--card-w, 56px) * 1.5 + 12px);
+  }
+  .hand-actions {
+    gap: 4px;
+  }
+  .hand-actions .btn-lg {
+    padding: 5px 8px;
+    font-size: 9px;
+    min-height: 0;
+  }
+  .hand-sort {
+    gap: 2px;
+  }
+  .hand-sort .btn {
+    padding: 2px 5px;
+    font-size: 6px;
+  }
+  .deck-pile {
+    transform: scale(0.85);
+    transform-origin: bottom right;
+  }
+  .hand-hint {
+    display: none;
+  }
+  .table {
+    gap: 2px;
+  }
+}
+
 @media (max-width: 1100px) {
   .game {
     grid-template-columns: 250px minmax(0, 1fr);
@@ -1397,7 +1689,10 @@
 
 @media (max-width: 860px) {
   .game {
-    --wc-w: 54px;
+    --wc-w: clamp(40px, 9vh, 54px);
+    height: auto;
+    max-height: none;
+    overflow: visible;
     grid-template-columns: 1fr;
     padding: 6px;
     gap: 6px;

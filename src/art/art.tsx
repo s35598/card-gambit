@@ -14,6 +14,8 @@ export const ART_PATHS = {
   cardBack: 'art/card-back',
   background: 'art/background',
   wildcard: (slot: string) => `art/wildcards/${slot}`,
+  face: (mood: string) => `art/faces/face-${mood}`,
+  bossFace: (mood: string) => `art/faces/boss-${mood}`,
 } as const;
 
 export function artUrl(path: string): string {
