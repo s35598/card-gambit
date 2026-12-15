@@ -274,10 +274,6 @@
   color: var(--teal-bright);
 }
 
-/* Tray Playbooks are narrow: the art + Lv chip carry them, the tooltip has the name. */
-.goods.compact .wc-name {
-  display: none;
-}
 @media (max-width: 860px) {
   /* Keep the Ante Special ribbon off the item name. */
   .shop-item.ante-special .shop-item-info {
@@ -334,5 +330,112 @@
   /* Roomy desktop windows: let the shop card art breathe. */
   .shop-item {
     --wc-w: clamp(60px, 10dvh, 96px);
+  }
+}
+
+/* Registered so a size computed from container units (cqi) resolves to px
+ * where it is declared, instead of being re-read inside each card (each .wc
+ * is its own container, which would shrink everything inside it). */
+@property --wc-w {
+  syntax: '<length-percentage>';
+  inherits: true;
+  initial-value: 74px;
+}
+
+/* ================= Tray: span the full width =================
+ * Desktop only. Wild Cards get five equal slots and Playbooks two, filling the
+ * whole bar (5 : 2). Cards grow with the slot, capped by a height budget so the
+ * hand and the shop still fit. */
+@media (min-width: 861px) {
+  .game {
+    --tray-h: 17vh;
+  }
+  .game:has(.screen.shop) {
+    --tray-h: 20dvh;
+  }
+  .table > .tray {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+    gap: 12px;
+  }
+  .table > .tray .tray-wilds,
+  .table > .tray .tray-consumables {
+    --wc-w: clamp(40px, min(calc(var(--tray-h) / 1.5), calc(100cqi / 7 - 24px)), 150px);
+    min-width: 0;
+  }
+  .table > .tray .tray-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(4px, 0.8vw, 10px);
+    padding: clamp(4px, 0.8vh, 8px);
+    align-items: center;
+  }
+  .table > .tray .tray-consumables .tray-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Every slot is a cell of the same height; the card sits in its middle. */
+  .table > .tray .tray-slot,
+  .table > .tray .tray-row > .playbook,
+  .table > .tray .tray-empty {
+    justify-self: stretch;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: calc(var(--wc-w) * 1.5 + 8px);
+    width: auto;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .table > .tray .tray-empty {
+    aspect-ratio: auto;
+  }
+  .table > .tray .tray-row > .playbook {
+    padding: 0;
+  }
+  .table > .tray .tray-row > .playbook .wc {
+    width: calc(var(--wc-w) * 0.9);
+    --wc-w: inherit;
+  }
+  .table > .tray .tray-row > .playbook:hover,
+  .table > .tray .tray-row > .playbook.selected {
+    transform: none;
+  }
+  .table > .tray .tray-row > .playbook .wc {
+    transition: transform 0.15s;
+    transform-origin: bottom center;
+  }
+  .table > .tray .tray-row > .playbook:hover .wc,
+  .table > .tray .tray-row > .playbook.selected .wc {
+    transform: translateY(-2px) scale(1.15);
+  }
+  .table > .tray .tray-label {
+    font-size: clamp(13px, 2vh, 17px);
+  }
+}
+@media (min-width: 861px) and (max-height: 760px) {
+  .game {
+    --tray-h: 12.75vh;
+  }
+  .game:has(.screen.shop) {
+    --tray-h: 13dvh;
+  }
+}
+@media (min-width: 861px) and (max-height: 600px) {
+  .game,
+  .game:has(.screen.shop) {
+    --tray-h: 9vh;
+  }
+}
+@media (max-width: 860px) {
+  /* Phones: spread the slots across the bar too. */
+  .table > .tray .tray-wilds {
+    flex: 1 1 auto;
+  }
+  .table > .tray .tray-wilds .tray-row {
+    justify-content: space-between;
+  }
+  .table > .tray .tray-consumables {
+    margin-left: auto;
   }
 }
