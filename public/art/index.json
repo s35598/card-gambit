@@ -1,62 +1,137 @@
 {
-  "background": [
-    "webp",
-    "png"
-  ],
-  "card-back": [
-    "webp",
-    "png"
-  ],
-  "logo": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-01": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-02": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-03": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-04": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-05": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-06": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-07": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-08": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-09": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-10": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-11": [
-    "webp",
-    "png"
-  ],
-  "wildcards/wild-12": [
-    "webp",
-    "png"
-  ]
+  "background": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "a10c62d4a7",
+    "w": 1280,
+    "h": 720
+  },
+  "card-back": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "11b14c5687",
+    "w": 600,
+    "h": 900
+  },
+  "logo": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "cc4bb103b9",
+    "w": 1140,
+    "h": 443
+  },
+  "wildcards/wild-01": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "e2862b1c52",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-02": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "6999c580b1",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-03": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "ec510222a8",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-04": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "f176e9afde",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-05": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "7ddb88f444",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-06": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "ea9150f312",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-07": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "472a44c337",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-08": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "d72213aa51",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-09": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "0d4f299659",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-10": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "b07f4cca14",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-11": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "d97aa68f18",
+    "w": 600,
+    "h": 900
+  },
+  "wildcards/wild-12": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "7b280e4fdd",
+    "w": 600,
+    "h": 900
+  }
 }

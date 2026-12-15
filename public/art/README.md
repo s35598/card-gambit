@@ -15,14 +15,26 @@ up on the next `npm run dev` or `npm run build`.
    over black) and trims the empty margin.
 2. **PNG fallback:** recompresses any PNG over 450 KB with palette
    quantisation, keeping the result only if it is smaller.
-3. **WebP:** writes a sibling `.webp` next to every PNG whenever the PNG is
-   newer. The game loads the WebP first and falls back to the PNG.
-4. **Index:** writes `index.json`, the list of images that exist, so the game
-   never requests a missing file. A slot that isn't listed uses its
-   placeholder.
+3. **WebP:** writes a sibling `.webp` next to every PNG whose content changed
+   (detected by hash, not file date). It uses lossless WebP whenever that is
+   at most 15% larger than lossy, which keeps pixel art crisp, and lossy
+   otherwise. The game loads the WebP first and falls back to the PNG.
+4. **Index:** writes `index.json` with, for each image, the formats that
+   exist, a content hash and the pixel size. The game never requests a file
+   that isn't listed; a slot that isn't listed uses its placeholder. URLs carry
+   the hash (`?v=…`), so a replaced image is never served from a stale cache.
 
 The script is idempotent. Commit the PNG, the generated `.webp` and the
 `index.json` together.
+
+### Replacing the art set
+
+Everything is keyed by filename. To swap in a different style, such as a
+pixel-art set, overwrite the PNGs under the same names and run `npm run art`
+(or just `npm run dev`). Sizes can differ: images are laid out at a fixed 2:3
+card shape, and anything narrower than 300 px is treated as low-resolution
+pixel art and scaled up with nearest-neighbour (`image-rendering: pixelated`)
+instead of being smoothed.
 
 ## Expected files
 

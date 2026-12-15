@@ -575,6 +575,10 @@ kbd {
   }
 }
 
+img.art-pixel {
+  image-rendering: pixelated;
+}
+
 /* ---------- Logo ---------- */
 .logo-img {
   display: block;
