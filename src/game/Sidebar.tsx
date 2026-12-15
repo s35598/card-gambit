@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { BOSSES, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { SUIT_NAME } from '../core/cards';
 import { currentBlind, nextBlind } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
+import { WILDS } from '../core/wildcards';
 import { FacePortrait } from '../ui/FacePortrait';
 import type { BossFaceMood, PlayerFaceMood } from './faceMood';
 import { fmtInt, fmtMult } from './format';
@@ -57,7 +59,12 @@ export function Sidebar({
   const progress = Math.min(1, score / blind.target);
   const showBlind = state.phase === 'round' || state.phase === 'cashout' || state.phase === 'game_over';
   const showBossPortrait = !!(boss?.hasPortrait && showBlind && state.phase !== 'shop');
-  const freeDiscard = round?.blind.boss === 'depo_canavari' && round.freeDiscardAvailable;
+  const freeDiscard = !!(boss?.inventoryCheck && round?.freeDiscardAvailable);
+  const lakeSuit = round?.blind.boss === 'bingol' ? round.blind.shadeSuit : undefined;
+  const shelvedWild =
+    round?.disabledWildUid && (round.blind.boss === 'the_static' || round.blind.boss === 'mega_depo')
+      ? state.wilds.find((w) => w.uid === round.disabledWildUid)
+      : undefined;
 
   return (
     <aside className="sidebar panel">
@@ -68,6 +75,16 @@ export function Sidebar({
             {blind.name}
           </div>
           {boss && <div className="sb-boss-rule">{bossRuleText(blind)}</div>}
+          {lakeSuit && (
+            <div className="sb-lake pixel">
+              {SUIT_NAME[lakeSuit]} in the lake
+            </div>
+          )}
+          {shelvedWild && (
+            <div className="sb-shelved pixel">
+              Shelved: {WILDS[shelvedWild.id].name}
+            </div>
+          )}
           {freeDiscard && <div className="sb-free-discard pixel">Free discard ready</div>}
           <div className="sb-target">
             <span className="t-muted">Score at least</span>
@@ -86,7 +103,14 @@ export function Sidebar({
 
       <div className={`sb-faces ${showBossPortrait ? 'with-boss' : ''}`}>
         <FacePortrait kind="player" mood={playerMood} label="You" />
-        {showBossPortrait && <FacePortrait kind="boss" mood={bossMood} label={boss!.name} />}
+        {showBossPortrait && (
+          <FacePortrait
+            kind="boss"
+            mood={bossMood}
+            assetKey={bossAssetKey(blind.boss)}
+            label={boss!.name}
+          />
+        )}
       </div>
 
       <div className="sb-score">

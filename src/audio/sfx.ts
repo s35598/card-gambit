@@ -47,6 +47,7 @@ const cooldown = createCooldownGate(55, {
   select: 45,
   deal: 28,
   money: 70,
+  thud: 45,
 });
 
 export interface SoundSettings {
@@ -113,6 +114,12 @@ export function setVolume(value: number): void {
 
 /* ---------- Sample library (public/sfx + public/fx) ---------- */
 
+/** Portrait-boss cinematic stems (keep in sync with fx.BOSS_FX_KEYS). */
+const BOSS_FX_KEYS = ['depo', 'tenma', 'evgenci', 'bingol', 'megadepo', 'jojo', 'kopek'] as const;
+const BOSS_FX_SAMPLES = BOSS_FX_KEYS.flatMap(
+  (k) => [`${k}-intro`, `${k}-laugh`, `${k}-defeat`] as const,
+);
+
 /** One-shots used by the FX video pipeline (public/fx/). */
 export type SampleName =
   | 'joker-trigger'
@@ -122,9 +129,7 @@ export type SampleName =
   | 'game-over'
   | 'level-up'
   | 'shop-buy'
-  | 'depo-intro'
-  | 'depo-laugh'
-  | 'depo-defeat';
+  | (typeof BOSS_FX_SAMPLES)[number];
 
 /** Gameplay foley from public/sfx/ (Kenney CC0). */
 export type SfxSampleName =
@@ -154,9 +159,7 @@ const FX_SAMPLES: SampleName[] = [
   'game-over',
   'level-up',
   'shop-buy',
-  'depo-intro',
-  'depo-laugh',
-  'depo-defeat',
+  ...BOSS_FX_SAMPLES,
 ];
 
 const SFX_SAMPLES: SfxSampleName[] = [
@@ -552,5 +555,9 @@ export const sfx = {
   click: () => {
     if (trySfx('click', ['click', 'hover'], { gain: 0.4 })) return;
     gated('click', () => tone({ freq: 900, duration: 0.025, volume: 0.06, type: 'sine' }));
+  },
+  /** Letter / name slam for Boss Intro. */
+  thud: () => {
+    gated('thud', () => thump(52, 0.24));
   },
 };

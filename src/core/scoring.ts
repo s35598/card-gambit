@@ -7,10 +7,34 @@ import { WILDS, type HandCtx } from './wildcards';
 
 export function isDebuffed(card: Card, ctx: Pick<ScoreContext, 'boss' | 'shadeSuit'>): boolean {
   if (ctx.boss === 'the_blackout' && isFace(card.rank)) return true;
-  if (ctx.boss === 'the_shade' && ctx.shadeSuit && card.suit === ctx.shadeSuit && card.enhancement !== 'prism') {
+  // The Shade (ante-fixed) and Bingöl (per-hand lake suit) share shadeSuit.
+  if (
+    (ctx.boss === 'the_shade' || ctx.boss === 'bingol') &&
+    ctx.shadeSuit &&
+    card.suit === ctx.shadeSuit &&
+    card.enhancement !== 'prism'
+  ) {
     return true;
   }
   return false;
+}
+
+/** Doktor: lowest-ranked played card is operated on (removed from scoring chips). Ties → first in play order. */
+export function doktorOperatedCard(played: Card[]): Card | null {
+  if (played.length === 0) return null;
+  let lowest = played[0];
+  for (let i = 1; i < played.length; i++) {
+    if (played[i].rank < lowest.rank) lowest = played[i];
+  }
+  return lowest;
+}
+
+/**
+ * JoJo Za Warudo: the first card in hand-order among those played is frozen
+ * (no chips / score). Same card is highlighted with the ice overlay in the UI.
+ */
+export function jojoFrozenCard(played: Card[]): Card | null {
+  return played.length > 0 ? played[0] : null;
 }
 
 export function shortHandsActive(ctx: Pick<ScoreContext, 'wilds' | 'wildsDisabled' | 'disabledWildUid'>): boolean {
@@ -55,7 +79,9 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
     : ctx.disabledWildUid
       ? ctx.wilds.filter((w) => w.uid !== ctx.disabledWildUid)
       : ctx.wilds;
-  const debuffed = played.filter((c) => isDebuffed(c, ctx));
+  const operated = ctx.boss === 'doktor' ? doktorOperatedCard(played) : null;
+  const frozen = ctx.boss === 'jojo' ? jojoFrozenCard(played) : null;
+  const debuffed = played.filter((c) => isDebuffed(c, ctx) || c === operated || c === frozen);
   const scoring = evaluation.scoring;
   const h: HandCtx = {
     ctx,
@@ -74,7 +100,8 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
   for (const card of scoring) {
     const src: ScoreSource = { type: 'card', id: card.id };
     if (debuffed.includes(card)) {
-      push('debuffed', 0, src, 'Debuffed');
+      const label = card === operated ? 'Operated' : card === frozen ? 'Frozen' : 'Debuffed';
+      push('debuffed', 0, src, label);
       continue;
     }
     const triggers = card === retriggered ? 2 : 1;
@@ -132,6 +159,7 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
     handLevel: level,
     scoringIds: scoring.map((c) => c.id),
     debuffedIds: debuffed.map((c) => c.id),
+    frozenId: frozen?.id ?? null,
     baseChips,
     baseMult,
     events,

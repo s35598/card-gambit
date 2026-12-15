@@ -80,15 +80,20 @@ export interface RoundState {
   spectralUsed: boolean;
   handsPlayed: number;
   /**
-   * The Static: uid of the Wild Card disabled for the current hand.
-   * Re-rolled (preferring a different one) after each scored hand.
+   * Wild Card uid disabled for the current hand (The Static every hand;
+   * Mega Depo Canavarı on every 2nd hand). Null when none.
    */
   disabledWildUid: string | null;
   /**
-   * Depo Canavarı: the next discard action this hand does not consume a discard.
-   * Refreshed after each scored hand (and at round start).
+   * Inventory Check bosses: the next discard action this hand does not
+   * consume a discard. Refreshed after each scored hand (and at round start).
    */
   freeDiscardAvailable: boolean;
+  /**
+   * Beyefendi Köpek: card ids currently shown face-down in hand.
+   * Re-rolled at the start of each scoring hand; cleared when played/discarded.
+   */
+  faceDownIds: string[];
 }
 
 export interface CashoutLine {
@@ -169,6 +174,8 @@ export interface ScoreResult {
   handLevel: number;
   scoringIds: string[];
   debuffedIds: string[];
+  /** JoJo Za Warudo: card id frozen this hand (also listed in debuffedIds). */
+  frozenId: string | null;
   baseChips: number;
   baseMult: number;
   events: ScoreEvent[];

@@ -53,7 +53,12 @@ export function PlayArea({ state, anim }: PlayAreaProps) {
               style={{ ['--i' as string]: i } as CSSProperties}
             >
               <div className="play-shake">
-                <PlayingCard card={card} tilt={false} debuffed={anim.result.debuffedIds.includes(card.id)} />
+                <PlayingCard
+                  card={card}
+                  tilt={false}
+                  frozen={anim.result.frozenId === card.id}
+                  debuffed={anim.result.debuffedIds.includes(card.id) && anim.result.frozenId !== card.id}
+                />
               </div>
               {popup && (
                 <span key={popup.key} className={`popup popup-${popup.kind}`}>

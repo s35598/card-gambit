@@ -15,7 +15,12 @@ export const ART_PATHS = {
   background: 'art/background',
   wildcard: (slot: string) => `art/wildcards/${slot}`,
   face: (mood: string) => `art/faces/face-${mood}`,
-  bossFace: (mood: string) => `art/faces/boss-${mood}`,
+  /**
+   * `assetKey` defaults to the shared `boss` pack; portrait bosses pass their own.
+   * Pass `full: true` for `{assetKey}-{mood}-full` (Boss Intro / large display).
+   */
+  bossFace: (mood: string, assetKey = 'boss', full = false) =>
+    full ? `art/faces/${assetKey}-${mood}-full` : `art/faces/${assetKey}-${mood}`,
 } as const;
 
 export function artUrl(path: string): string {

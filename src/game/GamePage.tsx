@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { syncGameMusic } from '../audio/MusicController';
 import { sfx } from '../audio/sfx';
 import { preloadArt, ART_PATHS } from '../art/art';
-import { shouldDepoLaugh, tickDepoLaughCooldown } from '../fx/depoFx';
-import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx, stopFx } from '../fx/fx';
+import { shouldBossLaugh, tickBossLaughCooldown } from '../fx/bossCinematic';
+import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx, stopFx, type FxName } from '../fx/fx';
 import type { Card } from '../core/cards';
 import { evaluateHand } from '../core/evaluator';
+import { BOSSES, type BlindInfo } from '../core/blinds';
 import {
   buyItem,
   cashOut,
   continueEndless,
+  currentBlind,
   discardBlockReason,
   discardCards,
   GameError,
@@ -33,6 +35,7 @@ import { HAND_INFO, handBase, type HandType } from '../core/hands';
 import { randomSeed } from '../core/rng';
 import type { GameState, ScoreEvent, ScoreResult } from '../core/types';
 import { WILD_LIST } from '../core/wildcards';
+import { BossIntroScreen } from './BossIntroScreen';
 import { BlindSelect, CashoutScreen, EndScreen } from './screens';
 import { HandArea } from './HandArea';
 import { OddsLab } from './OddsLab';
@@ -115,11 +118,13 @@ export default function GamePage() {
   const [ghosts, setGhosts] = useState<TrayGhost[]>([]);
   const { toasts, push } = useToasts();
   const alive = useRef(true);
-  /** Hands remaining before Depo laugh may fire again (0 = allowed). */
-  const depoLaughCooldown = useRef(0);
+  /** Hands remaining before a portrait-boss laugh may fire again (0 = allowed). */
+  const bossLaughCooldown = useRef(0);
   const busy = anim !== null;
 
   const [flyScore, setFlyScore] = useState<{ amount: number; token: number } | null>(null);
+  /** Full-screen boss cinematic before startRound; null when idle. */
+  const [bossIntro, setBossIntro] = useState<BlindInfo | null>(null);
   const faceCtx = useMemo(
     () => ({
       bossActive: !!state.round?.blind.boss && state.phase === 'round',
@@ -131,11 +136,18 @@ export default function GamePage() {
 
   useEffect(() => {
     alive.current = true;
+    const faceMoods = ['menacing', 'laughing', 'angry', 'defeated'] as const;
+    const portraitBosses = Object.values(BOSSES).filter((b) => b.hasPortrait);
+    const portraitKeys = [...new Set(portraitBosses.map((b) => b.assetKey ?? 'boss'))];
+    const fullKeys = [
+      ...new Set(portraitBosses.filter((b) => b.fullPortrait).map((b) => b.assetKey ?? 'boss')),
+    ];
     preloadArt([
       ART_PATHS.cardBack,
       ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art)),
       ...(['neutral', 'happy', 'ecstatic', 'sad', 'angry', 'nervous', 'shocked'] as const).map((m) => ART_PATHS.face(m)),
-      ...(['menacing', 'laughing', 'angry', 'defeated'] as const).map((m) => ART_PATHS.bossFace(m)),
+      ...portraitKeys.flatMap((key) => faceMoods.map((m) => ART_PATHS.bossFace(m, key))),
+      ...fullKeys.flatMap((key) => faceMoods.map((m) => ART_PATHS.bossFace(m, key, true))),
     ]);
     preloadFx();
     return () => {
@@ -284,18 +296,19 @@ export default function GamePage() {
     }
 
     const bossId = state.round?.blind.boss;
-    if (bossId === 'depo_canavari') {
-      if (report.outcome === 'won') {
-        stopFx('depo-laugh');
-        playFx('depo-defeat', null, { viewport: true, scale: 0.9, maxSize: 640 });
-      } else {
-        const laughTick = tickDepoLaughCooldown(
-          depoLaughCooldown.current,
-          shouldDepoLaugh({ outcome: report.outcome, total: result.total, target }),
+    const bossDef = bossId ? BOSSES[bossId] : null;
+    if (bossDef?.laughClip || bossDef?.defeatClip) {
+      if (report.outcome === 'won' && bossDef.defeatClip) {
+        if (bossDef.laughClip) stopFx(bossDef.laughClip);
+        playFx(bossDef.defeatClip as FxName, null, { viewport: true, scale: 0.9, maxSize: 640 });
+      } else if (bossDef.laughClip) {
+        const laughTick = tickBossLaughCooldown(
+          bossLaughCooldown.current,
+          shouldBossLaugh({ outcome: report.outcome, total: result.total, target }),
         );
-        depoLaughCooldown.current = laughTick.next;
+        bossLaughCooldown.current = laughTick.next;
         if (laughTick.play) {
-          playFx('depo-laugh', null, {
+          playFx(bossDef.laughClip as FxName, null, {
             viewport: true,
             scale: 0.85,
             maxSize: 560,
@@ -373,6 +386,7 @@ export default function GamePage() {
     commit(sortHand(state, by));
   };
 
+  /** Begin the round. Boss FX clips are handled by BossIntroScreen — do not replay them here. */
   const start = () =>
     guard(() => {
       const next = startRound(state);
@@ -380,17 +394,30 @@ export default function GamePage() {
       setSelected([]);
       sfx.shuffle();
       next.round!.hand.forEach((_, i) => sfx.deal(i));
-      if (next.round!.blind.boss === 'depo_canavari') {
-        depoLaughCooldown.current = 0;
-        playFx('depo-intro', null, { viewport: true, scale: 0.85, maxSize: 560 });
-        reactFace({ type: 'boss_intro' });
-      } else if (next.round!.blind.boss) {
-        playFx('boss-intro', null, { viewport: true, scale: 0.85, maxSize: 560 });
+      if (next.round!.blind.boss) {
+        bossLaughCooldown.current = 0;
         reactFace({ type: 'boss_intro' });
       } else {
         resetFaces();
       }
     });
+
+  /** Play button: boss blinds open the intro cinematic first. */
+  const requestStart = () => {
+    if (busy || bossIntro) return;
+    const blind = currentBlind(state);
+    if (blind.boss) {
+      setBossIntro(blind);
+      return;
+    }
+    start();
+  };
+
+  const finishBossIntro = () => {
+    if (!bossIntro) return;
+    setBossIntro(null);
+    start();
+  };
 
   const doCashOut = () =>
     guard(() => {
@@ -528,7 +555,7 @@ export default function GamePage() {
           onSellConsumable={onSellConsumable}
         />
 
-        {state.phase === 'blind_select' && <BlindSelect state={state} onStart={start} />}
+        {state.phase === 'blind_select' && <BlindSelect state={state} onStart={requestStart} />}
         {state.phase === 'cashout' && <CashoutScreen state={state} onCashOut={doCashOut} />}
         {state.phase === 'shop' && <Shop state={state} actions={shopActions} />}
         {(state.phase === 'round' || (isOver && state.round)) && (
@@ -550,6 +577,10 @@ export default function GamePage() {
           </>
         )}
       </section>
+
+      {bossIntro && (
+        <BossIntroScreen blind={bossIntro} speed={settings.speed} onFight={finishBossIntro} />
+      )}
 
       {isOver && !anim && (
         <EndScreen

@@ -56,14 +56,15 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 
 ## Features
 
-- **Complete roguelike loop:** 8 antes plus endless mode, 12 boss blinds (The
-  Miser, The Blackout, The Taxman, The Monolith, The Static — which disables
-  one random Wild Card each hand from ante 3 onward — **Depo Canavarı** with
-  Inventory Check from ante 2, The Shade, The Contrarian …, and a final boss,
-  The House), and interest-based economy decisions.
+- **Complete roguelike loop:** 8 antes plus endless mode, 17 regular boss blinds
+  plus The House (The Miser, The Blackout, The Taxman, The Monolith, The Static,
+  **Depo Canavarı**, **Doktor**, **Ev Genci**, **Bingöl**, **Mega Depo Canavarı**,
+  **JoJo** — Za Warudo freezes the first played card — **Beyefendi Köpek** — two
+  hand cards face-down each hand — The Shade, The Contrarian …). Portrait bosses
+  are data-driven (`assetKey` + intro/laugh/defeat clips).
 - **Doom-style reaction faces:** a pixel player portrait in the HUD reacts to
-  hands, burns, discards and bosses; Depo Canavarı shows matching boss portraits
-  on intro and while active.
+  hands, burns, discards and bosses; portrait bosses show their own face packs
+  on Blind Select, Boss Intro, and in the HUD.
 - **32 original Wild Cards.** 12 of them are fully illustrated, with effects
   designed around their art: the Velvet Oracle foresees a suit, the Ashen
   Phoenix burns up to save a lost run, and the Neon Pip Colossus rolls dice
@@ -87,6 +88,14 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 - **Seeded runs:** every random event (shuffles, shops, bosses, dice) comes
   from a seeded RNG stream, so the same seed always gives the same run.
 - **Autosave:** runs resume after a reload. Personal records are saved too.
+- **Boss Intro cinematic:** reaching a boss blind opens a full-screen intro
+  before the round — vignette, red pulse, scanline flicker, short screen shake,
+  portrait or FX clip (Depo / Doktor / Ev Genci / Bingöl / Mega Depo packs),
+  letter-by-letter name slam with thud SFX, then ante / rule / target. A
+  procedural boss-intro stinger (drone, riser, heartbeat, hit) ducks under the
+  name reveal and crossfades into boss music when you hit **Fight · Savaş**
+  (Enter / Space / click after ~1.5s). Speed and *prefers-reduced-motion* are
+  respected. The House gets an extra-dramatic variant.
 - **Procedural chiptune music:** three original Web Audio loops (menu, play,
   boss) built from square, triangle and pulse oscillators plus a noise drum
   channel. A lookahead sequencer keeps timing drift-free. Scenes crossfade
@@ -96,20 +105,19 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   panel — both persist in localStorage. No audio files and no copyrighted
   melodies.
 - **Effects and sound:** Wild Cards burst with a particle ring when they
-  trigger, and big hands or beaten blinds rain chips across the table. A
-  crimson skull slams in when a boss blind starts. Destroyed or sold cards burn
-  away in pixel flames, fitted to the card. When a run is lost, a chip stack
-  collapses behind the summary and its scattered chips stay put. Playbooks
-  rise with a teal arrow and ring when they level a hand, and shop purchases
-  pop three gold coins (the overlay fades out at the end so they don't linger).
-  The clips are screen-blended so their black background disappears, and they
-  never block input. Gameplay SFX use Kenney CC0 samples in `public/sfx/`
-  (cards, chips, UI clicks) with `.ogg` + `.m4a` fallbacks, pitch/volume
-  variation, rising pitch across scoring cards, and per-sound cooldowns.
-  Procedural synth remains as a fallback (ADSR, noise, light room delay).
-  Defaults: SFX ~70%, music ~35%. Mute/volume persist separately; nothing
-  plays before your first click. With *prefers-reduced-motion* the clips and
-  heavy motion are skipped.
+  trigger, and big hands or beaten blinds rain chips across the table.
+  Destroyed or sold cards burn away in pixel flames, fitted to the card. When
+  a run is lost, a chip stack collapses behind the summary and its scattered
+  chips stay put. Playbooks rise with a teal arrow and ring when they level a
+  hand, and shop purchases pop three gold coins (the overlay fades out at the
+  end so they don't linger). The clips are screen-blended so their black
+  background disappears, and they never block input. Gameplay SFX use Kenney
+  CC0 samples in `public/sfx/` (cards, chips, UI clicks) with `.ogg` + `.m4a`
+  fallbacks, pitch/volume variation, rising pitch across scoring cards, and
+  per-sound cooldowns. Procedural synth remains as a fallback (ADSR, noise,
+  light room delay). Defaults: SFX ~70%, music ~35%. Mute/volume persist
+  separately; nothing plays before your first click. With
+  *prefers-reduced-motion* the clips and heavy motion are skipped.
 - **Retro casino style:** CRT glow, pixel fonts, SVG/CSS card faces, hover
   tilt on playing cards and Wild Cards, snappy button press feedback,
   drag-to-reorder, and pixel cards and chips drifting behind the menu

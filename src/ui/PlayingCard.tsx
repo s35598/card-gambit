@@ -41,6 +41,8 @@ export interface PlayingCardProps {
   card: Card;
   selected?: boolean;
   debuffed?: boolean;
+  /** JoJo Za Warudo ice / time-stop overlay. */
+  frozen?: boolean;
   faceDown?: boolean;
   tilt?: boolean;
   className?: string;
@@ -54,6 +56,7 @@ function PlayingCardImpl({
   card,
   selected,
   debuffed,
+  frozen,
   faceDown,
   tilt = true,
   className = '',
@@ -88,7 +91,7 @@ function PlayingCardImpl({
     `pc-suit-${card.suit}`,
     enh ? `pc-enh-${enh}` : '',
     selected ? 'pc-selected' : '',
-    debuffed ? 'pc-debuffed' : '',
+    frozen ? 'pc-frozen' : debuffed ? 'pc-debuffed' : '',
     faceDown ? 'pc-down' : '',
     onClick ? 'pc-clickable' : '',
     className,

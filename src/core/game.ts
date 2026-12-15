@@ -1,4 +1,11 @@
-import { BLIND_KINDS, blindInfo, FINAL_ANTE, type BlindInfo } from './blinds';
+import {
+  BLIND_KINDS,
+  blindInfo,
+  FINAL_ANTE,
+  hasInventoryCheck,
+  lakeSuitForHand,
+  type BlindInfo,
+} from './blinds';
 import { cardCode, standardDeck, SUITS, type Card } from './cards';
 import { HAND_TYPES, type HandType } from './hands';
 import { Rng, streamRng } from './rng';
@@ -76,23 +83,23 @@ export function upcomingBlinds(state: GameState): BlindInfo[] {
   return BLIND_KINDS.map((k) => blindInfo(state.seed, state.ante, k));
 }
 
-/** True when a specific Wild Card is silenced by The Static this hand. */
+/** True when a specific Wild Card is silenced this hand (Static / Mega Depo). */
 export function isWildDisabled(state: GameState, uid: string): boolean {
-  return state.round?.blind.boss === 'the_static' && state.round.disabledWildUid === uid;
+  return !!state.round?.disabledWildUid && state.round.disabledWildUid === uid;
 }
 
-/** @deprecated The Static no longer disables every Wild Card; prefer isWildDisabled. */
+/** @deprecated Prefer isWildDisabled. */
 export function wildsDisabled(_state: GameState): boolean {
   return false;
 }
 
 export function activeWildList(state: GameState): WildInstance[] {
-  const uid = state.round?.blind.boss === 'the_static' ? state.round.disabledWildUid : null;
+  const uid = state.round?.disabledWildUid ?? null;
   if (!uid) return state.wilds;
   return state.wilds.filter((w) => w.uid !== uid);
 }
 
-/** Pick which Wild Card The Static disables; prefers a different uid than `avoid`. */
+/** Pick which Wild Card to disable; prefers a different uid than `avoid`. */
 export function pickStaticDisabledUid(wilds: WildInstance[], rng: Rng, avoid: string | null = null): string | null {
   if (wilds.length === 0) return null;
   if (wilds.length === 1) return wilds[0].uid;
@@ -102,12 +109,11 @@ export function pickStaticDisabledUid(wilds: WildInstance[], rng: Rng, avoid: st
 
 export function scoreContext(state: GameState): ScoreContext {
   const round = state.round;
-  const disabledWildUid = round?.blind.boss === 'the_static' ? (round.disabledWildUid ?? null) : null;
   return {
     handLevels: state.handLevels,
     wilds: state.wilds,
     wildsDisabled: false,
-    disabledWildUid,
+    disabledWildUid: round?.disabledWildUid ?? null,
     money: state.money,
     handsLeft: round?.handsLeft ?? BASE_HANDS,
     discardsLeft: round?.discardsLeft ?? BASE_DISCARDS,
@@ -143,6 +149,29 @@ function drawUp(round: RoundState): void {
   }
 }
 
+/** Beyefendi Köpek: pick up to `count` random hand cards to show face-down. */
+export function pickFaceDownIds(hand: string[], rng: Rng, count = 2): string[] {
+  if (hand.length === 0 || count <= 0) return [];
+  const n = Math.min(count, hand.length);
+  const pool = [...hand];
+  const picked: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const idx = rng.int(pool.length);
+    picked.push(pool.splice(idx, 1)[0]!);
+  }
+  return picked;
+}
+
+function refreshKopekFaceDown(round: RoundState): void {
+  if (round.blind.boss !== 'kopek') {
+    round.faceDownIds = [];
+    return;
+  }
+  const rng = new Rng(round.rngState);
+  round.faceDownIds = pickFaceDownIds(round.hand, rng, 2);
+  round.rngState = rng.state;
+}
+
 export function startRound(prev: GameState): GameState {
   if (prev.phase !== 'blind_select') fail('Not choosing a blind right now.');
   const state = clone(prev);
@@ -154,7 +183,7 @@ export function startRound(prev: GameState): GameState {
   let discards = BASE_DISCARDS + sumModifier(wilds, 'discards');
   if (blind.boss === 'the_miser') discards = 0;
   let handSize = BASE_HAND_SIZE + sumModifier(wilds, 'handSize');
-  if (blind.boss === 'the_squeeze') handSize -= 1;
+  if (blind.boss === 'the_squeeze' || blind.boss === 'ev_genci') handSize -= 1;
 
   const roundRng = streamRng(state.seed, 'round', state.ante, state.blindIndex);
   for (const w of state.wilds) {
@@ -162,7 +191,12 @@ export function startRound(prev: GameState): GameState {
   }
   const drawPile = streamRng(state.seed, 'deck', state.ante, state.blindIndex).shuffle(state.deck.map((c) => c.id));
 
+  // First hand: Static disables immediately; Mega Depo waits until the 2nd hand.
   const disabledWildUid = blind.boss === 'the_static' ? pickStaticDisabledUid(state.wilds, roundRng) : null;
+
+  if (blind.boss === 'bingol') {
+    blind.shadeSuit = lakeSuitForHand(state.seed, state.ante, 0);
+  }
 
   const round: RoundState = {
     blind,
@@ -177,9 +211,11 @@ export function startRound(prev: GameState): GameState {
     spectralUsed: false,
     handsPlayed: 0,
     disabledWildUid,
-    freeDiscardAvailable: blind.boss === 'depo_canavari',
+    freeDiscardAvailable: hasInventoryCheck(blind.boss),
+    faceDownIds: [],
   };
   drawUp(round);
+  refreshKopekFaceDown(round);
   state.round = round;
   state.phase = 'round';
   state.cashout = null;
@@ -237,7 +273,7 @@ export function discardBlockReason(state: GameState, ids: string[]): string | nu
   if (state.phase !== 'round' || !round) return 'No round in progress.';
   if (ids.length === 0) return 'Select cards to discard.';
   if (ids.length > MAX_PLAY) return `You can discard at most ${MAX_PLAY} cards.`;
-  const free = round.blind.boss === 'depo_canavari' && round.freeDiscardAvailable;
+  const free = hasInventoryCheck(round.blind.boss) && round.freeDiscardAvailable;
   if (round.discardsLeft <= 0 && !free) return 'No discards left.';
   return null;
 }
@@ -300,6 +336,18 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
     }
   }
 
+  // Mega Depo: every 2nd hand (2, 4, …) shelves one Wild Card for this hand only.
+  if (round.blind.boss === 'mega_depo') {
+    const handNumber = round.handsPlayed + 1;
+    if (handNumber % 2 === 0 && state.wilds.length > 0) {
+      const fix = new Rng(round.rngState);
+      round.disabledWildUid = pickStaticDisabledUid(state.wilds, fix, round.disabledWildUid);
+      round.rngState = fix.state;
+    } else {
+      round.disabledWildUid = null;
+    }
+  }
+
   if (wildActive(state, 'snowball')) {
     for (const w of state.wilds) if (w.id === 'snowball') w.counter += 1;
   }
@@ -325,13 +373,15 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
 
   const playedSet = new Set(ids);
   round.hand = round.hand.filter((id) => !playedSet.has(id));
+  // Played cards are revealed.
+  round.faceDownIds = round.faceDownIds.filter((id) => round.hand.includes(id));
   if (result.shattered.length) {
     const gone = new Set(result.shattered);
     state.deck = state.deck.filter((c) => !gone.has(c.id));
     round.drawPile = round.drawPile.filter((id) => !gone.has(id));
   }
-  // Depo Canavarı: non-scoring kickers are shelved to the bottom of the draw pile.
-  if (round.blind.boss === 'depo_canavari') {
+  // Inventory Check: non-scoring kickers are shelved to the bottom of the draw pile.
+  if (hasInventoryCheck(round.blind.boss)) {
     const scoring = new Set(result.scoringIds);
     const shattered = new Set(result.shattered);
     for (const id of ids) {
@@ -381,8 +431,15 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
         const prevUid = round.disabledWildUid;
         round.disabledWildUid = pickStaticDisabledUid(state.wilds, rng, prevUid);
         round.rngState = rng.state;
+      } else if (round.blind.boss === 'mega_depo') {
+        // Clear until the next even hand re-selects at playHand start.
+        round.disabledWildUid = null;
       }
-      if (round.blind.boss === 'depo_canavari') round.freeDiscardAvailable = true;
+      if (round.blind.boss === 'bingol') {
+        round.blind.shadeSuit = lakeSuitForHand(state.seed, state.ante, round.handsPlayed);
+      }
+      if (hasInventoryCheck(round.blind.boss)) round.freeDiscardAvailable = true;
+      refreshKopekFaceDown(round);
     }
   }
   return { state, result, outcome, spectral };
@@ -407,7 +464,9 @@ export function discardCards(prev: GameState, ids: string[]): GameState {
   selectedInHandOrder(state, ids);
   const set = new Set(ids);
   round.hand = round.hand.filter((id) => !set.has(id));
-  if (round.blind.boss === 'depo_canavari' && round.freeDiscardAvailable) {
+  // Discarded face-down cards are revealed (leave the face-down set).
+  round.faceDownIds = round.faceDownIds.filter((id) => !set.has(id) && round.hand.includes(id));
+  if (hasInventoryCheck(round.blind.boss) && round.freeDiscardAvailable) {
     round.freeDiscardAvailable = false;
   } else {
     round.discardsLeft -= 1;
@@ -417,6 +476,8 @@ export function discardCards(prev: GameState, ids: string[]): GameState {
     for (const w of state.wilds) if (w.id === 'deepwater_hustler') w.counter += 4 * ids.length;
   }
   drawUp(round);
+  // New draws stay face-up until the next scoring hand re-rolls Köpek face-downs.
+  round.faceDownIds = round.faceDownIds.filter((id) => round.hand.includes(id));
   return state;
 }
 
