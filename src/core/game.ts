@@ -456,7 +456,7 @@ function applyService(state: GameState, id: keyof typeof SERVICES, cardIds: stri
 export function sellWild(prev: GameState, uid: string): GameState {
   const inst = prev.wilds.find((w) => w.uid === uid);
   if (!inst) fail('No such Wild Card.');
-  if (prev.phase === 'round') fail('You can only sell between rounds.');
+  if (prev.phase === 'game_over' || prev.phase === 'victory') fail('The run is over.');
   const state = clone(prev);
   state.wilds = state.wilds.filter((w) => w.uid !== uid);
   state.money += wildSellValue(inst.id);
@@ -479,7 +479,7 @@ export function sellConsumable(prev: GameState, index: number): GameState {
   return state;
 }
 
-export function useConsumable(prev: GameState, index: number): { state: GameState; type: HandType } {
+export function applyConsumable(prev: GameState, index: number): { state: GameState; type: HandType } {
   const id = prev.consumables[index];
   if (!id) fail('No such Playbook.');
   const state = clone(prev);

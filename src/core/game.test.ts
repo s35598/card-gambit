@@ -13,7 +13,7 @@ import {
   reorderHand,
   sellWild,
   startRound,
-  useConsumable,
+  applyConsumable,
 } from './game';
 import { bestPlay } from './odds';
 import { scoreContext } from './game';
@@ -144,7 +144,7 @@ describe('run flow', () => {
     expect(s.wilds.map((w) => w.id)).toEqual(['copper_charm']);
     expect(() => buyItem(s, 0)).toThrow(GameError);
     s = buyItem(s, 1);
-    s = useConsumable(s, 0).state;
+    s = applyConsumable(s, 0).state;
     expect(s.handLevels.flush).toBe(2);
     const target = s.deck[0].id;
     s = buyItem(s, 2, [target]);

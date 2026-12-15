@@ -9,10 +9,10 @@ const GamePage = lazy(() => import('./game/GamePage'));
 const HoldemPage = lazy(() => import('./pages/HoldemPage'));
 const LearnPage = lazy(() => import('./pages/LearnPage'));
 
-const NAV: { route: Route; label: string }[] = [
-  { route: 'play', label: 'Play' },
-  { route: 'holdem', label: 'Equity Lab' },
-  { route: 'learn', label: 'Probability 101' },
+const NAV: { route: Route; label: string; short: string }[] = [
+  { route: 'play', label: 'Play', short: 'Play' },
+  { route: 'holdem', label: 'Equity Lab', short: 'Equity' },
+  { route: 'learn', label: 'Probability 101', short: 'Learn' },
 ];
 
 export default function App() {
@@ -28,7 +28,8 @@ export default function App() {
         <nav aria-label="Main">
           {NAV.map((n) => (
             <a key={n.route} className={`navlink ${route === n.route ? 'active' : ''}`} href={href(n.route)}>
-              {n.label}
+              <span className="nav-long">{n.label}</span>
+              <span className="nav-short">{n.short}</span>
             </a>
           ))}
         </nav>

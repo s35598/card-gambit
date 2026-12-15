@@ -1,5 +1,4 @@
 .pc {
-  --card-w: 88px;
   --pc-ink: #14282a;
   --pc-gold: #d9a441;
   --pc-teal: #1b8a7e;
@@ -10,9 +9,9 @@
   --lift: 0px;
   --gx: 50%;
   --gy: 50%;
-  width: var(--card-w);
+  width: var(--card-w, 88px);
   aspect-ratio: 2 / 3;
-  font-size: calc(var(--card-w) / 6.2);
+  font-size: calc(var(--card-w, 88px) / 6.2);
   perspective: 600px;
   position: relative;
   flex: 0 0 auto;
@@ -73,10 +72,10 @@
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.55), transparent 60%),
     repeating-linear-gradient(45deg, rgba(120, 90, 40, 0.035) 0 2px, transparent 2px 4px),
     var(--pc-face);
-  border: calc(var(--card-w) / 40) solid #fff8e6;
+  border: calc(var(--card-w, 88px) / 40) solid #fff8e6;
   box-shadow:
-    inset 0 0 0 calc(var(--card-w) / 45) rgba(217, 164, 65, 0.55),
-    inset 0 0 calc(var(--card-w) / 6) rgba(120, 80, 20, 0.18);
+    inset 0 0 0 calc(var(--card-w, 88px) / 45) rgba(217, 164, 65, 0.55),
+    inset 0 0 calc(var(--card-w, 88px) / 6) rgba(120, 80, 20, 0.18);
   color: var(--pc-suit);
 }
 .pc-corner {
@@ -130,7 +129,7 @@
 .pc-face-art {
   position: absolute;
   inset: 0;
-  border: calc(var(--card-w) / 60) solid var(--pc-gold);
+  border: calc(var(--card-w, 88px) / 60) solid var(--pc-gold);
   border-radius: 6%;
   background:
     linear-gradient(180deg, rgba(27, 138, 126, 0.12), rgba(176, 23, 47, 0.12)),
@@ -202,7 +201,7 @@
     repeating-linear-gradient(135deg, rgba(27, 138, 126, 0.16) 0 1px, transparent 1px 5px),
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.5), transparent 60%),
     #e3f1e6;
-  box-shadow: inset 0 0 0 calc(var(--card-w) / 30) rgba(43, 179, 163, 0.75);
+  box-shadow: inset 0 0 0 calc(var(--card-w, 88px) / 30) rgba(43, 179, 163, 0.75);
 }
 .pc-enh-charged {
   --enh-color: #ff6b83;
@@ -213,8 +212,8 @@
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.5), transparent 60%),
     #f6e1d6;
   box-shadow:
-    inset 0 0 0 calc(var(--card-w) / 30) rgba(232, 51, 79, 0.75),
-    inset 0 0 calc(var(--card-w) / 5) rgba(232, 51, 79, 0.35);
+    inset 0 0 0 calc(var(--card-w, 88px) / 30) rgba(232, 51, 79, 0.75),
+    inset 0 0 calc(var(--card-w, 88px) / 5) rgba(232, 51, 79, 0.35);
 }
 .pc-enh-crystal {
   --enh-color: #c7f6ff;
@@ -223,7 +222,7 @@
   background:
     linear-gradient(125deg, rgba(255, 255, 255, 0.7) 0%, rgba(180, 240, 255, 0.35) 30%, rgba(255, 255, 255, 0.15) 50%, rgba(180, 240, 255, 0.45) 70%),
     #d8f1f2;
-  box-shadow: inset 0 0 0 calc(var(--card-w) / 30) rgba(160, 230, 255, 0.95);
+  box-shadow: inset 0 0 0 calc(var(--card-w, 88px) / 30) rgba(160, 230, 255, 0.95);
 }
 .pc-enh-gilded {
   --enh-color: #ffd36b;
@@ -232,7 +231,7 @@
   background:
     linear-gradient(135deg, rgba(255, 240, 180, 0.6), rgba(217, 164, 65, 0.3) 40%, rgba(255, 230, 150, 0.6) 60%, rgba(180, 120, 30, 0.35)),
     #f4d98f;
-  box-shadow: inset 0 0 0 calc(var(--card-w) / 30) #d9a441;
+  box-shadow: inset 0 0 0 calc(var(--card-w, 88px) / 30) #d9a441;
 }
 .pc-enh-prism {
   --enh-color: #f3e6c8;
@@ -243,7 +242,7 @@
     #f3e6c8;
   background-size: 200% 200%;
   animation: prism-shift 4s linear infinite;
-  box-shadow: inset 0 0 0 calc(var(--card-w) / 30) rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 0 0 calc(var(--card-w, 88px) / 30) rgba(255, 255, 255, 0.8);
 }
 @keyframes prism-shift {
   to {
@@ -257,7 +256,7 @@
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
     linear-gradient(160deg, #d9dfe3, #9aa6ae);
-  box-shadow: inset 0 0 0 calc(var(--card-w) / 30) #6f7c86;
+  box-shadow: inset 0 0 0 calc(var(--card-w, 88px) / 30) #6f7c86;
 }
 
 .pc-debuffed .pc-front {

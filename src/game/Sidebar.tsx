@@ -1,0 +1,156 @@
+import { useState } from 'react';
+import { BOSSES, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { currentBlind } from '../core/game';
+import { HAND_INFO, type HandType } from '../core/hands';
+import type { GameState } from '../core/types';
+import { fmtInt, fmtMult } from './format';
+import { useCountUp } from './useCountUp';
+
+interface Preview {
+  type: HandType;
+  level: number;
+  chips: number;
+  mult: number;
+  total: number | null;
+}
+
+interface SidebarProps {
+  state: GameState;
+  preview: Preview | null;
+  speed: 1 | 2 | 4;
+  busy: boolean;
+  onSpeed: (s: 1 | 2 | 4) => void;
+  onDeck: () => void;
+  onInfo: () => void;
+  onNewRun: () => void;
+}
+
+function Counter({ value, className }: { value: number; className?: string }) {
+  const shown = useCountUp(value, 500);
+  return <span className={className}>{fmtInt(shown)}</span>;
+}
+
+export function Sidebar({ state, preview, speed, busy, onSpeed, onDeck, onInfo, onNewRun }: SidebarProps) {
+  const [confirmNew, setConfirmNew] = useState(false);
+  const blind = state.round?.blind ?? currentBlind(state);
+  const boss = blind.boss ? BOSSES[blind.boss] : null;
+  const round = state.round;
+  const score = round?.score ?? 0;
+  const progress = Math.min(1, score / blind.target);
+  const showBlind = state.phase === 'round' || state.phase === 'cashout' || state.phase === 'game_over';
+
+  return (
+    <aside className="sidebar panel">
+      {showBlind ? (
+        <div className="sb-blind" style={boss ? ({ '--boss': boss.color } as React.CSSProperties) : undefined}>
+          <div className={`sb-blind-name ${boss ? 'is-boss' : ''}`}>
+            {boss && <span className="sb-boss-glyph">{boss.glyph}</span>}
+            {blind.name}
+          </div>
+          {boss && <div className="sb-boss-rule">{bossRuleText(blind)}</div>}
+          <div className="sb-target">
+            <span className="t-muted">Score at least</span>
+            <span className="sb-target-num pixel">{fmtInt(blind.target)}</span>
+            <span className="sb-reward t-money">Reward ${blind.reward}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="sb-blind">
+          <div className="sb-blind-name">{state.phase === 'shop' ? 'The Shop' : 'Choose your blind'}</div>
+          <div className="t-muted">Ante {state.ante} · next up: {blind.name}</div>
+        </div>
+      )}
+
+      <div className="sb-score">
+        <span className="sb-label">Round score</span>
+        <Counter value={score} className="sb-score-num pixel" />
+        <div className="sb-progress" aria-hidden>
+          <div className="sb-progress-fill" style={{ width: `${progress * 100}%` }} />
+        </div>
+      </div>
+
+      <div className={`sb-hand ${preview ? 'has-hand' : ''}`}>
+        <div className="sb-hand-name pixel">
+          {preview ? (
+            <>
+              {HAND_INFO[preview.type].name} <span className="sb-lvl">Lv.{preview.level}</span>
+            </>
+          ) : (
+            <span className="t-muted">Select cards</span>
+          )}
+        </div>
+        <div className="sb-cm">
+          <div className="sb-chips pixel" key={`c${preview?.chips}`}>
+            {fmtInt(preview?.chips ?? 0)}
+          </div>
+          <div className="sb-x pixel">×</div>
+          <div className="sb-mult pixel" key={`m${preview?.mult}`}>
+            {fmtMult(preview?.mult ?? 0)}
+          </div>
+        </div>
+        {preview?.total != null && <div className="sb-total pixel">= {fmtInt(preview.total)}</div>}
+      </div>
+
+      <div className="sb-stats">
+        <div className="sb-stat">
+          <span className="sb-label">Hands</span>
+          <span className="sb-val t-chips pixel">{round?.handsLeft ?? '–'}</span>
+        </div>
+        <div className="sb-stat">
+          <span className="sb-label">Discards</span>
+          <span className="sb-val t-mult pixel">{round?.discardsLeft ?? '–'}</span>
+        </div>
+        <div className="sb-stat sb-money">
+          <span className="sb-label">Money</span>
+          <span className="sb-val t-money pixel">${state.money}</span>
+        </div>
+        <div className="sb-stat">
+          <span className="sb-label">Ante</span>
+          <span className="sb-val pixel">
+            {state.ante}
+            <small>/{FINAL_ANTE}</small>
+          </span>
+        </div>
+      </div>
+
+      <div className="sb-buttons">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onInfo}>
+          Run info
+        </button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onDeck}>
+          Deck
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={() => onSpeed(speed === 1 ? 2 : speed === 2 ? 4 : 1)}
+          title="Animation speed"
+        >
+          Speed {speed}×
+        </button>
+        {confirmNew ? (
+          <button
+            type="button"
+            className="btn btn-crimson btn-sm"
+            disabled={busy}
+            onClick={() => {
+              setConfirmNew(false);
+              onNewRun();
+            }}
+          >
+            Abandon run?
+          </button>
+        ) : (
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirmNew(true)}>
+            New run
+          </button>
+        )}
+      </div>
+
+      <div className="sb-seed">
+        Seed <span className="pixel">{state.seed}</span>
+        {state.endless && <span className="sb-endless">Endless</span>}
+      </div>
+    </aside>
+  );
+}
