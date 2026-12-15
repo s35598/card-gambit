@@ -15,7 +15,8 @@ export const ART_PATHS = {
   background: 'art/background',
   wildcard: (slot: string) => `art/wildcards/${slot}`,
   face: (mood: string) => `art/faces/face-${mood}`,
-  bossFace: (mood: string) => `art/faces/boss-${mood}`,
+  /** `assetKey` defaults to the shared `boss` pack; portrait bosses pass their own. */
+  bossFace: (mood: string, assetKey = 'boss') => `art/faces/${assetKey}-${mood}`,
 } as const;
 
 export function artUrl(path: string): string {

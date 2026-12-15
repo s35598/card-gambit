@@ -19,7 +19,14 @@ export type BossId =
   | 'the_lowball'
   | 'the_shade'
   | 'depo_canavari'
+  | 'doktor'
+  | 'ev_genci'
+  | 'bingol'
+  | 'mega_depo'
   | 'the_house';
+
+/** Portrait mood keys under public/art/faces/{assetKey}-{mood}.* */
+export type BossPortraitMood = 'menacing' | 'laughing' | 'angry' | 'defeated';
 
 export interface BossDef {
   id: BossId;
@@ -28,18 +35,45 @@ export interface BossDef {
   targetMult: number;
   color: string;
   glyph: string;
-  /** When true, BlindSelect / HUD show the warehouse-monster portraits. */
-  hasPortrait?: boolean;
   /**
-   * Optional full-screen Boss Intro clip stem under public/fx/
-   * (e.g. `depo-intro` → depo-intro.webm/mp4). A future "Doktor" boss can
-   * plug in by setting this and dropping matching assets.
+   * Face stem under public/art/faces/{assetKey}-{mood}.* (default `boss`).
+   * FX stems are independent (`introClip` / `laughClip` / `defeatClip`).
+   * A future JoJo boss only needs a new entry + matching assets.
    */
+  assetKey?: string;
+  /** When true, BlindSelect / HUD show the boss portraits. */
+  hasPortrait?: boolean;
+  /** Full-screen Boss Intro clip stem under public/fx/ (e.g. `depo-intro`). */
   introClip?: string;
-  /** Portrait mood key under public/art/faces/boss-{mood}.* */
-  portrait?: 'menacing' | 'laughing' | 'angry' | 'defeated';
+  /** Viewport laugh clip stem (SFX volume + music duck). */
+  laughClip?: string;
+  /** Defeat clip stem when the blind is cleared. */
+  defeatClip?: string;
+  /** Default portrait mood when the face first appears. */
+  portrait?: BossPortraitMood;
   /** Extra-dramatic intro (final boss treatment). */
   dramatic?: boolean;
+  /**
+   * Inventory Check: first discard each hand is free; non-scoring kickers
+   * are shelved to the bottom of the draw pile (Depo / Mega Depo).
+   */
+  inventoryCheck?: boolean;
+}
+
+/** Shared cinematic pack helper — keeps JoJo / future bosses one-liners. */
+function cinematicPack(
+  key: string,
+  extra: Partial<BossDef> = {},
+): Pick<BossDef, 'assetKey' | 'hasPortrait' | 'introClip' | 'laughClip' | 'defeatClip' | 'portrait'> & Partial<BossDef> {
+  return {
+    assetKey: key,
+    hasPortrait: true,
+    introClip: `${key}-intro`,
+    laughClip: `${key}-laugh`,
+    defeatClip: `${key}-defeat`,
+    portrait: 'menacing',
+    ...extra,
+  };
 }
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -67,9 +101,51 @@ export const BOSSES: Record<BossId, BossDef> = {
     targetMult: 2,
     color: '#6b4a12',
     glyph: '▣',
+    // Legacy face pack is boss-*; FX stems stay depo-*.
+    assetKey: 'boss',
     hasPortrait: true,
     introClip: 'depo-intro',
+    laughClip: 'depo-laugh',
+    defeatClip: 'depo-defeat',
     portrait: 'menacing',
+    inventoryCheck: true,
+  },
+  doktor: {
+    id: 'doktor',
+    name: 'Doktor',
+    rule: "Each hand, before scoring, the lowest-ranked card you play is operated on and removed from scoring.",
+    targetMult: 2,
+    color: '#3d6a78',
+    glyph: '✚',
+    ...cinematicPack('tenma'),
+  },
+  ev_genci: {
+    id: 'ev_genci',
+    name: 'Ev Genci',
+    rule: 'Hand size is reduced by 1 this blind (your roommate ate one of your cards).',
+    targetMult: 2,
+    color: '#6b4a3a',
+    glyph: '⌂',
+    ...cinematicPack('evgenci'),
+  },
+  bingol: {
+    id: 'bingol',
+    name: 'Bingöl',
+    rule: 'Each hand, {suit} fall into the lake and are debuffed (score nothing).',
+    targetMult: 2,
+    color: '#1e5a7a',
+    glyph: '≈',
+    ...cinematicPack('bingol'),
+  },
+  mega_depo: {
+    id: 'mega_depo',
+    name: 'Mega Depo Canavarı',
+    rule: 'Inventory Check plus every 2nd hand a random Wild Card is shelved (disabled) for that hand only.',
+    targetMult: 2.5,
+    color: '#c47a12',
+    glyph: '▦',
+    ...cinematicPack('megadepo'),
+    inventoryCheck: true,
   },
   the_house: {
     id: 'the_house',
@@ -83,16 +159,33 @@ export const BOSSES: Record<BossId, BossDef> = {
   },
 };
 
+/** True when this boss uses Inventory Check (free discard + shelve kickers). */
+export function hasInventoryCheck(boss: BossId | null | undefined): boolean {
+  return !!boss && !!BOSSES[boss].inventoryCheck;
+}
+
+/** Face stem for portraits (defaults to shared `boss` pack). */
+export function bossAssetKey(boss: BossId | null | undefined): string {
+  if (!boss) return 'boss';
+  return BOSSES[boss].assetKey ?? 'boss';
+}
+
 /** Resolve intro presentation for a boss (defaults keep glyph-only bosses working). */
 export function bossIntroConfig(id: BossId): Required<Pick<BossDef, 'color' | 'glyph' | 'dramatic'>> &
-  Pick<BossDef, 'introClip' | 'portrait' | 'hasPortrait'> & { name: string; accent: string } {
+  Pick<BossDef, 'introClip' | 'laughClip' | 'defeatClip' | 'portrait' | 'hasPortrait' | 'assetKey'> & {
+    name: string;
+    accent: string;
+  } {
   const def = BOSSES[id];
   return {
     name: def.name,
     color: def.color,
     accent: def.color,
     glyph: def.glyph,
+    assetKey: def.assetKey ?? 'boss',
     introClip: def.introClip,
+    laughClip: def.laughClip,
+    defeatClip: def.defeatClip,
     portrait: def.portrait ?? (def.hasPortrait ? 'menacing' : undefined),
     hasPortrait: def.hasPortrait,
     dramatic: def.dramatic ?? id === 'the_house',
@@ -101,12 +194,16 @@ export function bossIntroConfig(id: BossId): Required<Pick<BossDef, 'color' | 'g
 
 const REGULAR_BOSSES: BossId[] = (Object.keys(BOSSES) as BossId[]).filter((b) => b !== 'the_house');
 
-/** The harshest rules stay out of the opening antes. The Static is ante 3+. */
+/** The harshest rules stay out of the opening antes. */
 const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = {
   the_monolith: 3,
   the_hourglass: 2,
   the_static: 3,
   depo_canavari: 2,
+  doktor: 3,
+  ev_genci: 2,
+  bingol: 2,
+  mega_depo: 5,
 };
 
 export interface BlindInfo {
@@ -116,6 +213,7 @@ export interface BlindInfo {
   target: number;
   reward: number;
   boss: BossId | null;
+  /** The Shade (fixed for the ante) or Bingöl (re-rolled each hand). */
   shadeSuit?: Suit;
 }
 
@@ -133,15 +231,35 @@ function isFinalBossAnte(ante: number): boolean {
   return ante % FINAL_ANTE === 0;
 }
 
+/** True when Depo Canavarı already appeared on an earlier non-final ante of this seed. */
+export function depoAppearedBefore(seed: string, ante: number): boolean {
+  for (let a = 1; a < ante; a++) {
+    if (isFinalBossAnte(a)) continue;
+    if (bossForAnte(seed, a) === 'depo_canavari') return true;
+  }
+  return false;
+}
+
 export function bossForAnte(seed: string, ante: number): BossId {
   if (isFinalBossAnte(ante)) return 'the_house';
   const previous = ante > 1 && !isFinalBossAnte(ante - 1) ? bossForAnte(seed, ante - 1) : null;
-  const pool = REGULAR_BOSSES.filter((b) => b !== previous && (BOSS_MIN_ANTE[b] ?? 1) <= ante);
+  const pool = REGULAR_BOSSES.filter((b) => {
+    if (b === previous) return false;
+    if ((BOSS_MIN_ANTE[b] ?? 1) > ante) return false;
+    // Mega Depo only after regular Depo has shown up earlier in the run.
+    if (b === 'mega_depo' && !depoAppearedBefore(seed, ante)) return false;
+    return true;
+  });
   return streamRng(seed, 'boss', ante).pick(pool);
 }
 
 export function shadeSuitForAnte(seed: string, ante: number): Suit {
   return streamRng(seed, 'shade', ante).pick(SUITS);
+}
+
+/** Bingöl: suit that falls into the lake this hand. */
+export function lakeSuitForHand(seed: string, ante: number, handsPlayed: number): Suit {
+  return streamRng(seed, 'lake', ante, handsPlayed).pick(SUITS);
 }
 
 export function blindInfo(seed: string, ante: number, kind: BlindKind): BlindInfo {
@@ -157,7 +275,12 @@ export function blindInfo(seed: string, ante: number, kind: BlindKind): BlindInf
     target: Math.round(base * def.targetMult),
     reward: boss === 'the_house' ? 8 : 5,
     boss,
-    shadeSuit: boss === 'the_shade' ? shadeSuitForAnte(seed, ante) : undefined,
+    shadeSuit:
+      boss === 'the_shade'
+        ? shadeSuitForAnte(seed, ante)
+        : boss === 'bingol'
+          ? lakeSuitForHand(seed, ante, 0)
+          : undefined,
   };
 }
 

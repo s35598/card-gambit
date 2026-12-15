@@ -11,6 +11,14 @@ import { playSample } from '../audio/sfx';
  * when the user prefers reduced motion.
  */
 
+/** Portrait-boss cinematic stems under public/fx/{key}-{intro|laugh|defeat}.* */
+export const BOSS_FX_KEYS = ['depo', 'tenma', 'evgenci', 'bingol', 'megadepo'] as const;
+export type BossFxKey = (typeof BOSS_FX_KEYS)[number];
+
+const BOSS_FX_NAMES = BOSS_FX_KEYS.flatMap(
+  (k) => [`${k}-intro`, `${k}-laugh`, `${k}-defeat`] as const,
+);
+
 export type FxName =
   | 'joker-trigger'
   | 'big-win'
@@ -19,9 +27,8 @@ export type FxName =
   | 'game-over'
   | 'level-up'
   | 'shop-buy'
-  | 'depo-intro'
-  | 'depo-laugh'
-  | 'depo-defeat';
+  | (typeof BOSS_FX_NAMES)[number];
+
 export const FX_NAMES: readonly FxName[] = [
   'joker-trigger',
   'big-win',
@@ -30,24 +37,28 @@ export const FX_NAMES: readonly FxName[] = [
   'game-over',
   'level-up',
   'shop-buy',
-  'depo-intro',
-  'depo-laugh',
-  'depo-defeat',
+  ...BOSS_FX_NAMES,
 ];
 
 /** FX clips that carry their own soundtrack and should duck BGM. */
-const DUCK_MUSIC: Partial<Record<FxName, number>> = {
-  'depo-intro': 3.5,
-  'depo-laugh': 5,
-  'depo-defeat': 4,
-};
+const DUCK_MUSIC: Partial<Record<FxName, number>> = Object.fromEntries(
+  BOSS_FX_KEYS.flatMap((k) => [
+    [`${k}-intro`, 3.5],
+    [`${k}-laugh`, 5],
+    [`${k}-defeat`, 4],
+  ]),
+) as Partial<Record<FxName, number>>;
 
 const SAFETY_MS: Partial<Record<FxName, number>> = {
-  'depo-intro': 4000,
-  'depo-laugh': 5500,
-  'depo-defeat': 4500,
   'big-win': 4500,
   'boss-intro': 4500,
+  ...Object.fromEntries(
+    BOSS_FX_KEYS.flatMap((k) => [
+      [`${k}-intro`, 4000],
+      [`${k}-laugh`, 5500],
+      [`${k}-defeat`, 4500],
+    ]),
+  ),
 };
 
 /**

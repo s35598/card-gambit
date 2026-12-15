@@ -52,9 +52,25 @@ describe('bossIntroConfig', () => {
   it('exposes Depo intro clip and portrait', () => {
     const cfg = bossIntroConfig('depo_canavari');
     expect(cfg.introClip).toBe('depo-intro');
+    expect(cfg.laughClip).toBe('depo-laugh');
+    expect(cfg.defeatClip).toBe('depo-defeat');
     expect(cfg.portrait).toBe('menacing');
+    expect(cfg.assetKey).toBe('boss');
     expect(cfg.dramatic).toBe(false);
     expect(cfg.accent).toBe(BOSSES.depo_canavari.color);
+  });
+
+  it('wires Doktor / Ev Genci / Bingöl / Mega Depo cinematic packs', () => {
+    expect(bossIntroConfig('doktor')).toMatchObject({
+      assetKey: 'tenma',
+      introClip: 'tenma-intro',
+      laughClip: 'tenma-laugh',
+      defeatClip: 'tenma-defeat',
+      hasPortrait: true,
+    });
+    expect(bossIntroConfig('ev_genci').assetKey).toBe('evgenci');
+    expect(bossIntroConfig('bingol').assetKey).toBe('bingol');
+    expect(bossIntroConfig('mega_depo').assetKey).toBe('megadepo');
   });
 
   it('marks The House as dramatic with boss-intro clip', () => {

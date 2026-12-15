@@ -144,7 +144,12 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
               <source src={`${import.meta.env.BASE_URL}fx/${cfg.introClip}.mp4`} type="video/mp4" />
             </video>
           ) : cfg.portrait || cfg.hasPortrait ? (
-            <FacePortrait kind="boss" mood={cfg.portrait ?? 'menacing'} className="boss-intro-face" />
+            <FacePortrait
+              kind="boss"
+              mood={cfg.portrait ?? 'menacing'}
+              assetKey={cfg.assetKey ?? 'boss'}
+              className="boss-intro-face"
+            />
           ) : (
             <div className="boss-intro-glyph pixel" aria-hidden>
               {cfg.glyph}

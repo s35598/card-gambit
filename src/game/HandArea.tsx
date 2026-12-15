@@ -112,7 +112,10 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
   };
 
   const canPlay = !busy && selected.length > 0 && (round?.handsLeft ?? 0) > 0;
-  const canDiscard = !busy && selected.length > 0 && (round?.discardsLeft ?? 0) > 0;
+  const canDiscard =
+    !busy &&
+    selected.length > 0 &&
+    ((round?.discardsLeft ?? 0) > 0 || !!round?.freeDiscardAvailable);
 
   return (
     <div className="hand-area">

@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio/sfx';
-import { BOSSES, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
 import { upcomingBlinds } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
@@ -31,7 +31,12 @@ export function BlindSelect({ state, onStart }: { state: GameState; onStart: () 
               style={boss ? ({ '--boss': boss.color } as CSSProperties) : undefined}
             >
               {boss?.hasPortrait ? (
-                <FacePortrait kind="boss" mood={portraitMood} className="blind-face" />
+                <FacePortrait
+                  kind="boss"
+                  mood={portraitMood}
+                  assetKey={bossAssetKey(boss.id)}
+                  className="blind-face"
+                />
               ) : (
                 <div className="blind-chip" aria-hidden>
                   <span>{boss ? boss.glyph : b.kind === 'small' ? 'S' : 'B'}</span>

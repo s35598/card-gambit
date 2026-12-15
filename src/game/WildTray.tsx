@@ -84,7 +84,12 @@ export function WildTray({
   const [inspect, setInspect] = useState<string | null>(null);
   const [inspectConsumable, setInspectConsumable] = useState<number | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
-  const staticBoss = state.round?.blind.boss === 'the_static';
+  const disabledUid = state.round?.disabledWildUid ?? null;
+  const disableBanner =
+    !!disabledUid &&
+    (state.round?.blind.boss === 'the_static' || state.round?.blind.boss === 'mega_depo');
+  const disableLabel =
+    state.round?.blind.boss === 'mega_depo' ? 'Mega Depo' : 'The Static';
   const inspected = state.wilds.find((w) => w.uid === inspect);
   const over = state.phase === 'game_over' || state.phase === 'victory';
   const wildGhosts = ghosts.filter((g) => g.kind === 'wild');
@@ -161,13 +166,13 @@ export function WildTray({
             </div>
           </div>
         )}
-        {staticBoss && (
+        {disableBanner && (
           <div className="tray-static">
             {(() => {
-              const locked = state.wilds.find((w) => w.uid === state.round?.disabledWildUid);
+              const locked = state.wilds.find((w) => w.uid === disabledUid);
               return locked
-                ? `The Static: ${WILDS[locked.id].name} is disabled this hand`
-                : 'The Static: one Wild Card is disabled each hand';
+                ? `${disableLabel}: ${WILDS[locked.id].name} is shelved this hand`
+                : `${disableLabel}: one Wild Card is shelved this hand`;
             })()}
           </div>
         )}

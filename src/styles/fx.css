@@ -37,7 +37,19 @@
 .fx-boss-intro,
 .fx-depo-intro,
 .fx-depo-laugh,
-.fx-depo-defeat {
+.fx-depo-defeat,
+.fx-tenma-intro,
+.fx-tenma-laugh,
+.fx-tenma-defeat,
+.fx-evgenci-intro,
+.fx-evgenci-laugh,
+.fx-evgenci-defeat,
+.fx-bingol-intro,
+.fx-bingol-laugh,
+.fx-bingol-defeat,
+.fx-megadepo-intro,
+.fx-megadepo-laugh,
+.fx-megadepo-defeat {
   mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
 }
 .fx-skippable {

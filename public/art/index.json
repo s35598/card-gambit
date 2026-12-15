@@ -17,6 +17,42 @@
     "w": 60,
     "h": 90
   },
+  "faces/bingol-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "d62aeb848a",
+    "w": 64,
+    "h": 64
+  },
+  "faces/bingol-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "d70fd9f32f",
+    "w": 64,
+    "h": 64
+  },
+  "faces/bingol-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "377cb232e1",
+    "w": 64,
+    "h": 64
+  },
+  "faces/bingol-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "c6a177814c",
+    "w": 64,
+    "h": 64
+  },
   "faces/boss-angry": {
     "files": [
       "webp",
@@ -50,6 +86,42 @@
       "png"
     ],
     "v": "ebcfd19cb5",
+    "w": 64,
+    "h": 64
+  },
+  "faces/evgenci-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "c4c99b8a58",
+    "w": 64,
+    "h": 64
+  },
+  "faces/evgenci-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "41bf084032",
+    "w": 64,
+    "h": 64
+  },
+  "faces/evgenci-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "08aaed4bfd",
+    "w": 64,
+    "h": 64
+  },
+  "faces/evgenci-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "44e541c232",
     "w": 64,
     "h": 64
   },
@@ -113,6 +185,78 @@
       "png"
     ],
     "v": "b9374227b5",
+    "w": 64,
+    "h": 64
+  },
+  "faces/megadepo-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "fbcda53180",
+    "w": 64,
+    "h": 64
+  },
+  "faces/megadepo-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "6686552c2a",
+    "w": 64,
+    "h": 64
+  },
+  "faces/megadepo-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "983c8e5a08",
+    "w": 64,
+    "h": 64
+  },
+  "faces/megadepo-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "98a1650514",
+    "w": 64,
+    "h": 64
+  },
+  "faces/tenma-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "62ee80d3ec",
+    "w": 64,
+    "h": 64
+  },
+  "faces/tenma-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "0b33a26700",
+    "w": 64,
+    "h": 64
+  },
+  "faces/tenma-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "9c70181476",
+    "w": 64,
+    "h": 64
+  },
+  "faces/tenma-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "a45c1bc8ce",
     "w": 64,
     "h": 64
   },

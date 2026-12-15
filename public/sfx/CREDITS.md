@@ -17,3 +17,10 @@ Kenney anyway.
 Licence: https://creativecommons.org/publicdomain/zero/1.0/
 
 Each `.ogg` has an `.m4a` AAC fallback for browsers without Ogg Opus.
+
+## Portrait-boss FX audio (not in this folder)
+
+Intro / laugh / defeat samples live under `public/fx/`
+(`depo-*`, `tenma-*`, `evgenci-*`, `bingol-*`, `megadepo-*`) and play through
+the same SFX mute/volume bus. Those clips and the matching face art are
+original Card Gambit assets, not Kenney.

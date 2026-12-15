@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { syncGameMusic } from '../audio/MusicController';
 import { sfx } from '../audio/sfx';
 import { preloadArt, ART_PATHS } from '../art/art';
-import { shouldDepoLaugh, tickDepoLaughCooldown } from '../fx/depoFx';
-import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx, stopFx } from '../fx/fx';
+import { shouldBossLaugh, tickBossLaughCooldown } from '../fx/bossCinematic';
+import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx, stopFx, type FxName } from '../fx/fx';
 import type { Card } from '../core/cards';
 import { evaluateHand } from '../core/evaluator';
-import type { BlindInfo } from '../core/blinds';
+import { BOSSES, type BlindInfo } from '../core/blinds';
 import {
   buyItem,
   cashOut,
@@ -118,8 +118,8 @@ export default function GamePage() {
   const [ghosts, setGhosts] = useState<TrayGhost[]>([]);
   const { toasts, push } = useToasts();
   const alive = useRef(true);
-  /** Hands remaining before Depo laugh may fire again (0 = allowed). */
-  const depoLaughCooldown = useRef(0);
+  /** Hands remaining before a portrait-boss laugh may fire again (0 = allowed). */
+  const bossLaughCooldown = useRef(0);
   const busy = anim !== null;
 
   const [flyScore, setFlyScore] = useState<{ amount: number; token: number } | null>(null);
@@ -136,11 +136,19 @@ export default function GamePage() {
 
   useEffect(() => {
     alive.current = true;
+    const faceMoods = ['menacing', 'laughing', 'angry', 'defeated'] as const;
+    const portraitKeys = [
+      ...new Set(
+        Object.values(BOSSES)
+          .filter((b) => b.hasPortrait)
+          .map((b) => b.assetKey ?? 'boss'),
+      ),
+    ];
     preloadArt([
       ART_PATHS.cardBack,
       ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art)),
       ...(['neutral', 'happy', 'ecstatic', 'sad', 'angry', 'nervous', 'shocked'] as const).map((m) => ART_PATHS.face(m)),
-      ...(['menacing', 'laughing', 'angry', 'defeated'] as const).map((m) => ART_PATHS.bossFace(m)),
+      ...portraitKeys.flatMap((key) => faceMoods.map((m) => ART_PATHS.bossFace(m, key))),
     ]);
     preloadFx();
     return () => {
@@ -289,18 +297,19 @@ export default function GamePage() {
     }
 
     const bossId = state.round?.blind.boss;
-    if (bossId === 'depo_canavari') {
-      if (report.outcome === 'won') {
-        stopFx('depo-laugh');
-        playFx('depo-defeat', null, { viewport: true, scale: 0.9, maxSize: 640 });
-      } else {
-        const laughTick = tickDepoLaughCooldown(
-          depoLaughCooldown.current,
-          shouldDepoLaugh({ outcome: report.outcome, total: result.total, target }),
+    const bossDef = bossId ? BOSSES[bossId] : null;
+    if (bossDef?.laughClip || bossDef?.defeatClip) {
+      if (report.outcome === 'won' && bossDef.defeatClip) {
+        if (bossDef.laughClip) stopFx(bossDef.laughClip);
+        playFx(bossDef.defeatClip as FxName, null, { viewport: true, scale: 0.9, maxSize: 640 });
+      } else if (bossDef.laughClip) {
+        const laughTick = tickBossLaughCooldown(
+          bossLaughCooldown.current,
+          shouldBossLaugh({ outcome: report.outcome, total: result.total, target }),
         );
-        depoLaughCooldown.current = laughTick.next;
+        bossLaughCooldown.current = laughTick.next;
         if (laughTick.play) {
-          playFx('depo-laugh', null, {
+          playFx(bossDef.laughClip as FxName, null, {
             viewport: true,
             scale: 0.85,
             maxSize: 560,
@@ -386,10 +395,8 @@ export default function GamePage() {
       setSelected([]);
       sfx.shuffle();
       next.round!.hand.forEach((_, i) => sfx.deal(i));
-      if (next.round!.blind.boss === 'depo_canavari') {
-        depoLaughCooldown.current = 0;
-        reactFace({ type: 'boss_intro' });
-      } else if (next.round!.blind.boss) {
+      if (next.round!.blind.boss) {
+        bossLaughCooldown.current = 0;
         reactFace({ type: 'boss_intro' });
       } else {
         resetFaces();
