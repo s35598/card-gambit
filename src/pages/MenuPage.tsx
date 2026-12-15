@@ -3,11 +3,13 @@ import { sfx } from '../audio/sfx';
 import { FINAL_ANTE } from '../core/blinds';
 import { dailySeed, utcDayKey } from '../core/daily';
 import { START_DECK_LIST, type StartDeckId } from '../core/decks';
+import { BASE_DISCARDS, START_MONEY } from '../core/game';
 import { normalizeSeed, randomSeed } from '../core/rng';
 import { WILDS, WILD_LIST } from '../core/wildcards';
 import { clearGame, loadGame, loadRecords, setPendingSeed } from '../game/save';
 import { fmtInt } from '../game/format';
 import { href, navigate } from '../router';
+import { DeckBackArt } from '../ui/DeckArt';
 import { Logo } from '../ui/Logo';
 import { MenuBackdrop } from '../ui/MenuBackdrop';
 import { PlayingCard } from '../ui/PlayingCard';
@@ -299,21 +301,44 @@ function DeckPicker({
         </div>
         {seed && <p className="t-muted deck-picker-seed">Seed {seed}</p>}
         <div className="deck-picker-grid">
-          {START_DECK_LIST.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              className={`deck-option deck-${d.id}`}
-              onPointerEnter={() => sfx.hover()}
-              onClick={() => onPick(d.id)}
-            >
-              <span className="deck-option-glyph" aria-hidden>
-                {d.glyph}
-              </span>
-              <span className="deck-option-name">{d.name}</span>
-              <span className="deck-option-text t-muted">{d.text}</span>
-            </button>
-          ))}
+          {START_DECK_LIST.map((d) => {
+            const cards = d.cards().length;
+            const discards = BASE_DISCARDS + d.discardBonus;
+            const money = START_MONEY + d.moneyBonus;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                className={`deck-option deck-${d.id}`}
+                onPointerEnter={() => sfx.hover()}
+                onClick={() => onPick(d.id)}
+                aria-label={`${d.name}: ${d.text}`}
+              >
+                <span className="deck-stack" aria-hidden>
+                  <span className="deck-stack-card deck-stack-3" />
+                  <span className="deck-stack-card deck-stack-2" />
+                  <span className="deck-stack-top">
+                    <DeckBackArt id={d.id} className="deck-back" />
+                    <span className="deck-shine" />
+                  </span>
+                </span>
+                <span className="deck-option-info">
+                  <span className="deck-option-name">{d.name.replace(/ Deck$/, '')}</span>
+                  <span className="deck-option-sub">Deck</span>
+                  <span className="deck-option-text">{d.text}</span>
+                  <span className="deck-stats" aria-hidden>
+                    <span className={`deck-stat ${cards !== 52 ? 'deck-stat-hot' : ''}`}>{cards} cards</span>
+                    <span className={`deck-stat ${d.discardBonus ? 'deck-stat-hot' : ''}`}>{discards} discards</span>
+                    <span className={`deck-stat ${d.moneyBonus ? 'deck-stat-hot' : ''}`}>${money}</span>
+                    {d.rareFirstShop && <span className="deck-stat deck-stat-hot">Rare Wild</span>}
+                  </span>
+                </span>
+                <span className="deck-option-go" aria-hidden>
+                  Play ▶
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
