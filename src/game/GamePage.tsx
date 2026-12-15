@@ -260,7 +260,7 @@ export default function GamePage() {
     const target = state.round?.blind.target ?? 1;
     const bigWin =
       (report.outcome === 'won' || result.total >= target * BIG_HAND_SHARE) &&
-      playFx('big-win', document.querySelector('.play-area'), { scale: 0.7, maxSize: 560 });
+      playFx('big-win', null, { viewport: true, scale: 0.9, maxSize: 640 });
     if (!bigWin) sfx.total();
     if (!reduced) {
       if (result.total >= target) setShake('shake-hard');
@@ -353,7 +353,7 @@ export default function GamePage() {
       sfx.shuffle();
       next.round!.hand.forEach((_, i) => sfx.deal(i));
       if (next.round!.blind.boss) {
-        playFx('boss-intro', document.querySelector('.table'), { scale: 0.62, maxSize: 520 });
+        playFx('boss-intro', null, { viewport: true, scale: 0.85, maxSize: 560 });
         reactFace({ type: 'boss_intro' });
       } else {
         resetFaces();

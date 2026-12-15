@@ -106,12 +106,17 @@ export function fxUrl(name: FxName, ext: string): string {
 export interface PlayFxOptions {
   /** Effects sharing a key replace each other (e.g. one per Wild Card). Defaults to the effect name. */
   key?: string;
-  /** Square clip size relative to the anchor's larger side. */
+  /** Square clip size relative to the anchor's larger side (or the viewport when `viewport` is set). */
   scale?: number;
   /** Upper bound for the square clip size in px. */
   maxSize?: number;
   /** Stretch the clip so this region of its frame covers the anchor exactly (overrides scale). */
   fit?: FxFit;
+  /**
+   * Center the clip on the viewport and size it with
+   * `min(innerWidth, innerHeight) * scale`, capped so it never clips.
+   */
+  viewport?: boolean;
   /** Let the clip's CSS class place it instead of an anchor. */
   cssPlaced?: boolean;
   layer?: FxLayerName;
@@ -121,17 +126,49 @@ export interface PlayFxOptions {
   gain?: number;
 }
 
-function placement(anchor: Element | null, opts: PlayFxOptions): FxBox | null {
+/** Largest square that fits in the viewport (leaves a small margin). */
+export function viewportSide(vw = window.innerWidth, vh = window.innerHeight): number {
+  return Math.min(vw, vh) * 0.92;
+}
+
+/** Centered square sized against min(vw, vh) so short windows never clip FX. */
+export function viewportBox(scale = 0.88, maxSize?: number, vw = window.innerWidth, vh = window.innerHeight): FxBox {
+  const side = viewportSide(vw, vh);
+  const size = Math.min(side * scale, maxSize ?? Infinity, side);
+  return {
+    left: (vw - size) / 2,
+    top: (vh - size) / 2,
+    width: size,
+    height: size,
+  };
+}
+
+export function placement(anchor: Element | null, opts: PlayFxOptions, vw = window.innerWidth, vh = window.innerHeight): FxBox | null {
   if (opts.cssPlaced) return null;
-  const r = anchor?.getBoundingClientRect();
-  const rect = r && r.width > 0 ? r : new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  if (opts.viewport || !anchor) return viewportBox(opts.scale ?? 0.88, opts.maxSize, vw, vh);
+
+  const r = anchor.getBoundingClientRect();
+  const rect = r.width > 0 ? r : new DOMRect(0, 0, vw, vh);
   if (opts.fit) {
     const width = rect.width / opts.fit.w;
     const height = rect.height / opts.fit.h;
-    return { left: rect.left - opts.fit.x * width, top: rect.top - opts.fit.y * height, width, height };
+    // Keep burn overlays from overflowing a short viewport vertically.
+    const maxH = vh * 0.95;
+    const maxW = vw * 0.95;
+    const scale = Math.min(1, maxW / width, maxH / height);
+    const w = width * scale;
+    const h = height * scale;
+    const left = rect.left + rect.width / 2 - (opts.fit.x + opts.fit.w / 2) * w;
+    const top = rect.top + rect.height / 2 - (opts.fit.y + opts.fit.h / 2) * h;
+    return { left, top, width: w, height: h };
   }
-  const size = Math.min(Math.max(rect.width, rect.height) * (opts.scale ?? 1), opts.maxSize ?? Infinity);
-  return { left: rect.left + rect.width / 2 - size / 2, top: rect.top + rect.height / 2 - size / 2, width: size, height: size };
+  const raw = Math.min(Math.max(rect.width, rect.height) * (opts.scale ?? 1), opts.maxSize ?? Infinity);
+  const size = Math.min(raw, viewportSide(vw, vh));
+  let left = rect.left + rect.width / 2 - size / 2;
+  let top = rect.top + rect.height / 2 - size / 2;
+  left = Math.min(Math.max(0, left), vw - size);
+  top = Math.min(Math.max(0, top), vh - size);
+  return { left, top, width: size, height: size };
 }
 
 /** Plays an effect on `anchor` (or the viewport). Returns whether its sound played. */

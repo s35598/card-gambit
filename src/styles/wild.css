@@ -5,6 +5,8 @@
   width: var(--wc-w, 74px);
   position: relative;
   flex: 0 0 auto;
+  transition: transform 0.15s ease-out;
+  transform-origin: bottom center;
 }
 .wc.r-uncommon {
   --wc-glow: rgba(232, 51, 79, 0.5);
