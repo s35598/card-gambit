@@ -41,12 +41,14 @@ its native pixel size (or downscale it with nearest-neighbour first).
 
 ## Current art set
 
-All 32 Wild Card slots (`wildcards/wild-01.png` to `wildcards/wild-32.png`),
+All 60 Wild Card slots (`wildcards/wild-01.png` to `wildcards/wild-60.png`),
 plus `card-back.png`, `logo.png` and `background.png`, are illustrated with
 the **indie pixel set**: a simple flat 6-colour pixel style. The cards and
 card back were drawn on a 60x90 grid and are stored at that native size
 (60x90), and the logo at its native 3x grid, so every one of them is narrower
 than 500 px and renders crisp. `manifest.json` describes the indie set.
+Expansion slots 33–60 can be regenerated with
+`node scripts/gen-expansion-wild-art.mjs`.
 
 ## Expected files
 
@@ -55,7 +57,7 @@ than 500 px and renders crisp. `manifest.json` describes the indie set.
 | `logo.png` | ~1386×462 (3:1); a black background is fine | Menu title and top bar |
 | `card-back.png` | 600×900 (2:3) | Deck pile and face-down cards |
 | `background.png` | 1280×720 (16:9), low contrast | Table felt behind the whole app |
-| `wildcards/wild-01.png` … `wildcards/wild-32.png` | 600×900 (2:3) | Wild Card portraits |
+| `wildcards/wild-01.png` … `wildcards/wild-60.png` | 60×90 (2:3 native pixel) | Wild Card portraits |
 | `manifest.json` | — | Art brief: names, subjects and effect themes (documentation only) |
 
 Wild Card portraits are framed at 2:3 with the name on a ribbon across the
@@ -63,11 +65,13 @@ bottom, so keep the subject in the upper three quarters.
 
 ## Wild Card slots
 
-All 32 cards are illustrated with the indie pixel set and take their names
-from `manifest.json`; the first 12 effects were designed around each
-illustration's theme. If a slot's PNG is removed, that card falls back to its
-stylised suit/glyph placeholder (for example, removing
-`wildcards/wild-13.png` brings back the Copper Charm placeholder).
+All 60 cards are illustrated with the indie pixel set. The first 12 effects
+were designed around each illustration's theme; slots 13–32 follow
+`manifest.json`, and 33–60 are the expansion set. If a slot's PNG is removed,
+that card falls back to its stylised suit/glyph placeholder (for example,
+removing `wildcards/wild-13.png` brings back the Copper Charm placeholder).
+To add a brand-new Wild Card with art, give it the next free slot and drop in
+the matching PNG (or extend `scripts/gen-expansion-wild-art.mjs`).
 
 | File | Wild Card | Art | Effect |
 | --- | --- | --- | --- |
@@ -103,11 +107,10 @@ stylised suit/glyph placeholder (for example, removing
 | `wildcards/wild-30.png` | Curator | illustrated (indie pixel) | Enhanced cards give +5 Mult when scored. |
 | `wildcards/wild-31.png` | Corner Cutter | illustrated (indie pixel) | Flushes and Straights can be made with 4 cards. |
 | `wildcards/wild-32.png` | Throne Room | illustrated (indie pixel) | Each King held in hand gives ×1.5 Mult. |
+| `wildcards/wild-33.png` … `wild-60.png` | Expansion set | indie pixel (generated) | See `src/core/wildcards.ts` |
 
 The slot of each card is the `art` field of its definition in
-[`src/core/wildcards.ts`](../../src/core/wildcards.ts). To add a brand-new Wild
-Card with art, give it the next free slot (`wild-33`) and drop in
-`wildcards/wild-33.png`.
+[`src/core/wildcards.ts`](../../src/core/wildcards.ts).
 
 ## Licence
 
