@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 /**
  * Art pipeline: optional images live under public/art/ as `<name>.png`, with an
- * optimized `<name>.webp` generated next to them by scripts/optimize-art.mjs.
- * Consumers try the WebP, then the PNG, and otherwise render their SVG/CSS
- * placeholder, so dropping a PNG into public/art/ is enough to replace a
- * placeholder. See public/art/README.md for the expected files.
+ * optimized `<name>.webp` generated next to them by scripts/optimize-art.mjs,
+ * which also writes public/art/index.json listing what exists. Consumers use the
+ * WebP, then the PNG, and otherwise render their SVG/CSS placeholder, so
+ * dropping a PNG into public/art/ is enough to replace a placeholder.
+ * See public/art/README.md for the expected files.
  */
 export const ART_PATHS = {
   logo: 'art/logo',
@@ -32,13 +33,27 @@ function tryLoad(url: string): Promise<boolean> {
   });
 }
 
+type ArtIndex = Record<string, string[]>;
+let indexPromise: Promise<ArtIndex | null> | null = null;
+
+/** The generated list of art files; `null` if it is missing, in which case we probe. */
+function loadIndex(): Promise<ArtIndex | null> {
+  indexPromise ??= fetch(artUrl('art/index.json'))
+    .then((r) => (r.ok ? (r.json() as Promise<ArtIndex>) : null))
+    .catch(() => null);
+  return indexPromise;
+}
+
 function resolveArt(base: string): Promise<string | false> {
   const known = cache.get(base);
   if (known !== undefined) return Promise.resolve(known);
   let p = pending.get(base);
   if (!p) {
     p = (async () => {
-      for (const ext of ['webp', 'png']) {
+      const index = await loadIndex();
+      const key = base.replace(/^art\//, '');
+      const exts = index ? (index[key] ?? []) : ['webp', 'png'];
+      for (const ext of exts) {
         const url = artUrl(`${base}.${ext}`);
         if (await tryLoad(url)) return url;
       }

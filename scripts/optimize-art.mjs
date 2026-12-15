@@ -7,8 +7,11 @@
  *  - writes/refreshes a sibling .webp (what the game actually loads);
  *  - turns an opaque logo.png into a transparent one (black background -> alpha) and trims it.
  *
- * It is idempotent, and `npm run build` runs it first, so dropping a new PNG
- * (e.g. public/art/wildcards/wild-13.png) into the repo is enough.
+ * It then writes public/art/index.json, the list of art files that exist, so
+ * the game never requests a file that isn't there.
+ *
+ * It is idempotent, and `npm run dev` / `npm run build` run it first, so
+ * dropping a new PNG (e.g. public/art/wildcards/wild-13.png) into the repo is enough.
  */
 import { readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,19 +20,18 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'art');
 const PNG_BUDGET = 450 * 1024;
 
-let sharp;
+let sharp = null;
 try {
   sharp = (await import('sharp')).default;
 } catch {
   console.warn('[art] sharp is not installed; skipping art optimization.');
-  process.exit(0);
 }
 
-async function* walk(dir) {
+async function* walk(dir, ext = '.png') {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) yield* walk(full);
-    else if (entry.name.toLowerCase().endsWith('.png')) yield full;
+    if (entry.isDirectory()) yield* walk(full, ext);
+    else if (entry.name.toLowerCase().endsWith(ext)) yield full;
   }
 }
 
@@ -67,7 +69,7 @@ async function knockOutBlack(file) {
 }
 
 let processed = 0;
-for await (const file of walk(root)) {
+for await (const file of sharp ? walk(root) : []) {
   const rel = path.relative(root, file);
   const meta = await sharp(file).metadata();
 
@@ -93,3 +95,14 @@ for await (const file of walk(root)) {
   processed++;
 }
 console.log(`[art] ${processed} PNG file(s) checked.`);
+
+const index = {};
+for (const ext of ['webp', 'png']) {
+  for await (const file of walk(root, `.${ext}`)) {
+    const key = path.relative(root, file).split(path.sep).join('/').replace(/\.[^.]+$/, '');
+    (index[key] ??= []).push(ext);
+  }
+}
+const sorted = Object.fromEntries(Object.entries(index).sort(([a], [b]) => a.localeCompare(b)));
+await writeFile(path.join(root, 'index.json'), JSON.stringify(sorted, null, 2) + '\n');
+console.log(`[art] index.json lists ${Object.keys(sorted).length} image(s).`);

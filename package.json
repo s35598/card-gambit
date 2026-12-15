@@ -5,7 +5,7 @@
   "description": "Card Gambit: a neon roguelike poker deckbuilder with a built-in probability lab.",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npm run art && vite",
     "art": "node scripts/optimize-art.mjs",
     "build": "npm run art && tsc -b && vite build",
     "preview": "vite preview",
