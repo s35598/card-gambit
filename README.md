@@ -80,7 +80,10 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   from a seeded RNG stream, so the same seed always gives the same run.
 - **Autosave:** runs resume after a reload. Personal records are saved too.
 - **Effects and sound:** Wild Cards burst with a particle ring when they
-  trigger, and big hands or beaten blinds rain chips across the table. The
+  trigger, and big hands or beaten blinds rain chips across the table. A
+  crimson skull slams in when a boss blind starts. Destroyed or sold cards burn
+  away in pixel flames, fitted to the card. When a run is lost, a chip stack
+  collapses behind the summary and its scattered chips stay put. The
   clips are screen-blended so their black background disappears, and they
   never block input. Chiptune samples are layered over synthesised WebAudio
   blips. Sound on/off and volume are saved, nothing plays before your first
@@ -218,9 +221,11 @@ flowchart LR
   overwriting files under the same names. See
   [`public/art/README.md`](public/art/README.md) for the filenames and
   [`public/fx/README.md`](public/fx/README.md) for the effects.
-- **Effects never sit in the game tree.** One fixed layer on `<body>` plays
+- **Effects never sit in the game tree.** Fixed layers on `<body>` play
   every clip. If a clip lived inside the table, the table's screen-shake
-  transform would isolate its blend and show a black box.
+  transform would isolate its blend and show a black box. The game-over
+  summary is portalled to `<body>` too, with its dim split from its dialog,
+  so the collapsing chips can sit between them.
 
 ## Development
 
