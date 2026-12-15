@@ -1,10 +1,10 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { MAX_CONSUMABLES, MAX_WILDS, wildsDisabled } from '../core/game';
 import { consumableName, consumableText, playbookType } from '../core/shop';
-import type { GameState, WildInstance } from '../core/types';
+import type { ConsumableId, GameState, WildInstance } from '../core/types';
 import { WILDS, wildSellValue } from '../core/wildcards';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
@@ -34,10 +34,34 @@ function SortableWild({ inst, disabled, bump, selected, popup, onClick }: Sortab
   );
 }
 
+/** A sold or destroyed card kept in its slot, fading out, while its burn effect plays over it. */
+export type TrayGhost = { key: string; index: number } & (
+  | { kind: 'wild'; inst: WildInstance }
+  | { kind: 'playbook'; id: ConsumableId }
+);
+
+function PlaybookFace({ id }: { id: ConsumableId }) {
+  return (
+    <>
+      <span className="playbook-title pixel">{consumableName(id).replace(' Playbook', '')}</span>
+      <span className="playbook-sub">Playbook</span>
+      <span className="playbook-hand">{playbookType(id) === 'royal_flush' ? '♛' : '✦'}</span>
+    </>
+  );
+}
+
+/** Splices each ghost back in at the index its card had. */
+function withGhosts(items: ReactNode[], ghosts: TrayGhost[], render: (g: TrayGhost) => ReactNode): ReactNode[] {
+  const out = [...items];
+  [...ghosts].sort((a, b) => a.index - b.index).forEach((g) => out.splice(Math.min(g.index, out.length), 0, render(g)));
+  return out;
+}
+
 interface WildTrayProps {
   state: GameState;
   bumps: Record<string, number>;
   popup: ScoringAnim['popup'];
+  ghosts: TrayGhost[];
   canSell: boolean;
   busy: boolean;
   onSellWild: (uid: string) => void;
@@ -46,13 +70,25 @@ interface WildTrayProps {
   onSellConsumable: (index: number) => void;
 }
 
-export function WildTray({ state, bumps, popup, busy, onSellWild, onMoveWild, onUseConsumable, onSellConsumable }: WildTrayProps) {
+export function WildTray({
+  state,
+  bumps,
+  popup,
+  ghosts,
+  busy,
+  onSellWild,
+  onMoveWild,
+  onUseConsumable,
+  onSellConsumable,
+}: WildTrayProps) {
   const [inspect, setInspect] = useState<string | null>(null);
   const [inspectConsumable, setInspectConsumable] = useState<number | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const disabled = wildsDisabled(state);
   const inspected = state.wilds.find((w) => w.uid === inspect);
   const over = state.phase === 'game_over' || state.phase === 'victory';
+  const wildGhosts = ghosts.filter((g) => g.kind === 'wild');
+  const playbookGhosts = ghosts.filter((g) => g.kind === 'playbook');
 
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
@@ -73,20 +109,29 @@ export function WildTray({ state, bumps, popup, busy, onSellWild, onMoveWild, on
         <div className="tray-row">
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={state.wilds.map((w) => w.uid)} strategy={horizontalListSortingStrategy}>
-              {state.wilds.map((w) => (
-                <SortableWild
-                  key={w.uid}
-                  inst={w}
-                  disabled={disabled}
-                  bump={bumps[w.uid] ?? 0}
-                  selected={inspect === w.uid}
-                  popup={popup && popup.id === w.uid ? popup : null}
-                  onClick={() => setInspect(inspect === w.uid ? null : w.uid)}
-                />
-              ))}
+              {withGhosts(
+                state.wilds.map((w) => (
+                  <SortableWild
+                    key={w.uid}
+                    inst={w}
+                    disabled={disabled}
+                    bump={bumps[w.uid] ?? 0}
+                    selected={inspect === w.uid}
+                    popup={popup && popup.id === w.uid ? popup : null}
+                    onClick={() => setInspect(inspect === w.uid ? null : w.uid)}
+                  />
+                )),
+                wildGhosts,
+                (g) =>
+                  g.kind === 'wild' && (
+                    <div key={`ghost-${g.key}`} className="tray-slot tray-burning" aria-hidden>
+                      <WildCardView def={WILDS[g.inst.id]} inst={g.inst} showTip={false} />
+                    </div>
+                  ),
+              )}
             </SortableContext>
           </DndContext>
-          {Array.from({ length: Math.max(0, MAX_WILDS - state.wilds.length) }, (_, i) => (
+          {Array.from({ length: Math.max(0, MAX_WILDS - state.wilds.length - wildGhosts.length) }, (_, i) => (
             <div key={`empty-${i}`} className="tray-empty" aria-hidden />
           ))}
         </div>
@@ -127,20 +172,28 @@ export function WildTray({ state, bumps, popup, busy, onSellWild, onMoveWild, on
           </span>
         </div>
         <div className="tray-row">
-          {state.consumables.map((c, i) => (
-            <button
-              type="button"
-              key={`${c}-${i}`}
-              className={`playbook ${inspectConsumable === i ? 'selected' : ''}`}
-              onClick={() => setInspectConsumable(inspectConsumable === i ? null : i)}
-              title={consumableName(c)}
-            >
-              <span className="playbook-title pixel">{consumableName(c).replace(' Playbook', '')}</span>
-              <span className="playbook-sub">Playbook</span>
-              <span className="playbook-hand">{playbookType(c) === 'royal_flush' ? '♛' : '✦'}</span>
-            </button>
-          ))}
-          {Array.from({ length: Math.max(0, MAX_CONSUMABLES - state.consumables.length) }, (_, i) => (
+          {withGhosts(
+            state.consumables.map((c, i) => (
+              <button
+                type="button"
+                key={`${c}-${i}`}
+                className={`playbook ${inspectConsumable === i ? 'selected' : ''}`}
+                data-consumable-index={i}
+                onClick={() => setInspectConsumable(inspectConsumable === i ? null : i)}
+                title={consumableName(c)}
+              >
+                <PlaybookFace id={c} />
+              </button>
+            )),
+            playbookGhosts,
+            (g) =>
+              g.kind === 'playbook' && (
+                <div key={`ghost-${g.key}`} className="playbook tray-burning" aria-hidden>
+                  <PlaybookFace id={g.id} />
+                </div>
+              ),
+          )}
+          {Array.from({ length: Math.max(0, MAX_CONSUMABLES - state.consumables.length - playbookGhosts.length) }, (_, i) => (
             <div key={`ce-${i}`} className="tray-empty small" aria-hidden />
           ))}
         </div>

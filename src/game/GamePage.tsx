@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { preloadArt, ART_PATHS } from '../art/art';
-import { playFx, preloadFx } from '../fx/fx';
+import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx } from '../fx/fx';
 import type { Card } from '../core/cards';
 import { evaluateHand } from '../core/evaluator';
 import {
@@ -39,7 +39,7 @@ import { clearGame, loadGame, loadSettings, recordRun, saveGame, saveSettings, t
 import { Shop } from './Shop';
 import { Sidebar } from './Sidebar';
 import { useToasts } from './useToasts';
-import { WildTray } from './WildTray';
+import { WildTray, type TrayGhost } from './WildTray';
 import { DeckView, RunInfo } from './Modals';
 import '../styles/game.css';
 
@@ -71,8 +71,27 @@ function initialState(): GameState {
 
 /** A single hand scoring at least this share of the blind counts as a big hand. */
 const BIG_HAND_SHARE = 0.5;
+/** How long a burned tray card keeps its slot, so neighbors don't slide under the flames. */
+const BURN_GHOST_MS = 2200;
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+/**
+ * Burns away cards that are about to leave the screen; call it before the
+ * state change removes their elements. Plays the sound once for the batch and
+ * returns whether it played.
+ */
+function burnCards(targets: { key: string; el: Element | null }[]): boolean {
+  let sound: boolean | null = null;
+  for (const { key, el } of targets) {
+    if (!el) continue;
+    const played = playFx('card-burn', el, { key: `burn-${key}`, fit: CARD_BURN_FIT, gain: sound === null ? 1 : 0 });
+    sound ??= played;
+  }
+  return sound ?? false;
+}
+
+const wildEl = (uid: string) => document.querySelector(`[data-wild-uid="${uid}"] .wc`);
 
 export default function GamePage() {
   const [state, setState] = useState<GameState>(initialState);
@@ -82,6 +101,7 @@ export default function GamePage() {
   const [shake, setShake] = useState<'' | 'shake' | 'shake-hard'>('');
   const [modal, setModal] = useState<'deck' | 'info' | null>(null);
   const [wildBump, setWildBump] = useState<Record<string, number>>({});
+  const [ghosts, setGhosts] = useState<TrayGhost[]>([]);
   const { toasts, push } = useToasts();
   const alive = useRef(true);
   const busy = anim !== null;
@@ -99,6 +119,12 @@ export default function GamePage() {
     setState(next);
     saveGame(next);
   }, []);
+
+  const addGhosts = (added: TrayGhost[]) => {
+    if (added.length === 0 || prefersReducedMotion()) return;
+    setGhosts((cur) => [...cur, ...added]);
+    window.setTimeout(() => setGhosts((cur) => cur.filter((g) => !added.includes(g))), BURN_GHOST_MS);
+  };
 
   const updateSettings = (patch: Partial<Settings>) => {
     const next = { ...settings, ...patch };
@@ -184,7 +210,9 @@ export default function GamePage() {
       else if (ev.kind === 'mult') sfx.mult(multStep++);
       else if (ev.kind === 'xmult') sfx.xmult();
       else if (ev.kind === 'money') sfx.money();
-      else if (ev.kind === 'shatter') sfx.shatter();
+      else if (ev.kind === 'shatter') {
+        if (!burnCards([{ key: id, el: document.querySelector(`.play-slot [data-card-id="${id}"]`) }])) sfx.shatter();
+      }
       else if (ev.kind === 'retrigger') sfx.click();
       else if (ev.kind === 'debuffed') sfx.error();
       await wait(Math.max(130, 430 - i * 18));
@@ -202,6 +230,9 @@ export default function GamePage() {
     window.setTimeout(() => setShake(''), 650);
     await wait(1100);
     if (!alive.current) return;
+    const burned = state.wilds.filter((w) => !report.state.wilds.some((x) => x.uid === w.uid));
+    burnCards(burned.map((w) => ({ key: w.uid, el: wildEl(w.uid) })));
+    addGhosts(burned.map((inst) => ({ key: inst.uid, index: state.wilds.indexOf(inst), kind: 'wild', inst })));
     setAnim(null);
     setState(report.state);
     if (report.spectral) push('The Spectral Dealer gives you that hand back!', 'good');
@@ -210,7 +241,6 @@ export default function GamePage() {
       sfx.levelUp();
       push(report.state.notice ?? 'Saved!', 'good');
     } else if (report.outcome === 'lost') {
-      sfx.lose();
       recordRun(report.state, false);
     }
   };
@@ -266,6 +296,7 @@ export default function GamePage() {
       commit(next);
       setSelected([]);
       next.round!.hand.forEach((_, i) => sfx.deal(i));
+      if (next.round!.blind.boss) playFx('boss-intro', document.querySelector('.table'), { scale: 0.62, maxSize: 520 });
     });
 
   const doCashOut = () =>
@@ -300,6 +331,10 @@ export default function GamePage() {
     buy: (index: number, cardIds?: string[]) =>
       guard(() => {
         const next = buyItem(state, index, cardIds);
+        const item = state.shop?.items[index];
+        if (item?.kind === 'service' && item.id === 'shredder' && cardIds) {
+          burnCards(cardIds.map((id) => ({ key: id, el: document.querySelector(`.deck-picker [data-card-id="${id}"]`) })));
+        }
         commit(next);
         sfx.buy();
       }),
@@ -318,13 +353,19 @@ export default function GamePage() {
 
   const onSellWild = (uid: string) =>
     guard(() => {
-      commit(sellWild(state, uid));
-      sfx.sell();
+      const next = sellWild(state, uid);
+      const index = state.wilds.findIndex((w) => w.uid === uid);
+      if (!burnCards([{ key: uid, el: wildEl(uid) }])) sfx.sell();
+      addGhosts([{ key: uid, index, kind: 'wild', inst: state.wilds[index] }]);
+      commit(next);
     });
   const onSellConsumable = (index: number) =>
     guard(() => {
-      commit(sellConsumable(state, index));
-      sfx.sell();
+      const next = sellConsumable(state, index);
+      const key = `playbook-${Date.now()}`;
+      if (!burnCards([{ key, el: document.querySelector(`[data-consumable-index="${index}"]`) }])) sfx.sell();
+      addGhosts([{ key, index, kind: 'playbook', id: state.consumables[index] }]);
+      commit(next);
     });
   const onMoveWild = (from: number, to: number) => commit(moveWild(state, from, to));
 
@@ -378,6 +419,7 @@ export default function GamePage() {
         <WildTray
           state={state}
           bumps={wildBump}
+          ghosts={ghosts}
           popup={anim?.popup ?? null}
           canSell={state.phase === 'shop'}
           busy={busy}

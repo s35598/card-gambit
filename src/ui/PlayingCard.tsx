@@ -100,6 +100,7 @@ function PlayingCardImpl({
       ref={ref}
       className={classes}
       style={style}
+      data-card-id={card.id}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
       onClick={onClick}
