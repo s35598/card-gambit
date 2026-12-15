@@ -230,6 +230,7 @@ export function startRound(prev: GameState): GameState {
     disabledWildUid,
     freeDiscardAvailable: hasInventoryCheck(blind.boss),
     faceDownIds: [],
+    discardsUsed: 0,
   };
   drawUp(round);
   refreshKopekFaceDown(round);
@@ -508,6 +509,7 @@ export function discardCards(prev: GameState, ids: string[]): GameState {
   } else {
     round.discardsLeft -= 1;
   }
+  round.discardsUsed += 1;
   state.stats.cardsDiscarded += ids.length;
   if (wildActive(state, 'deepwater_hustler')) {
     for (const w of state.wilds) if (w.id === 'deepwater_hustler') w.counter += 4 * ids.length;

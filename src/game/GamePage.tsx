@@ -43,6 +43,11 @@ import { HandArea } from './HandArea';
 import { OddsLab } from './OddsLab';
 import { PlayArea } from './PlayArea';
 import { ScoreFly } from './ScoreFly';
+import {
+  ACHIEVEMENT_BY_ID,
+  trackProgress,
+  type AchievementId,
+} from './achievements';
 import { clearGame, loadGame, loadSettings, recordRun, saveGame, saveSettings, takePendingSeed, type Settings } from './save';
 import { Shop } from './Shop';
 import { Sidebar } from './Sidebar';
@@ -51,6 +56,7 @@ import { useToasts } from './useToasts';
 import { WildTray, type TrayGhost } from './WildTray';
 import { DeckView, RunInfo } from './Modals';
 import '../styles/game.css';
+import '../styles/achievements.css';
 
 /** Whole scoring sequence budget at 1× (ms). Speed 2×/4× divides waits. */
 const SCORING_BUDGET_MS = 2000;
@@ -118,7 +124,7 @@ export default function GamePage() {
   const [modal, setModal] = useState<'deck' | 'info' | null>(null);
   const [wildBump, setWildBump] = useState<Record<string, number>>({});
   const [ghosts, setGhosts] = useState<TrayGhost[]>([]);
-  const { toasts, push } = useToasts();
+  const { toasts, achievements: achToasts, push, pushAchievement } = useToasts();
   const alive = useRef(true);
   /** Hands remaining before a portrait-boss laugh may fire again (0 = allowed). */
   const bossLaughCooldown = useRef(0);
@@ -190,6 +196,18 @@ export default function GamePage() {
       }
     }
   };
+
+  const notifyUnlocks = useCallback(
+    (ids: AchievementId[]) => {
+      for (const id of ids) {
+        const def = ACHIEVEMENT_BY_ID[id];
+        if (!def) continue;
+        pushAchievement(def);
+        sfx.levelUp();
+      }
+    },
+    [pushAchievement],
+  );
 
   const hand = useMemo(() => handCards(state), [state]);
 
@@ -332,6 +350,15 @@ export default function GamePage() {
     }
     setAnim(null);
     setState(report.state);
+    notifyUnlocks(
+      trackProgress({
+        type: 'hand',
+        before: state,
+        after: report.state,
+        result: report.result,
+        outcome: report.outcome,
+      }),
+    );
     if (report.spectral) push('The Spectral Dealer gives you that hand back!', 'good');
     if (report.outcome === 'won' && !bigWin) sfx.win();
     else if (report.outcome === 'saved') {
@@ -339,6 +366,7 @@ export default function GamePage() {
       push(report.state.notice ?? 'Saved!', 'good');
     } else if (report.outcome === 'lost') {
       recordRun(report.state, false);
+      notifyUnlocks(trackProgress({ type: 'run_end', state: report.state, won: false }));
     }
   };
 
@@ -423,12 +451,15 @@ export default function GamePage() {
 
   const doCashOut = () =>
     guard(() => {
+      const before = state;
       const next = cashOut(state);
       commit(next);
       sfx.money();
+      notifyUnlocks(trackProgress({ type: 'cashout', before, after: next }));
       if (next.phase === 'victory') {
         sfx.win();
         recordRun(next, true);
+        notifyUnlocks(trackProgress({ type: 'run_end', state: next, won: true }));
       }
     });
 
@@ -454,6 +485,7 @@ export default function GamePage() {
   const shopActions = {
     buy: (index: number, cardIds?: string[]) =>
       guard(() => {
+        const before = state;
         const next = buyItem(state, index, cardIds);
         const item = state.shop?.items[index];
         if (item?.kind === 'service' && item.id === 'shredder' && cardIds) {
@@ -461,6 +493,7 @@ export default function GamePage() {
         }
         const el = document.querySelectorAll('.shop-grid .shop-item')[index] ?? null;
         commit(next);
+        notifyUnlocks(trackProgress({ type: 'shop', before, after: next }));
         if (!playFx('shop-buy', el, { scale: 0.85, maxSize: 420 })) sfx.buy();
       }),
     reroll: () =>
@@ -471,12 +504,20 @@ export default function GamePage() {
       }),
     leave: () =>
       guard(() => {
-        commit(leaveShop(state));
+        const before = state;
+        const next = leaveShop(state);
+        commit(next);
+        if (next.ante > before.ante) {
+          notifyUnlocks(trackProgress({ type: 'ante_reached', state: next }));
+        }
         sfx.click();
       }),
     pickPack: (optionIndex: number) =>
       guard(() => {
-        commit(pickFromPack(state, optionIndex));
+        const before = state;
+        const next = pickFromPack(state, optionIndex);
+        commit(next);
+        notifyUnlocks(trackProgress({ type: 'shop', before, after: next }));
         sfx.buy();
       }),
     skipPack: () =>
@@ -599,7 +640,13 @@ export default function GamePage() {
           state={state}
           onNewRun={() => newRun()}
           onReplay={() => newRun(state.seed)}
-          onEndless={() => guard(() => commit(continueEndless(state)))}
+          onEndless={() =>
+            guard(() => {
+              const next = continueEndless(state);
+              commit(next);
+              notifyUnlocks(trackProgress({ type: 'endless_continue', state: next }));
+            })
+          }
         />
       )}
 
@@ -607,6 +654,25 @@ export default function GamePage() {
       {modal === 'info' && <RunInfo state={state} onClose={() => setModal(null)} />}
 
       {flyScore && <ScoreFly amount={flyScore.amount} token={flyScore.token} />}
+
+      <div className="ach-toasts" aria-live="polite">
+        {achToasts.map((t) => (
+          <div
+            key={t.id}
+            className="ach-toast"
+            style={{ '--ach-color': t.def.color } as React.CSSProperties}
+          >
+            <div className="ach-toast-glyph" aria-hidden>
+              {t.def.glyph}
+            </div>
+            <div>
+              <div className="ach-toast-eyebrow">Achievement</div>
+              <p className="ach-toast-title">{t.def.title}</p>
+              <p className="ach-toast-desc">{t.def.description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
