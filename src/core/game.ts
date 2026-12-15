@@ -1,0 +1,514 @@
+import { BLIND_KINDS, blindInfo, FINAL_ANTE, type BlindInfo } from './blinds';
+import { cardCode, standardDeck, SUITS, type Card } from './cards';
+import { HAND_TYPES, type HandType } from './hands';
+import { Rng, streamRng } from './rng';
+import { scoreHand, shortHandsActive } from './scoring';
+import { generateShop, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from './shop';
+import type { CashoutLine, GameState, RoundState, ScoreContext, ScoreResult, WildInstance } from './types';
+import { hasWild, sumModifier, WILDS, wildSellValue } from './wildcards';
+
+export const SAVE_VERSION = 1;
+export const BASE_HANDS = 4;
+export const BASE_DISCARDS = 3;
+export const BASE_HAND_SIZE = 8;
+export const MAX_PLAY = 5;
+export const MAX_WILDS = 5;
+export const MAX_CONSUMABLES = 2;
+export const START_MONEY = 4;
+export const BASE_INTEREST_CAP = 5;
+export const SPECTRAL_THRESHOLD = 0.25;
+
+export class GameError extends Error {}
+
+function fail(message: string): never {
+  throw new GameError(message);
+}
+
+function clone(state: GameState): GameState {
+  return structuredClone(state);
+}
+
+export function newGame(seed: string): GameState {
+  const handLevels = Object.fromEntries(HAND_TYPES.map((t) => [t, 1])) as Record<HandType, number>;
+  return {
+    version: SAVE_VERSION,
+    seed,
+    ante: 1,
+    blindIndex: 0,
+    phase: 'blind_select',
+    money: START_MONEY,
+    deck: standardDeck(),
+    handLevels,
+    wilds: [],
+    consumables: [],
+    round: null,
+    shop: null,
+    cashout: null,
+    stats: {
+      handsPlayed: 0,
+      cardsDiscarded: 0,
+      bestHand: 0,
+      bestHandType: null,
+      typeCounts: {},
+      moneyEarned: 0,
+      roundsWon: 0,
+      wildsBought: 0,
+    },
+    endless: false,
+    nextUid: 1,
+    notice: null,
+    phoenixSaves: 0,
+  };
+}
+
+export function currentBlind(state: GameState): BlindInfo {
+  return blindInfo(state.seed, state.ante, BLIND_KINDS[state.blindIndex]);
+}
+
+/** The blind the player will face next: after a win (cashout or shop) that is the one after the current blind. */
+export function nextBlind(state: GameState): BlindInfo {
+  if (state.phase !== 'cashout' && state.phase !== 'shop') return currentBlind(state);
+  const ante = state.blindIndex === 2 ? state.ante + 1 : state.ante;
+  return blindInfo(state.seed, ante, BLIND_KINDS[(state.blindIndex + 1) % 3]);
+}
+
+export function upcomingBlinds(state: GameState): BlindInfo[] {
+  return BLIND_KINDS.map((k) => blindInfo(state.seed, state.ante, k));
+}
+
+export function wildsDisabled(state: GameState): boolean {
+  return state.round?.blind.boss === 'the_static';
+}
+
+export function activeWildList(state: GameState): WildInstance[] {
+  return wildsDisabled(state) ? [] : state.wilds;
+}
+
+export function scoreContext(state: GameState): ScoreContext {
+  const round = state.round;
+  return {
+    handLevels: state.handLevels,
+    wilds: state.wilds,
+    wildsDisabled: wildsDisabled(state),
+    money: state.money,
+    handsLeft: round?.handsLeft ?? BASE_HANDS,
+    discardsLeft: round?.discardsLeft ?? BASE_DISCARDS,
+    boss: round?.blind.boss ?? null,
+    shadeSuit: round?.blind.shadeSuit,
+    playedTypes: round?.playedTypes,
+  };
+}
+
+export function isShortHands(state: GameState): boolean {
+  return shortHandsActive(scoreContext(state));
+}
+
+export function cardMap(state: GameState): Map<string, Card> {
+  return new Map(state.deck.map((c) => [c.id, c]));
+}
+
+export function handCards(state: GameState): Card[] {
+  if (!state.round) return [];
+  const map = cardMap(state);
+  return state.round.hand.map((id) => map.get(id)!).filter(Boolean);
+}
+
+export function drawPileCards(state: GameState): Card[] {
+  if (!state.round) return [];
+  const map = cardMap(state);
+  return state.round.drawPile.map((id) => map.get(id)!).filter(Boolean);
+}
+
+function drawUp(round: RoundState): void {
+  while (round.hand.length < round.handSize && round.drawPile.length > 0) {
+    round.hand.push(round.drawPile.shift()!);
+  }
+}
+
+export function startRound(prev: GameState): GameState {
+  if (prev.phase !== 'blind_select') fail('Not choosing a blind right now.');
+  const state = clone(prev);
+  const blind = currentBlind(state);
+  const disabled = blind.boss === 'the_static';
+  const wilds = disabled ? [] : state.wilds;
+
+  let hands = BASE_HANDS + sumModifier(wilds, 'hands');
+  if (blind.boss === 'the_hourglass') hands = Math.min(hands, 2);
+  let discards = BASE_DISCARDS + sumModifier(wilds, 'discards');
+  if (blind.boss === 'the_miser') discards = 0;
+  let handSize = BASE_HAND_SIZE + sumModifier(wilds, 'handSize');
+  if (blind.boss === 'the_squeeze') handSize -= 1;
+
+  const roundRng = streamRng(state.seed, 'round', state.ante, state.blindIndex);
+  for (const w of state.wilds) {
+    if (w.id === 'velvet_oracle') w.suit = roundRng.pick(SUITS);
+  }
+  const drawPile = streamRng(state.seed, 'deck', state.ante, state.blindIndex).shuffle(state.deck.map((c) => c.id));
+
+  const round: RoundState = {
+    blind,
+    drawPile,
+    hand: [],
+    handsLeft: Math.max(1, hands),
+    discardsLeft: Math.max(0, discards),
+    handSize: Math.max(1, handSize),
+    score: 0,
+    playedTypes: [],
+    rngState: roundRng.state,
+    spectralUsed: false,
+    handsPlayed: 0,
+  };
+  drawUp(round);
+  state.round = round;
+  state.phase = 'round';
+  state.cashout = null;
+  state.notice = null;
+  return state;
+}
+
+export function reorderHand(prev: GameState, order: string[]): GameState {
+  if (!prev.round) return prev;
+  const current = new Set(prev.round.hand);
+  if (order.length !== current.size || !order.every((id) => current.has(id))) return prev;
+  const state = clone(prev);
+  state.round!.hand = [...order];
+  return state;
+}
+
+/** Sorts the hand by rank (desc) or suit, like a tidy dealer. */
+export function sortHand(prev: GameState, by: 'rank' | 'suit'): GameState {
+  if (!prev.round) return prev;
+  const map = cardMap(prev);
+  const suitOrder = { S: 0, H: 1, C: 2, D: 3 };
+  const order = [...prev.round.hand].sort((a, b) => {
+    const ca = map.get(a)!;
+    const cb = map.get(b)!;
+    if (by === 'rank') return cb.rank - ca.rank || suitOrder[ca.suit] - suitOrder[cb.suit];
+    return suitOrder[ca.suit] - suitOrder[cb.suit] || cb.rank - ca.rank;
+  });
+  return reorderHand(prev, order);
+}
+
+function selectedInHandOrder(state: GameState, ids: string[]): { played: Card[]; held: Card[] } {
+  const round = state.round!;
+  const wanted = new Set(ids);
+  if (wanted.size !== ids.length) fail('Duplicate card selection.');
+  for (const id of ids) if (!round.hand.includes(id)) fail('That card is not in your hand.');
+  const map = cardMap(state);
+  const played: Card[] = [];
+  const held: Card[] = [];
+  for (const id of round.hand) (wanted.has(id) ? played : held).push(map.get(id)!);
+  return { played, held };
+}
+
+/** Returns a reason the play is not allowed, or null. */
+export function playBlockReason(state: GameState, ids: string[]): string | null {
+  const round = state.round;
+  if (state.phase !== 'round' || !round) return 'No round in progress.';
+  if (ids.length === 0) return 'Select 1 to 5 cards to play.';
+  if (ids.length > MAX_PLAY) return `You can play at most ${MAX_PLAY} cards.`;
+  if (round.handsLeft <= 0) return 'No hands left.';
+  return null;
+}
+
+export function discardBlockReason(state: GameState, ids: string[]): string | null {
+  const round = state.round;
+  if (state.phase !== 'round' || !round) return 'No round in progress.';
+  if (ids.length === 0) return 'Select cards to discard.';
+  if (ids.length > MAX_PLAY) return `You can discard at most ${MAX_PLAY} cards.`;
+  if (round.discardsLeft <= 0) return 'No discards left.';
+  return null;
+}
+
+/** Score the selected cards without changing anything (used for previews and the Odds Lab). */
+export function previewPlay(state: GameState, ids: string[]): ScoreResult {
+  const { played, held } = selectedInHandOrder(state, ids);
+  const ctx = scoreContext(state);
+  if (!ctx.wildsDisabled && hasWild(state.wilds, 'snowball')) {
+    ctx.wilds = ctx.wilds.map((w) => (w.id === 'snowball' ? { ...w, counter: w.counter + 1 } : w));
+  }
+  return scoreHand(ctx, played, held, new Rng(state.round!.rngState));
+}
+
+export type PlayOutcome = 'continue' | 'won' | 'lost' | 'saved';
+
+export interface PlayReport {
+  state: GameState;
+  result: ScoreResult;
+  outcome: PlayOutcome;
+  /** The Spectral Dealer returned the hand. */
+  spectral: boolean;
+}
+
+function computeCashout(state: GameState, round: RoundState, includeReward: boolean): CashoutLine[] {
+  const lines: CashoutLine[] = [];
+  if (includeReward) lines.push({ label: `${round.blind.name} cleared`, amount: round.blind.reward });
+  if (round.handsLeft > 0) lines.push({ label: `Unused hands (${round.handsLeft} × $1)`, amount: round.handsLeft });
+  const tipJar = state.wilds.some((w) => w.id === 'tip_jar');
+  if (tipJar && round.discardsLeft > 0) {
+    lines.push({ label: `Tip Jar (${round.discardsLeft} × $2)`, amount: round.discardsLeft * 2 });
+  }
+  const cap = interestCap(state);
+  const interest = Math.min(cap, Math.floor(Math.max(0, state.money) / 5));
+  if (interest > 0) lines.push({ label: `Interest ($1 per $5, max $${cap})`, amount: interest });
+  return lines;
+}
+
+export function interestCap(state: GameState): number {
+  return BASE_INTEREST_CAP + sumModifier(state.wilds, 'interestCap');
+}
+
+export function playHand(prev: GameState, ids: string[]): PlayReport {
+  const block = playBlockReason(prev, ids);
+  if (block) fail(block);
+  const state = clone(prev);
+  const round = state.round!;
+  const disabled = wildsDisabled(state);
+
+  if (!disabled) {
+    for (const w of state.wilds) if (w.id === 'snowball') w.counter += 1;
+  }
+
+  const { played, held } = selectedInHandOrder(state, ids);
+  const rng = new Rng(round.rngState);
+  const result = scoreHand(scoreContext(state), played, held, rng);
+  round.rngState = rng.state;
+
+  round.score += result.total;
+  round.playedTypes.push(result.handType);
+  round.handsPlayed += 1;
+  state.money = Math.max(0, state.money + result.moneyDelta);
+  if (result.moneyDelta > 0) state.stats.moneyEarned += result.moneyDelta;
+
+  const stats = state.stats;
+  stats.handsPlayed += 1;
+  stats.typeCounts[result.handType] = (stats.typeCounts[result.handType] ?? 0) + 1;
+  if (result.total > stats.bestHand) {
+    stats.bestHand = result.total;
+    stats.bestHandType = result.handType;
+  }
+
+  const playedSet = new Set(ids);
+  round.hand = round.hand.filter((id) => !playedSet.has(id));
+  if (result.shattered.length) {
+    const gone = new Set(result.shattered);
+    state.deck = state.deck.filter((c) => !gone.has(c.id));
+  }
+
+  let spectral = false;
+  const spectralDealer = !disabled && hasWild(state.wilds, 'spectral_dealer');
+  if (
+    spectralDealer &&
+    !round.spectralUsed &&
+    round.score < round.blind.target &&
+    result.total < round.blind.target * SPECTRAL_THRESHOLD
+  ) {
+    round.spectralUsed = true;
+    spectral = true;
+  } else {
+    round.handsLeft -= 1;
+  }
+
+  if (round.blind.boss === 'the_house') round.handSize = Math.max(1, round.handSize - 1);
+
+  let outcome: PlayOutcome = 'continue';
+  if (round.score >= round.blind.target) {
+    outcome = 'won';
+    winRound(state, round, true);
+  } else {
+    drawUp(round);
+    const outOfCards = round.hand.length === 0;
+    if (round.handsLeft <= 0 || outOfCards) {
+      const phoenix = state.wilds.find((w) => w.id === 'ashen_phoenix');
+      if (phoenix) {
+        state.wilds = state.wilds.filter((w) => w !== phoenix);
+        state.phoenixSaves += 1;
+        state.notice = 'The Ashen Phoenix burned to ash and saved your run!';
+        outcome = 'saved';
+        winRound(state, round, false);
+      } else {
+        outcome = 'lost';
+        state.phase = 'game_over';
+      }
+    }
+  }
+  return { state, result, outcome, spectral };
+}
+
+function winRound(state: GameState, round: RoundState, beaten: boolean): void {
+  if (beaten) {
+    state.stats.roundsWon += 1;
+    if (round.blind.kind === 'boss') {
+      for (const w of state.wilds) if (w.id === 'ashen_phoenix') w.counter += 1;
+    }
+  }
+  state.cashout = computeCashout(state, round, beaten);
+  state.phase = 'cashout';
+}
+
+export function discardCards(prev: GameState, ids: string[]): GameState {
+  const block = discardBlockReason(prev, ids);
+  if (block) fail(block);
+  const state = clone(prev);
+  const round = state.round!;
+  selectedInHandOrder(state, ids);
+  const set = new Set(ids);
+  round.hand = round.hand.filter((id) => !set.has(id));
+  round.discardsLeft -= 1;
+  state.stats.cardsDiscarded += ids.length;
+  if (!wildsDisabled(state)) {
+    for (const w of state.wilds) if (w.id === 'deepwater_hustler') w.counter += 4 * ids.length;
+  }
+  drawUp(round);
+  return state;
+}
+
+function isRunWinningBlind(state: GameState): boolean {
+  return !state.endless && state.ante === FINAL_ANTE && state.blindIndex === 2;
+}
+
+export function cashOut(prev: GameState): GameState {
+  if (prev.phase !== 'cashout' || !prev.cashout) fail('Nothing to cash out.');
+  const state = clone(prev);
+  const total = state.cashout!.reduce((a, l) => a + l.amount, 0);
+  state.money += total;
+  state.stats.moneyEarned += total;
+  state.cashout = null;
+  state.notice = null;
+  if (isRunWinningBlind(state)) {
+    state.phase = 'victory';
+    state.round = null;
+    return state;
+  }
+  state.round = null;
+  state.phase = 'shop';
+  state.shop = generateShop(state.seed, state.ante, state.blindIndex, 0, state.wilds);
+  return state;
+}
+
+export function continueEndless(prev: GameState): GameState {
+  if (prev.phase !== 'victory') fail('The run is not won yet.');
+  const state = clone(prev);
+  state.endless = true;
+  state.phase = 'shop';
+  state.shop = generateShop(state.seed, state.ante, state.blindIndex, 0, state.wilds);
+  return state;
+}
+
+export function rerollShop(prev: GameState): GameState {
+  if (prev.phase !== 'shop' || !prev.shop) fail('The shop is closed.');
+  const cost = rerollCost(prev.shop, prev.wilds);
+  if (prev.money < cost) fail(`Rerolling costs $${cost}.`);
+  const state = clone(prev);
+  state.money -= cost;
+  state.shop = generateShop(state.seed, state.ante, state.blindIndex, prev.shop.rerolls + 1, state.wilds);
+  return state;
+}
+
+export function buyBlockReason(state: GameState, index: number): string | null {
+  const item = state.shop?.items[index];
+  if (state.phase !== 'shop' || !item) return 'The shop is closed.';
+  if (item.sold) return 'Already sold.';
+  if (state.money < item.price) return `You need $${item.price}.`;
+  if (item.kind === 'wild' && state.wilds.length >= MAX_WILDS) return `You can hold ${MAX_WILDS} Wild Cards. Sell one first.`;
+  if (item.kind === 'consumable' && state.consumables.length >= MAX_CONSUMABLES) {
+    return `You can hold ${MAX_CONSUMABLES} Playbooks. Use or sell one first.`;
+  }
+  if (item.kind === 'service' && item.id === 'shredder' && state.deck.length <= MIN_DECK_SIZE) {
+    return `Your deck cannot go below ${MIN_DECK_SIZE} cards.`;
+  }
+  return null;
+}
+
+/** Buy a shop item. Services need the chosen deck card ids. */
+export function buyItem(prev: GameState, index: number, cardIds: string[] = []): GameState {
+  const block = buyBlockReason(prev, index);
+  if (block) fail(block);
+  const state = clone(prev);
+  const item = state.shop!.items[index];
+  if (item.kind === 'wild') {
+    state.wilds.push({ uid: `w${state.nextUid++}`, id: item.id, counter: 0 });
+    state.stats.wildsBought += 1;
+  } else if (item.kind === 'consumable') {
+    state.consumables.push(item.id);
+  } else {
+    applyService(state, item.id, cardIds);
+  }
+  state.money -= item.price;
+  item.sold = true;
+  return state;
+}
+
+function applyService(state: GameState, id: keyof typeof SERVICES, cardIds: string[]): void {
+  const service = SERVICES[id];
+  const unique = [...new Set(cardIds)];
+  if (unique.length === 0) fail('Pick at least one card.');
+  if (unique.length > service.picks) fail(`Pick at most ${service.picks} card(s).`);
+  const map = cardMap(state);
+  for (const cid of unique) if (!map.has(cid)) fail('Card not in deck.');
+  if (service.enhancement) {
+    for (const cid of unique) map.get(cid)!.enhancement = service.enhancement;
+  } else if (id === 'shredder') {
+    if (state.deck.length - unique.length < MIN_DECK_SIZE) fail(`Your deck cannot go below ${MIN_DECK_SIZE} cards.`);
+    const set = new Set(unique);
+    state.deck = state.deck.filter((c) => !set.has(c.id));
+  } else if (id === 'copier') {
+    const src = map.get(unique[0])!;
+    const copy: Card = { ...src, id: `${cardCode(src)}+${state.nextUid++}` };
+    const at = state.deck.indexOf(src);
+    state.deck.splice(at + 1, 0, copy);
+  }
+}
+
+export function sellWild(prev: GameState, uid: string): GameState {
+  const inst = prev.wilds.find((w) => w.uid === uid);
+  if (!inst) fail('No such Wild Card.');
+  if (prev.phase === 'game_over' || prev.phase === 'victory') fail('The run is over.');
+  const state = clone(prev);
+  state.wilds = state.wilds.filter((w) => w.uid !== uid);
+  state.money += wildSellValue(inst.id);
+  return state;
+}
+
+export function moveWild(prev: GameState, from: number, to: number): GameState {
+  if (from === to || from < 0 || to < 0 || from >= prev.wilds.length || to >= prev.wilds.length) return prev;
+  const state = clone(prev);
+  const [w] = state.wilds.splice(from, 1);
+  state.wilds.splice(to, 0, w);
+  return state;
+}
+
+export function sellConsumable(prev: GameState, index: number): GameState {
+  if (!prev.consumables[index]) fail('No such Playbook.');
+  const state = clone(prev);
+  state.consumables.splice(index, 1);
+  state.money += 1;
+  return state;
+}
+
+export function applyConsumable(prev: GameState, index: number): { state: GameState; type: HandType } {
+  const id = prev.consumables[index];
+  if (!id) fail('No such Playbook.');
+  const state = clone(prev);
+  state.consumables.splice(index, 1);
+  const type = playbookType(id);
+  state.handLevels[type] += 1;
+  return { state, type };
+}
+
+export function leaveShop(prev: GameState): GameState {
+  if (prev.phase !== 'shop') fail('The shop is closed.');
+  const state = clone(prev);
+  state.shop = null;
+  state.blindIndex += 1;
+  if (state.blindIndex > 2) {
+    state.blindIndex = 0;
+    state.ante += 1;
+  }
+  state.phase = 'blind_select';
+  return state;
+}
+
+export function wildDef(inst: WildInstance) {
+  return WILDS[inst.id];
+}

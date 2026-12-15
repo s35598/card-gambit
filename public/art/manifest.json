@@ -1,0 +1,328 @@
+{
+  "project": "Card Gambit",
+  "style": "Simple indie pixel art: 60x90 pixel grid upscaled 10x with nearest-neighbour to 600x900, flat 6-colour palette (dark ink, cream, crimson, teal, dark teal, gold), thick solid dark border, plain cream card face, one centred character, no filigree, no scenery, no text. All characters original. Wild cards 13-32 keep the subject in the upper three quarters so a name ribbon can cover the bottom. All cards and the card back share the same border and inner-corner dots.",
+  "palette": {
+    "ink": "#181E2A",
+    "cream": "#F3E2BE",
+    "crimson": "#B02632",
+    "teal": "#288686",
+    "dark_teal": "#164E54",
+    "gold": "#E2AA34"
+  },
+  "files": [
+    {
+      "file": "logo.png",
+      "size": "1386x462",
+      "aspect": "3:1",
+      "description": "Flat pixel-art \"CARD GAMBIT\" wordmark, crimson letters with gold outline on dark ink background."
+    },
+    {
+      "file": "card-back.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "description": "Simple pixel-art card back: thick dark ink border, flat teal face, one centered gold diamond with a small crimson diamond inside, and small dark ink inner-corner dots matching the wild cards."
+    },
+    {
+      "file": "background.png",
+      "size": "1280x720",
+      "aspect": "16:9",
+      "description": "Flat dark teal table background with a very subtle pixel checker and a thin dark ink border."
+    },
+    {
+      "file": "wildcards/wild-01.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Fortune-teller cat",
+      "description": "Pixel-art black cat oracle in a crimson hood with gold trim, holding a teal crystal ball, on a plain cream card.",
+      "suggested_name": "Velvet Oracle",
+      "effect_theme": "Suit foresight: reveals or biases the next draws toward the suit you need; small bonus when the predicted suit is played."
+    },
+    {
+      "file": "wildcards/wild-02.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Clockwork gambler",
+      "description": "Pixel-art brass automaton gambler with a gold head, dark top hat and crimson waistcoat, holding a small fan of cards.",
+      "suggested_name": "Brass Tempo",
+      "effect_theme": "Tempo and precision: extra reward for playing hands in a set order or within a time limit."
+    },
+    {
+      "file": "wildcards/wild-03.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Lucky raven",
+      "description": "Pixel-art black raven with a crimson scarf holding a teal clover, standing on a small stack of gold coins.",
+      "suggested_name": "Clover Rook",
+      "effect_theme": "Luck: improves odds of lucky events, shop rerolls or bonus draws."
+    },
+    {
+      "file": "wildcards/wild-04.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Neon dice golem",
+      "description": "Pixel-art isometric teal die with gold pips and crimson edges.",
+      "suggested_name": "Neon Pip Colossus",
+      "effect_theme": "Dice and chance: random multipliers, or bonuses based on pip counts."
+    },
+    {
+      "file": "wildcards/wild-05.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Card-shark fish",
+      "description": "Pixel-art grinning shark in a crimson vest and gold bow tie holding a fan of cards.",
+      "suggested_name": "Deepwater Hustler",
+      "effect_theme": "Bluffing and stealing: gain value from discarded cards or from the opponent's side."
+    },
+    {
+      "file": "wildcards/wild-06.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Moon jester",
+      "description": "Pixel-art black cat jester in a crimson and gold jester hood, juggling cards, with a gold crescent moon.",
+      "suggested_name": "Crescent Trickster",
+      "effect_theme": "Wild chaos: turns a random card wild or retriggers a random scored card."
+    },
+    {
+      "file": "wildcards/wild-07.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Coin-hoarding dragon",
+      "description": "Pixel-art teal dragon with crimson wings curled around a pile of gold coins.",
+      "suggested_name": "Gilded Hoarder",
+      "effect_theme": "Economy: earns interest or bonus coins for every coin held."
+    },
+    {
+      "file": "wildcards/wild-08.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Chess-knight croupier",
+      "description": "Pixel-art chess-knight horse croupier in a crimson vest and visor holding a dealing shoe.",
+      "suggested_name": "Knight's Table",
+      "effect_theme": "Strategy: bonuses for straights, sequences or knight-like jumps between ranks."
+    },
+    {
+      "file": "wildcards/wild-09.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Ghost dealer",
+      "description": "Pixel-art teal ghost dealer with a crimson vest and gold bow tie holding two cards.",
+      "suggested_name": "Spectral Dealer",
+      "effect_theme": "Second chances: returns one discarded card to hand or lets you replay a hand once."
+    },
+    {
+      "file": "wildcards/wild-10.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Magnet",
+      "description": "Pixel-art crimson horseshoe magnet with gold tips attracting gold coins and teal cards.",
+      "suggested_name": "Lodestone Lure",
+      "effect_theme": "Attraction: pulls matching ranks or suits together, helping pairs and flushes."
+    },
+    {
+      "file": "wildcards/wild-11.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Hourglass witch",
+      "description": "Pixel-art witch in a teal robe and pointed hat holding a gold hourglass with crimson sand.",
+      "suggested_name": "Sandglass Sorceress",
+      "effect_theme": "Time: extra discards or hands, or delays a penalty until later."
+    },
+    {
+      "file": "wildcards/wild-12.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Phoenix",
+      "description": "Pixel-art crimson phoenix with gold wing tips, wings spread, holding a gold card with a dark spade.",
+      "suggested_name": "Ashen Phoenix",
+      "effect_theme": "Revival and scaling: comes back after a failed round once, or grows stronger each time it triggers."
+    },
+    {
+      "file": "wildcards/wild-13.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Gold charm amulet",
+      "description": "Pixel-art gold charm amulet with a crimson gem, hanging from a teal loop. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Copper Charm",
+      "effect": "+4 Mult"
+    },
+    {
+      "file": "wildcards/wild-14.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Crimson imp",
+      "description": "Pixel-art crimson imp with teal horns holding a cracked gold heart. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Heartbreaker",
+      "effect": "Scored hearts give +3 Mult"
+    },
+    {
+      "file": "wildcards/wild-15.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Prospector mole",
+      "description": "Pixel-art mole prospector in a teal mining helmet with a gold lamp, holding a pickaxe and a crimson diamond gem. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Prospector",
+      "effect": "Scored diamonds give $1"
+    },
+    {
+      "file": "wildcards/wild-16.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Gravedigger badger",
+      "description": "Pixel-art badger gravedigger with a crimson scarf, holding a teal spade shovel upright. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Gravedigger",
+      "effect": "Scored spades give +40 Chips"
+    },
+    {
+      "file": "wildcards/wild-17.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Clubhouse hut",
+      "description": "Pixel-art teal wooden clubhouse with a crimson roof and a gold club-suit emblem on the gable. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Clubhouse",
+      "effect": "Scored clubs give +15 Chips and +2 Mult"
+    },
+    {
+      "file": "wildcards/wild-18.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Twin owls",
+      "description": "Pixel-art pair of identical teal owls with crimson bows, side by side. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Double Vision",
+      "effect": "+8 Mult with a Pair"
+    },
+    {
+      "file": "wildcards/wild-19.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Rabbit and three hats",
+      "description": "Pixel-art black rabbit with a crimson bow tie popping out of a top hat, with two more stacked top hats beside it (three hats). Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Hat Trick",
+      "effect": "×2 Mult with Three of a Kind"
+    },
+    {
+      "file": "wildcards/wild-20.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Ocean wave",
+      "description": "Pixel-art curling teal wave with a cream crest and gold and crimson spray. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Riptide",
+      "effect": "×2 Mult with a Flush"
+    },
+    {
+      "file": "wildcards/wild-21.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Three royal cats",
+      "description": "Pixel-art three royal cat courtiers with gold crowns in crimson and teal robes. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Courtiers",
+      "effect": "Scored face cards give +30 Chips"
+    },
+    {
+      "file": "wildcards/wild-22.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Small fish",
+      "description": "Pixel-art small teal fish with crimson fins and a smile. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Small Fry",
+      "effect": "Scored 2–5 give +4 Mult"
+    },
+    {
+      "file": "wildcards/wild-23.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Rolling snowball",
+      "description": "Pixel-art cream snowball with teal shading rolling on a crimson sled shape, motion lines behind. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Snowball",
+      "effect": "+1 Mult every hand played"
+    },
+    {
+      "file": "wildcards/wild-24.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Monk cat",
+      "description": "Pixel-art black cat monk in a teal robe and crimson hood, with three cards laid out in front. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Minimalist",
+      "effect": "×3 Mult with 3 or fewer cards"
+    },
+    {
+      "file": "wildcards/wild-25.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Glass cannon",
+      "description": "Pixel-art teal glass cannon with gold bands firing a crimson cannonball. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Glass Cannon",
+      "effect": "×3 Mult, but 1 fewer hand"
+    },
+    {
+      "file": "wildcards/wild-26.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Coat with pockets",
+      "description": "Pixel-art crimson coat with two big teal pockets full of gold coins. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Deep Pockets",
+      "effect": "+1 hand size"
+    },
+    {
+      "file": "wildcards/wild-27.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Service bell",
+      "description": "Pixel-art gold service bell and a crimson cocktail glass on a teal counter. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Last Call",
+      "effect": "×2.5 Mult on the final hand"
+    },
+    {
+      "file": "wildcards/wild-28.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "High roller cat",
+      "description": "Pixel-art teal cat in a gold top hat and crimson suit holding a stack of gold chips. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "High Roller",
+      "effect": "+1 Mult per $5"
+    },
+    {
+      "file": "wildcards/wild-29.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Tip jar",
+      "description": "Pixel-art teal glass jar full of gold coins with a crimson ribbon around its neck. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Tip Jar",
+      "effect": "$2 per unused discard"
+    },
+    {
+      "file": "wildcards/wild-30.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Curator owl",
+      "description": "Pixel-art owl curator with gold glasses and a teal coat holding up a framed card. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Curator",
+      "effect": "Enhanced cards give +5 Mult"
+    },
+    {
+      "file": "wildcards/wild-31.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Scissors cutting a card corner",
+      "description": "Pixel-art gold scissors cutting the corner off a crimson card. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Corner Cutter",
+      "effect": "4-card Flushes and Straights"
+    },
+    {
+      "file": "wildcards/wild-32.png",
+      "size": "600x900",
+      "aspect": "2:3",
+      "subject": "Throne with crown",
+      "description": "Pixel-art gold throne with a crimson cushion and a gold crown on the seat. Subject sits in the upper three quarters, leaving the bottom clear for a name ribbon.",
+      "suggested_name": "Throne Room",
+      "effect": "Each King held gives ×1.5 Mult"
+    },
+    {
+      "file": "contact.jpg",
+      "description": "Preview contact sheet of the card back and all 12 wild cards."
+    },
+    {
+      "file": "contact-13-32.jpg",
+      "description": "Preview contact sheet of wild cards 13-32."
+    }
+  ]
+}

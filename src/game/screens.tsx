@@ -1,0 +1,189 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { sfx } from '../audio/sfx';
+import { BOSSES, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { upcomingBlinds } from '../core/game';
+import { HAND_INFO, type HandType } from '../core/hands';
+import type { GameState } from '../core/types';
+import { WILDS } from '../core/wildcards';
+import { playFx, stopFx } from '../fx/fx';
+import { WildCardView } from '../ui/WildCardView';
+import { fmtInt } from './format';
+
+export function BlindSelect({ state, onStart }: { state: GameState; onStart: () => void }) {
+  const blinds = upcomingBlinds(state);
+  return (
+    <div className="screen blind-select">
+      <h2 className="screen-title">
+        Ante {state.ante}
+        <span className="t-muted"> / {FINAL_ANTE}</span>
+      </h2>
+      <div className="blind-row">
+        {blinds.map((b, i) => {
+          const boss = b.boss ? BOSSES[b.boss] : null;
+          const status = i < state.blindIndex ? 'done' : i === state.blindIndex ? 'current' : 'later';
+          return (
+            <div
+              key={b.kind}
+              className={`blind-card panel ${status} ${boss ? 'boss' : ''}`}
+              style={boss ? ({ '--boss': boss.color } as CSSProperties) : undefined}
+            >
+              <div className="blind-chip" aria-hidden>
+                <span>{boss ? boss.glyph : b.kind === 'small' ? 'S' : 'B'}</span>
+              </div>
+              <div className="blind-name pixel">{b.name}</div>
+              {boss ? <div className="blind-rule">{bossRuleText(b)}</div> : <div className="blind-rule t-muted">No special rule</div>}
+              <div className="blind-target">
+                <span className="t-muted">Score at least</span>
+                <span className="pixel">{fmtInt(b.target)}</span>
+              </div>
+              <div className="blind-reward t-money">Reward: ${b.reward}</div>
+              {status === 'current' && (
+                <button type="button" className="btn btn-crimson btn-lg" onClick={onStart} autoFocus>
+                  Play
+                </button>
+              )}
+              {status === 'done' && <div className="blind-status pixel">Defeated</div>}
+              {status === 'later' && <div className="blind-status t-muted pixel">Up next</div>}
+            </div>
+          );
+        })}
+      </div>
+      <p className="screen-hint t-muted">
+        Beat every blind to clear the ante. Clear the boss of Ante {FINAL_ANTE} to win the run.
+      </p>
+    </div>
+  );
+}
+
+export function CashoutScreen({ state, onCashOut }: { state: GameState; onCashOut: () => void }) {
+  const lines = state.cashout ?? [];
+  const total = lines.reduce((a, l) => a + l.amount, 0);
+  return (
+    <div className="screen cashout">
+      <div className="panel cashout-panel">
+        <h2>{state.notice ? 'Saved by the Phoenix!' : 'Blind cleared!'}</h2>
+        {state.notice && <p className="t-muted">{state.notice}</p>}
+        <div className="cashout-lines">
+          {lines.map((l, i) => (
+            <div key={l.label} className="cashout-line" style={{ animationDelay: `${0.15 + i * 0.25}s` }}>
+              <span>{l.label}</span>
+              <span className="t-money pixel">+${l.amount}</span>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="btn btn-gold btn-lg cashout-btn"
+          onClick={onCashOut}
+          style={{ animationDelay: `${0.2 + lines.length * 0.25}s` }}
+          autoFocus
+        >
+          Cash out ${total}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface EndScreenProps {
+  state: GameState;
+  onNewRun: () => void;
+  onReplay: () => void;
+  onEndless: () => void;
+}
+
+export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenProps) {
+  const won = state.phase === 'victory';
+  const [copied, setCopied] = useState(false);
+  const counts = Object.entries(state.stats.typeCounts) as [HandType, number][];
+  const favorite = counts.sort((a, b) => b[1] - a[1])[0];
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(state.seed);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard may be blocked; the seed is visible anyway
+    }
+  };
+
+  useEffect(() => {
+    if (won) return;
+    if (!playFx('game-over', null, { cssPlaced: true, layer: 'under', hold: true })) sfx.lose();
+    return () => stopFx('game-over');
+  }, [won]);
+
+  // Portalled so the dim, the effect layer and the dialog stack in the same (root) context.
+  return createPortal(
+    <>
+      <div className="end-dim" aria-hidden />
+      <div className="modal-backdrop end-backdrop">
+        <div className={`modal panel end-screen ${won ? 'won' : 'lost'}`} role="dialog" aria-labelledby="end-title">
+          <h1 id="end-title">{won ? 'The House Falls!' : 'Busted!'}</h1>
+          <p className="end-sub">
+            {won
+              ? `You beat all ${FINAL_ANTE} antes. Keep going in Endless mode or start fresh.`
+              : `Your run ended on ${state.round?.blind.name ?? 'a blind'} in Ante ${state.ante}.`}
+          </p>
+          <div className="end-stats">
+            <div>
+              <span className="sb-label">Ante reached</span>
+              <span className="pixel">{state.ante}</span>
+            </div>
+            <div>
+              <span className="sb-label">Best hand</span>
+              <span className="pixel t-mult">{fmtInt(state.stats.bestHand)}</span>
+              <span className="t-muted">
+                {state.stats.bestHandType ? HAND_INFO[state.stats.bestHandType].name : '-'}
+              </span>
+            </div>
+            <div>
+              <span className="sb-label">Hands played</span>
+              <span className="pixel">{state.stats.handsPlayed}</span>
+            </div>
+            <div>
+              <span className="sb-label">Favorite hand</span>
+              <span className="pixel t-chips">{favorite ? HAND_INFO[favorite[0]].name : '-'}</span>
+            </div>
+            <div>
+              <span className="sb-label">Money earned</span>
+              <span className="pixel t-money">${state.stats.moneyEarned}</span>
+            </div>
+            <div>
+              <span className="sb-label">Cards discarded</span>
+              <span className="pixel">{state.stats.cardsDiscarded}</span>
+            </div>
+          </div>
+          {state.wilds.length > 0 && (
+            <div className="end-wilds" style={{ ['--wc-w' as string]: '64px' } as CSSProperties}>
+              {state.wilds.map((w) => (
+                <WildCardView key={w.uid} def={WILDS[w.id]} inst={w} showTip={false} />
+              ))}
+            </div>
+          )}
+          <div className="end-seed">
+            Seed <span className="pixel">{state.seed}</span>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>
+              {copied ? 'Copied!' : 'Copy'}
+            </button>
+          </div>
+          <div className="end-actions">
+            {won && (
+              <button type="button" className="btn btn-gold btn-lg" onClick={onEndless}>
+                Endless mode
+              </button>
+            )}
+            <button type="button" className="btn btn-teal btn-lg" onClick={onReplay}>
+              Replay seed
+            </button>
+            <button type="button" className="btn btn-crimson btn-lg" onClick={onNewRun} autoFocus>
+              New run
+            </button>
+          </div>
+        </div>
+      </div>
+    </>,
+    document.body,
+  );
+}

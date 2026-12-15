@@ -1,0 +1,50 @@
+import { lazy, Suspense } from 'react';
+import { useBackgroundArt } from './art/art';
+import { href, useRoute, type Route } from './router';
+import { Logo } from './ui/Logo';
+import { SoundControl } from './ui/SoundControl';
+import { FxLayer } from './fx/FxLayer';
+import { MenuPage } from './pages/MenuPage';
+
+const GamePage = lazy(() => import('./game/GamePage'));
+const HoldemPage = lazy(() => import('./pages/HoldemPage'));
+const LearnPage = lazy(() => import('./pages/LearnPage'));
+
+const NAV: { route: Route; label: string; short: string }[] = [
+  { route: 'play', label: 'Play', short: 'Play' },
+  { route: 'holdem', label: 'Equity Lab', short: 'Equity' },
+  { route: 'learn', label: 'Probability 101', short: 'Learn' },
+];
+
+export default function App() {
+  const route = useRoute();
+  useBackgroundArt();
+
+  return (
+    <div className={`app crt route-${route}`}>
+      <header className="topbar">
+        <a className="topbar-logo" href={href('menu')} aria-label="Card Gambit home">
+          <Logo />
+        </a>
+        <nav aria-label="Main">
+          {NAV.map((n) => (
+            <a key={n.route} className={`navlink ${route === n.route ? 'active' : ''}`} href={href(n.route)}>
+              <span className="nav-long">{n.label}</span>
+              <span className="nav-short">{n.short}</span>
+            </a>
+          ))}
+        </nav>
+        <SoundControl />
+      </header>
+      <main className="app-main">
+        <Suspense fallback={<div className="page loading pixel">Shuffling…</div>}>
+          {route === 'play' && <GamePage />}
+          {route === 'holdem' && <HoldemPage />}
+          {route === 'learn' && <LearnPage />}
+          {route === 'menu' && <MenuPage />}
+        </Suspense>
+      </main>
+      <FxLayer />
+    </div>
+  );
+}
