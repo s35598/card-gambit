@@ -1,8 +1,13 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { getMusicSettings, onMusicChange, setMusicMuted, setMusicVolume, type MusicSettings } from '../audio/music';
 import { getSoundSettings, onSoundChange, setMuted, setVolume, sfx, type SoundSettings } from '../audio/sfx';
 
 export function useSoundSettings(): SoundSettings {
   return useSyncExternalStore(onSoundChange, getSoundSettings, getSoundSettings);
+}
+
+export function useMusicSettings(): MusicSettings {
+  return useSyncExternalStore(onMusicChange, getMusicSettings, getMusicSettings);
 }
 
 function SpeakerIcon({ on, volume }: { on: boolean; volume: number }) {
@@ -21,8 +26,42 @@ function SpeakerIcon({ on, volume }: { on: boolean; volume: number }) {
   );
 }
 
+function VolumeRow({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  disabled: boolean;
+  onChange: (v: number) => void;
+}) {
+  const pct = Math.round(value * 100);
+  return (
+    <label className="sound-row sound-volume">
+      <span className="sound-label pixel">{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={pct}
+        disabled={disabled}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        onPointerUp={() => sfx.select()}
+        onKeyUp={() => sfx.select()}
+        aria-valuetext={`${pct}%`}
+        style={{ ['--fill' as string]: `${pct}%` }}
+      />
+      <span className="sound-pct pixel">{pct}%</span>
+    </label>
+  );
+}
+
 export function SoundControl() {
-  const { on, volume } = useSoundSettings();
+  const sfxSettings = useSoundSettings();
+  const music = useMusicSettings();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -43,8 +82,11 @@ export function SoundControl() {
     };
   }, [open]);
 
-  const pct = Math.round(volume * 100);
-  const label = on && volume > 0 ? `Sound on, volume ${pct}%` : 'Sound off';
+  const sfxOn = sfxSettings.on;
+  const sfxPct = Math.round(sfxSettings.volume * 100);
+  const musicOn = !music.muted;
+  const anyOn = (sfxOn && sfxSettings.volume > 0) || (musicOn && music.volume > 0);
+  const label = anyOn ? `Sound on · SFX ${sfxPct}% · Music ${Math.round(music.volume * 100)}%` : 'Sound off';
 
   return (
     <div className="sound-control" ref={root}>
@@ -57,43 +99,45 @@ export function SoundControl() {
         aria-controls={panelId}
         title={label}
       >
-        <SpeakerIcon on={on} volume={volume} />
+        <SpeakerIcon on={anyOn} volume={Math.max(sfxSettings.volume, music.volume)} />
       </button>
       {open && (
         <div className="sound-panel panel" id={panelId} role="group" aria-label="Sound settings">
           <label className="sound-row">
-            <span className="sound-label pixel">Sound</span>
+            <span className="sound-label pixel">SFX</span>
             <button
               type="button"
               role="switch"
-              aria-checked={on}
-              className={`switch ${on ? 'on' : ''}`}
+              aria-checked={sfxOn}
+              className={`switch ${sfxOn ? 'on' : ''}`}
               onClick={() => {
-                setMuted(on);
-                if (!on) sfx.click();
+                setMuted(sfxOn);
+                if (!sfxOn) sfx.click();
               }}
             >
               <span className="switch-knob" />
-              <span className="switch-text pixel">{on ? 'On' : 'Off'}</span>
+              <span className="switch-text pixel">{sfxOn ? 'On' : 'Off'}</span>
             </button>
           </label>
-          <label className="sound-row sound-volume">
-            <span className="sound-label pixel">Volume</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={pct}
-              disabled={!on}
-              onChange={(e) => setVolume(Number(e.target.value) / 100)}
-              onPointerUp={() => sfx.select()}
-              onKeyUp={() => sfx.select()}
-              aria-valuetext={`${pct}%`}
-              style={{ ['--fill' as string]: `${pct}%` }}
-            />
-            <span className="sound-pct pixel">{pct}%</span>
+          <VolumeRow label="SFX vol" value={sfxSettings.volume} disabled={!sfxOn} onChange={setVolume} />
+
+          <label className="sound-row">
+            <span className="sound-label pixel">Music</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={musicOn}
+              className={`switch ${musicOn ? 'on' : ''}`}
+              onClick={() => {
+                setMusicMuted(musicOn);
+                if (!musicOn) sfx.click();
+              }}
+            >
+              <span className="switch-knob" />
+              <span className="switch-text pixel">{musicOn ? 'On' : 'Off'}</span>
+            </button>
           </label>
+          <VolumeRow label="Music vol" value={music.volume} disabled={!musicOn} onChange={setMusicVolume} />
         </div>
       )}
     </div>

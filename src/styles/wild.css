@@ -18,25 +18,29 @@
   perspective: 500px;
 }
 .wc-frame {
+  --wc-rx: 0deg;
+  --wc-ry: 0deg;
   position: relative;
   aspect-ratio: 2 / 3;
   border-radius: 8px;
   overflow: hidden;
   background: #061a1c;
+  transform: translateY(0) rotateX(var(--wc-rx)) rotateY(var(--wc-ry));
+  transform-style: preserve-3d;
   box-shadow:
     0 0 0 2px var(--wc-edge),
     0 0 12px var(--wc-glow),
     0 6px 14px rgba(0, 0, 0, 0.55);
   transition:
-    transform 0.2s,
+    transform 0.15s ease-out,
     box-shadow 0.2s;
 }
 .wc-clickable {
   cursor: pointer;
 }
-.wc-clickable:hover .wc-frame,
+.wc:hover .wc-frame,
 .wc-selected .wc-frame {
-  transform: translateY(-4px) rotateX(6deg);
+  transform: translateY(-6px) rotateX(var(--wc-rx)) rotateY(var(--wc-ry));
   box-shadow:
     0 0 0 2px var(--wc-edge),
     0 0 20px var(--wc-glow),

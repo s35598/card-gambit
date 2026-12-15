@@ -6,6 +6,8 @@
  * interaction (pointer or key). Sound on/off and volume persist in localStorage.
  */
 
+import { getAudioContext, isAudioUnlocked, onAudioUnlock } from './context';
+
 const MUTE_KEY = 'card-gambit:muted';
 const VOLUME_KEY = 'card-gambit:volume';
 const MASTER_SCALE = 0.5;
@@ -30,9 +32,7 @@ function clamp01(x: number): number {
   return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0.7;
 }
 
-let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
-let unlocked = false;
 let muted = readStorage(MUTE_KEY) === '1';
 let volume = clamp01(Number(readStorage(VOLUME_KEY) ?? 0.7));
 const listeners = new Set<() => void>();
@@ -43,38 +43,30 @@ export interface SoundSettings {
   /** False until the first pointer/key interaction; browsers block audio before that. */
   unlocked: boolean;
 }
-let snapshot: SoundSettings = { on: !muted, volume, unlocked };
+let snapshot: SoundSettings = { on: !muted, volume, unlocked: isAudioUnlocked() };
 
 function notify() {
-  snapshot = { on: !muted, volume, unlocked };
+  snapshot = { on: !muted, volume, unlocked: isAudioUnlocked() };
   listeners.forEach((fn) => fn());
 }
 
 function audio(): AudioContext | null {
-  if (muted || !unlocked || volume === 0) return null;
-  if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
-  if (!ctx) {
-    ctx = new AudioContext();
+  if (muted || !isAudioUnlocked() || volume === 0) return null;
+  const ctx = getAudioContext();
+  if (!ctx) return null;
+  if (!master) {
     master = ctx.createGain();
     master.gain.value = volume * MASTER_SCALE;
     master.connect(ctx.destination);
     void loadSamples(ctx);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
 }
 
-function unlock() {
-  if (unlocked) return;
-  unlocked = true;
-  ['pointerdown', 'keydown', 'touchend'].forEach((type) => window.removeEventListener(type, unlock, true));
+onAudioUnlock(() => {
   audio();
   notify();
-}
-
-if (typeof window !== 'undefined') {
-  ['pointerdown', 'keydown', 'touchend'].forEach((type) => window.addEventListener(type, unlock, true));
-}
+});
 
 export function getSoundSettings(): SoundSettings {
   return snapshot;
@@ -100,6 +92,7 @@ export function setMuted(value: boolean): void {
 export function setVolume(value: number): void {
   volume = clamp01(value);
   writeStorage(VOLUME_KEY, String(Math.round(volume * 100) / 100));
+  const ctx = getAudioContext();
   if (ctx && master) master.gain.setTargetAtTime(volume * MASTER_SCALE, ctx.currentTime, 0.02);
   if (volume === 0) stopAllSamples();
   else audio();
@@ -150,6 +143,7 @@ async function loadSamples(ac: AudioContext) {
 
 function stopSample(name: SampleName, fade = 0.06) {
   const cur = playing.get(name);
+  const ctx = getAudioContext();
   if (!cur || !ctx) return;
   const t = ctx.currentTime;
   cur.gain.gain.cancelScheduledValues(t);

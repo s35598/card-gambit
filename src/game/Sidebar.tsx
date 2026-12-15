@@ -19,6 +19,7 @@ interface SidebarProps {
   preview: Preview | null;
   speed: 1 | 2 | 4;
   busy: boolean;
+  multPop?: boolean;
   onSpeed: (s: 1 | 2 | 4) => void;
   onDeck: () => void;
   onInfo: () => void;
@@ -30,7 +31,7 @@ function Counter({ value, className }: { value: number; className?: string }) {
   return <span className={className}>{fmtInt(shown)}</span>;
 }
 
-export function Sidebar({ state, preview, speed, busy, onSpeed, onDeck, onInfo, onNewRun }: SidebarProps) {
+export function Sidebar({ state, preview, speed, busy, multPop, onSpeed, onDeck, onInfo, onNewRun }: SidebarProps) {
   const [confirmNew, setConfirmNew] = useState(false);
   const blind = state.round?.blind ?? currentBlind(state);
   const boss = blind.boss ? BOSSES[blind.boss] : null;
@@ -87,7 +88,7 @@ export function Sidebar({ state, preview, speed, busy, onSpeed, onDeck, onInfo, 
             {fmtInt(preview?.chips ?? 0)}
           </div>
           <div className="sb-x pixel">×</div>
-          <div className="sb-mult pixel" key={`m${preview?.mult}`}>
+          <div className={`sb-mult pixel ${multPop ? 'sb-mult-pop' : ''}`} key={`m${preview?.mult}-${multPop ? 'p' : ''}`}>
             {fmtMult(preview?.mult ?? 0)}
           </div>
         </div>

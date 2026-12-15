@@ -52,7 +52,7 @@ function SortableCard({ card, index, count, selected, debuffed, disabled, popup,
           selected={selected}
           debuffed={debuffed}
           onClick={disabled ? undefined : () => onToggle(card.id)}
-          className="deal-in"
+          className={`deal-in ${selected ? 'hand-lift' : ''}`}
         />
       </div>
     </div>

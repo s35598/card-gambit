@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { MusicController } from './audio/MusicController';
 import { useBackgroundArt } from './art/art';
 import { href, useRoute, type Route } from './router';
 import { Logo } from './ui/Logo';
@@ -22,6 +23,7 @@ export default function App() {
 
   return (
     <div className={`app crt route-${route}`}>
+      <MusicController route={route} />
       <header className="topbar">
         <a className="topbar-logo" href={href('menu')} aria-label="Card Gambit home">
           <Logo />

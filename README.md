@@ -65,9 +65,12 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   for mult. The other 20 use stylised placeholders until their art arrives.
 - **Poker hand detection** from High Card to Royal Flush, plus hand levels,
   six card enhancements, deck thinning and copying.
-- **Animated scoring:** every chip and mult bonus pops up on the card or Wild
-  Card that caused it, the counters roll up, cards shake and glow, and big
-  hands shake the screen.
+- **Animated scoring:** cards deal into the hand and lift when selected, then
+  fly to the play area. Every chip and mult bonus pops up on the card or Wild
+  Card that caused it; counters roll up with a mult burst on big multipliers;
+  the final total flies into the round score; and big hands shake the screen
+  (honours *prefers-reduced-motion*). The whole sequence stays within about
+  two seconds at 1×, with a **Speed** setting of 1× / 2× / 4×.
 - **Odds Lab:** exact or Monte Carlo probabilities of improving to each hand
   type, plus the best discard by expected score (see below).
 - **Hold'em Equity Lab:** 2–6 players, any known or random hole cards, and an
@@ -79,6 +82,14 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 - **Seeded runs:** every random event (shuffles, shops, bosses, dice) comes
   from a seeded RNG stream, so the same seed always gives the same run.
 - **Autosave:** runs resume after a reload. Personal records are saved too.
+- **Procedural chiptune music:** three original Web Audio loops (menu, play,
+  boss) built from square, triangle and pulse oscillators plus a noise drum
+  channel. A lookahead sequencer keeps timing drift-free. Scenes crossfade
+  (menu → play → boss); the shop reuses the play track with a low-pass filter.
+  Music starts only after your first click, pauses when the tab is hidden, and
+  has its own mute + volume slider (default ~35%) next to SFX in the sound
+  panel — both persist in localStorage. No audio files and no copyrighted
+  melodies.
 - **Effects and sound:** Wild Cards burst with a particle ring when they
   trigger, and big hands or beaten blinds rain chips across the table. A
   crimson skull slams in when a boss blind starts. Destroyed or sold cards burn
@@ -88,10 +99,12 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   pop three gold coins (the overlay fades out at the end so they don't linger).
   The clips are screen-blended so their black background disappears, and they
   never block input. Chiptune samples are layered over synthesised WebAudio
-  blips. Sound on/off and volume are saved, nothing plays before your first
-  click, and with *prefers-reduced-motion* the clips are skipped.
+  blips. SFX on/off and volume are saved separately from music, nothing plays
+  before your first click, and with *prefers-reduced-motion* the clips and
+  heavy motion are skipped.
 - **Retro casino style:** CRT glow, pixel fonts, SVG/CSS card faces, hover
-  tilt, drag-to-reorder, and pixel cards and chips drifting behind the menu
+  tilt on playing cards and Wild Cards, snappy button press feedback,
+  drag-to-reorder, and pixel cards and chips drifting behind the menu
   (a tiny low-resolution canvas). The layout works on phones and desktops.
 
 ## How the odds are computed
@@ -203,6 +216,7 @@ flowchart LR
   holdem --> lp
   gp --> save[("localStorage<br/>save · records · settings")]
   gp --> sfx["WebAudio sfx<br/>synth + samples"]
+  gp --> bgm["WebAudio music<br/>procedural chiptune"]
   gp --> fx["FX layer<br/>screen-blended clips"]
   fxfiles["public/fx<br/>webm/mp4 + ogg/m4a"] --> fx & sfx
   art["public/art<br/>WebP + PNG, index.json"] --> gp & hp
@@ -234,7 +248,7 @@ flowchart LR
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # Vitest unit tests (core logic)
+npm test           # Vitest unit tests (core + audio sequencer/settings)
 npm run lint       # ESLint
 npm run typecheck  # tsc -b
 npm run build      # optimise art, typecheck, build to dist/

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { ArtImage, ART_PATHS } from '../art/art';
 import type { WildInstance } from '../core/types';
 import type { WildDef } from '../core/wildcards';
@@ -42,6 +42,8 @@ export interface WildCardViewProps {
   bump?: number;
   price?: number;
   showTip?: boolean;
+  /** Pointer-follow tilt; default true. */
+  tilt?: boolean;
   className?: string;
   style?: CSSProperties;
   onClick?: () => void;
@@ -73,16 +75,34 @@ export function WildCardView({
   bump,
   price,
   showTip = true,
+  tilt = true,
   className = '',
   style,
   onClick,
   children,
 }: WildCardViewProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!tilt || e.pointerType !== 'mouse' || !frameRef.current) return;
+    const rect = frameRef.current.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    frameRef.current.style.setProperty('--wc-rx', `${(-py * 14).toFixed(1)}deg`);
+    frameRef.current.style.setProperty('--wc-ry', `${(px * 18).toFixed(1)}deg`);
+  };
+  const onLeave = () => {
+    frameRef.current?.style.setProperty('--wc-rx', '0deg');
+    frameRef.current?.style.setProperty('--wc-ry', '0deg');
+  };
+
   return (
     <div
       className={`wc r-${def.rarity} ${disabled ? 'wc-disabled' : ''} ${selected ? 'wc-selected' : ''} ${onClick ? 'wc-clickable' : ''} ${className}`}
       style={style}
       onClick={onClick}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
       aria-label={`${def.name}: ${def.text.replace(/\[[a-z$]:([^\]]+)\]/g, '$1')}`}
@@ -98,7 +118,7 @@ export function WildCardView({
       }
     >
       <div className="wc-body" key={bump}>
-        <div className={`wc-frame ${bump ? 'wc-bump' : ''}`}>
+        <div ref={frameRef} className={`wc-frame ${bump ? 'wc-bump' : ''}`}>
           <ArtImage path={ART_PATHS.wildcard(def.art)} alt="" className="wc-img" fallback={<WildPlaceholder def={def} />} />
           <div className="wc-name">{def.name}</div>
           {price !== undefined && <div className="wc-price">${price}</div>}
