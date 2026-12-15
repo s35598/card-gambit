@@ -115,11 +115,20 @@ export function indexToCard(index: number): Card {
   return { id: `${rank === 10 ? 'T' : rankLabel(rank)}${suit}`, rank, suit };
 }
 
-export const ENHANCEMENT_INFO: Record<Enhancement, { name: string; text: string; color: string }> = {
-  etched: { name: 'Etched', text: '+30 Chips when scored', color: '#4fd1ff' },
-  charged: { name: 'Charged', text: '+4 Mult when scored', color: '#ff4f7b' },
-  crystal: { name: 'Crystal', text: '×2 Mult when scored. 1 in 4 chance to shatter', color: '#b9f3ff' },
-  gilded: { name: 'Gilded', text: 'Earn $2 when scored', color: '#ffd23f' },
-  prism: { name: 'Prism', text: 'Counts as every suit', color: '#c77dff' },
-  iron: { name: 'Iron', text: '×1.5 Mult while held in hand', color: '#9aa7b8' },
+export const ENHANCEMENT_INFO: Record<
+  Enhancement,
+  { name: string; text: string; /** Same rule with RichText markup. */ rich: string; short: string; color: string }
+> = {
+  etched: { name: 'Etched', text: '+30 Chips when scored', rich: '[c:+30 Chips] when scored', short: '+30', color: '#4fd1ff' },
+  charged: { name: 'Charged', text: '+4 Mult when scored', rich: '[m:+4 Mult] when scored', short: '+4 M', color: '#ff4f7b' },
+  crystal: {
+    name: 'Crystal',
+    text: '×2 Mult when scored. 1 in 4 chance to shatter',
+    rich: '[x:×2 Mult] when scored. [k:1 in 4] chance to shatter',
+    short: '×2',
+    color: '#b9f3ff',
+  },
+  gilded: { name: 'Gilded', text: 'Earn $2 when scored', rich: 'Earn [$:$2] when scored', short: '$2', color: '#ffd23f' },
+  prism: { name: 'Prism', text: 'Counts as every suit', rich: 'Counts as [k:every suit]', short: 'ALL', color: '#c77dff' },
+  iron: { name: 'Iron', text: '×1.5 Mult while held in hand', rich: '[x:×1.5 Mult] while [k:held in hand]', short: '×1.5', color: '#9aa7b8' },
 };

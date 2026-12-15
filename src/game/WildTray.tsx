@@ -6,7 +6,7 @@ import { isWildDisabled, MAX_CONSUMABLES, MAX_WILDS } from '../core/game';
 import { consumableName, consumableText, playbookType } from '../core/shop';
 import type { ConsumableId, GameState, WildInstance } from '../core/types';
 import { WILDS, wildSellValue } from '../core/wildcards';
-import { PlaybookCard } from '../ui/PlaybookCard';
+import { PlaybookCard } from '../ui/GoodsCards';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import type { ScoringAnim } from './GamePage';
@@ -42,7 +42,7 @@ export type TrayGhost = { key: string; index: number } & (
 );
 
 function PlaybookFace({ id, level }: { id: ConsumableId; level: number }) {
-  return <PlaybookCard id={id} level={level} compact />;
+  return <PlaybookCard id={id} level={level} compact tip />;
 }
 
 /** Splices each ghost back in at the index its card had. */
