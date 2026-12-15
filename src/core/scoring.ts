@@ -94,8 +94,16 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
   };
 
   const live = scoring.filter((c) => !debuffed.includes(c));
-  const trickster = wilds.find((w) => w.id === 'crescent_trickster');
-  const retriggered = trickster && live.length > 0 ? live[rng.int(live.length)] : null;
+  /** card id → list of wild uids that each grant one extra trigger */
+  const extraTriggers = new Map<string, string[]>();
+  for (const w of wilds) {
+    const picks = WILDS[w.id].pickRetriggers?.(live, h, w, rng) ?? [];
+    for (const { card, extra } of picks) {
+      const list = extraTriggers.get(card.id) ?? [];
+      for (let n = 0; n < extra; n++) list.push(w.uid);
+      extraTriggers.set(card.id, list);
+    }
+  }
 
   for (const card of scoring) {
     const src: ScoreSource = { type: 'card', id: card.id };
@@ -104,9 +112,10 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
       push('debuffed', 0, src, label);
       continue;
     }
-    const triggers = card === retriggered ? 2 : 1;
+    const extras = extraTriggers.get(card.id) ?? [];
+    const triggers = 1 + extras.length;
     for (let t = 0; t < triggers; t++) {
-      if (t > 0 && trickster) push('retrigger', 0, { type: 'wild', uid: trickster.uid }, 'Again!');
+      if (t > 0) push('retrigger', 0, { type: 'wild', uid: extras[t - 1] }, 'Again!');
       push('chips', cardChips(card.rank), src, `+${cardChips(card.rank)}`);
       switch (card.enhancement) {
         case 'etched':

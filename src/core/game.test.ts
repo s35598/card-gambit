@@ -133,6 +133,7 @@ describe('run flow', () => {
     s.money = 100;
     s.shop = {
       rerolls: 0,
+      anteSpecialIndex: null,
       items: [
         { kind: 'wild', id: 'copper_charm', price: 3, sold: false },
         { kind: 'consumable', id: 'playbook:flush', price: 3, sold: false },

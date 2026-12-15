@@ -16,6 +16,10 @@
   --wc-glow: rgba(255, 211, 107, 0.6);
   --wc-edge: var(--gold-bright);
 }
+.wc.r-legendary {
+  --wc-glow: rgba(255, 170, 60, 0.75);
+  --wc-edge: #ffb84d;
+}
 .wc-body {
   perspective: 500px;
 }
@@ -184,6 +188,11 @@
 .r-rare.wc-tip-rarity,
 .shop-item-kind.r-rare {
   color: var(--gold-bright);
+}
+.r-legendary.wc-tip-rarity,
+.shop-item-kind.r-legendary {
+  color: #ffb84d;
+  text-shadow: 0 0 8px rgba(255, 184, 77, 0.45);
 }
 .wc-tip-status {
   margin-top: 6px;

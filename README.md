@@ -2,9 +2,10 @@
 
 **A neon roguelike poker deckbuilder that shows you the math behind every draw.**
 
-Play poker hands to beat escalating score targets, stack 32 original Wild Cards
-into absurd combos, and switch on the **Odds Lab** to see exactly how likely
-your next draw is to improve and which discard is worth the most points.
+Play poker hands to beat escalating score targets, stack **60** original Wild
+Cards into absurd combos, rip open booster packs, and switch on the **Odds Lab**
+to see exactly how likely your next draw is to improve and which discard is
+worth the most points.
 
 ### ▶ [Play it in your browser](https://s35598.github.io/card-gambit/)
 
@@ -40,9 +41,16 @@ your next draw is to improve and which discard is worth the most points.
    Wild Cards, card enhancements and hand levels add more on top.
 4. **Cash out and shop.** Winning pays the blind reward, $1 per unused hand,
    and **interest** of $1 per $5 you hold (up to $5). Spend it on:
-   - **Wild Cards**, which are permanent passive effects. You can hold 5 and
-     sell them for half price. Their order matters for some of them.
+   - **Wild Cards**, which are permanent passive effects (common / uncommon /
+     rare / legendary). You can hold 5 and sell them for half price. Their
+     order matters for some of them.
    - **Playbooks**, which level up a hand type for more base chips and mult.
+     They are weighted toward the hand types you play most this run.
+   - **Booster packs** (Joker, Standard, Playbook, Enhancement Kit) in normal
+     (1 of 3), jumbo (1 of 5) and mega (2 of 5) sizes, with a pack-rip
+     animation and a pick screen.
+   - **Ante Specials**: each ante features one highlighted rare Playbook or
+     enhancement kit in the shop.
    - **Deck services**, which enhance cards (Etched, Charged, Crystal, Gilded,
      Prism, Iron), shred them out of your deck, or copy them.
 5. Lose a blind and the run is over, but every run has a **seed**, so you can
@@ -65,10 +73,16 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 - **Doom-style reaction faces:** a pixel player portrait in the HUD reacts to
   hands, burns, discards and bosses; portrait bosses show their own face packs
   on Blind Select, Boss Intro, and in the HUD.
-- **32 original Wild Cards.** 12 of them are fully illustrated, with effects
-  designed around their art: the Velvet Oracle foresees a suit, the Ashen
-  Phoenix burns up to save a lost run, and the Neon Pip Colossus rolls dice
-  for mult. The other 20 use stylised placeholders until their art arrives.
+- **60 original Wild Cards** across common / uncommon / rare / legendary
+  rarities, with indie pixel portraits. Effects cover chips, mult, ×mult,
+  economy, suit/rank/hand-type synergies, retriggers and scaling — from the
+  Velvet Oracle and Ashen Phoenix to Felt Legend and Infinity Mirror.
+- **Booster packs** in the shop: Joker, Standard playing-card, Playbook and
+  Enhancement Kit packs (normal / jumbo / mega), with rarity-weighted contents
+  and a pack-opening pick UI.
+- **Playbook cards** have a real framed design (colour and icon per hand type,
+  level badge) in the shop, packs, tray and tooltips. Shop/pack Playbooks lean
+  toward your most-played hand type for the run.
 - **Poker hand detection** from High Card to Royal Flush, plus hand levels,
   six card enhancements, deck thinning and copying.
 - **Animated scoring:** cards deal into the hand and lift when selected, then
@@ -196,7 +210,9 @@ best hand right now.
   lands within one point of the exact AA vs KK preflop equity of 81.26%
   (enumerated over all 1,712,304 boards).
 - The game engine tests cover determinism (same seed, same run), boss rules,
-  the shop, the run-saving Wild Cards and a greedy bot that plays full runs.
+  the shop, booster pack odds, Playbook weighting by most-played hand, Wild
+  Card effects (including the expansion set) and a greedy bot that plays full
+  runs.
 
 ## Architecture
 
@@ -207,8 +223,8 @@ flowchart LR
     cards["cards.ts · hands.ts<br/>deck, hand types, levels"]
     eval["evaluator.ts<br/>hand detection, fast 5/7-card ranks"]
     scoring["scoring.ts<br/>chips × mult event pipeline"]
-    wilds["wildcards.ts<br/>32 Wild Card hooks"]
-    blinds["blinds.ts · shop.ts<br/>antes, bosses, shop stock"]
+    wilds["wildcards.ts<br/>60 Wild Card hooks"]
+    blinds["blinds.ts · shop.ts · packs.ts<br/>antes, bosses, packs, shop stock"]
     game["game.ts<br/>immutable state transitions"]
     odds["odds.ts<br/>draw odds, discard EV"]
     holdem["holdem.ts<br/>equity, outs, pot odds"]

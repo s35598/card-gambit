@@ -113,7 +113,7 @@ export function MenuPage() {
               Clear the Small and Big blinds, then beat the <b>Boss</b>, which bends the rules. Survive {FINAL_ANTE} antes to win.
             </li>
             <li>
-              Spend <span className="t-money">$</span> in the shop on <b>Wild Cards</b>, Playbooks that level up hands, and deck
+              Spend <span className="t-money">$</span> in the shop on <b>Wild Cards</b>, booster packs, Playbooks that level up hands, and deck
               services. Savings earn interest!
             </li>
             <li>

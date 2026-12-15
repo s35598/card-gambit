@@ -6,6 +6,7 @@ import { isWildDisabled, MAX_CONSUMABLES, MAX_WILDS } from '../core/game';
 import { consumableName, consumableText, playbookType } from '../core/shop';
 import type { ConsumableId, GameState, WildInstance } from '../core/types';
 import { WILDS, wildSellValue } from '../core/wildcards';
+import { PlaybookCard } from '../ui/PlaybookCard';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import type { ScoringAnim } from './GamePage';
@@ -40,14 +41,8 @@ export type TrayGhost = { key: string; index: number } & (
   | { kind: 'playbook'; id: ConsumableId }
 );
 
-function PlaybookFace({ id }: { id: ConsumableId }) {
-  return (
-    <>
-      <span className="playbook-title pixel">{consumableName(id).replace(' Playbook', '')}</span>
-      <span className="playbook-sub">Playbook</span>
-      <span className="playbook-hand">{playbookType(id) === 'royal_flush' ? '♛' : '✦'}</span>
-    </>
-  );
+function PlaybookFace({ id, level }: { id: ConsumableId; level: number }) {
+  return <PlaybookCard id={id} level={level} compact />;
 }
 
 /** Splices each ghost back in at the index its card had. */
@@ -196,14 +191,14 @@ export function WildTray({
                 onClick={() => setInspectConsumable(inspectConsumable === i ? null : i)}
                 title={consumableName(c)}
               >
-                <PlaybookFace id={c} />
+                <PlaybookFace id={c} level={state.handLevels[playbookType(c)]} />
               </button>
             )),
             playbookGhosts,
             (g) =>
               g.kind === 'playbook' && (
                 <div key={`ghost-${g.key}`} className="playbook tray-burning" aria-hidden>
-                  <PlaybookFace id={g.id} />
+                  <PlaybookFace id={g.id} level={state.handLevels[playbookType(g.id)] ?? 1} />
                 </div>
               ),
           )}

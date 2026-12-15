@@ -1,5 +1,5 @@
 import type { BossId, BlindInfo } from './blinds';
-import type { Card, Suit } from './cards';
+import type { Card, Enhancement, Suit } from './cards';
 import type { HandType } from './hands';
 
 export type WildId =
@@ -34,7 +34,36 @@ export type WildId =
   | 'tip_jar'
   | 'curator'
   | 'corner_cutter'
-  | 'throne_room';
+  | 'throne_room'
+  // Expansion set (wild-33 … wild-60)
+  | 'blue_chip'
+  | 'red_shift'
+  | 'ace_high'
+  | 'pair_bond'
+  | 'misers_mint'
+  | 'coin_flip'
+  | 'twin_suns'
+  | 'straight_arrow'
+  | 'flush_fund'
+  | 'house_band'
+  | 'blood_moon'
+  | 'mirror_ace'
+  | 'stone_mason'
+  | 'spark_coil'
+  | 'prism_parade'
+  | 'suit_sync'
+  | 'snowdrift'
+  | 'deck_diet'
+  | 'ante_scaler'
+  | 'spare_burn'
+  | 'iron_reserve'
+  | 'crystal_chorus'
+  | 'quad_stack'
+  | 'spare_hand'
+  | 'echo_chamber'
+  | 'wild_stack'
+  | 'felt_legend'
+  | 'infinity_mirror';
 
 export interface WildInstance {
   uid: string;
@@ -57,14 +86,38 @@ export type ServiceId =
   | 'shredder'
   | 'copier';
 
+export type PackFamily = 'joker' | 'standard' | 'playbook' | 'enhancement';
+export type PackSize = 'normal' | 'jumbo' | 'mega';
+export type PackId = `${PackFamily}_${PackSize}`;
+
+export type PackOption =
+  | { kind: 'wild'; id: WildId }
+  | { kind: 'consumable'; id: ConsumableId }
+  | { kind: 'playing'; card: Card }
+  | { kind: 'enhancement'; enhancement: Enhancement };
+
+export interface PackOffer {
+  packId: PackId;
+  /** Shop slot index this offer came from (for marking sold / UI). */
+  shopIndex: number;
+  options: PackOption[];
+  /** How many options the player may still take. */
+  picksLeft: number;
+  /** Indices already taken from `options`. */
+  taken: number[];
+}
+
 export type ShopItem =
-  | { kind: 'wild'; id: WildId; price: number; sold: boolean }
-  | { kind: 'consumable'; id: ConsumableId; price: number; sold: boolean }
-  | { kind: 'service'; id: ServiceId; price: number; sold: boolean };
+  | { kind: 'wild'; id: WildId; price: number; sold: boolean; featured?: boolean }
+  | { kind: 'consumable'; id: ConsumableId; price: number; sold: boolean; featured?: boolean }
+  | { kind: 'service'; id: ServiceId; price: number; sold: boolean; featured?: boolean }
+  | { kind: 'pack'; id: PackId; price: number; sold: boolean; featured?: boolean };
 
 export interface ShopState {
   items: ShopItem[];
   rerolls: number;
+  /** One featured ante special (index into items), or null if none. */
+  anteSpecialIndex: number | null;
 }
 
 export interface RoundState {
@@ -110,6 +163,7 @@ export interface RunStats {
   moneyEarned: number;
   roundsWon: number;
   wildsBought: number;
+  packsOpened: number;
 }
 
 export type Phase = 'blind_select' | 'round' | 'cashout' | 'shop' | 'game_over' | 'victory';
@@ -127,6 +181,8 @@ export interface GameState {
   consumables: ConsumableId[];
   round: RoundState | null;
   shop: ShopState | null;
+  /** Active booster pack the player is opening (null when none). */
+  packOffer: PackOffer | null;
   cashout: CashoutLine[] | null;
   stats: RunStats;
   endless: boolean;
@@ -153,6 +209,10 @@ export interface ScoreContext {
   shadeSuit?: Suit;
   /** Hand types already played this round (for The Contrarian). */
   playedTypes?: HandType[];
+  /** Current ante (for ante-scaling Wild Cards). */
+  ante?: number;
+  /** Cards currently in the run deck (for deck-thinning synergies). */
+  deckSize?: number;
 }
 
 export type ScoreSource = { type: 'card'; id: string } | { type: 'wild'; uid: string } | { type: 'hand' } | { type: 'boss' };
