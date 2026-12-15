@@ -9,6 +9,9 @@ optional: if one is missing, the game skips that effect.
 | `joker-trigger.ogg` | Sound for the same moment |
 | `big-win.webm` | Overlay over the table when a hand scores at least half the blind, or beats it |
 | `big-win.ogg` | Sound for the same moment, replacing the synth "win" jingle |
+| `boss-intro.webm` / `.ogg` | Over the table when a boss blind starts |
+| `card-burn.webm` / `.ogg` | Over a card that is destroyed or sold (Crystal shatter, Shredder, selling a Wild Card or Playbook, the Ashen Phoenix). The clip is stretched so its card (x 103–255, y 63–297 of the 360 px frame) covers the real card exactly |
+| `game-over.webm` / `.ogg` | Behind the run summary when a run is lost, holding its last frame (the scattered chips) until the summary closes |
 | `*.mp4`, `*.m4a` | Fallbacks (H.264 / AAC) for browsers without VP9 WebM or Ogg Opus |
 
 ## Format
