@@ -5,6 +5,7 @@ import '@fontsource/vt323/400.css';
 import './styles/theme.css';
 import './styles/cards.css';
 import './styles/wild.css';
+import './styles/goods.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

@@ -56,6 +56,7 @@ export function PlayArea({ state, anim }: PlayAreaProps) {
                 <PlayingCard
                   card={card}
                   tilt={false}
+                  info
                   frozen={anim.result.frozenId === card.id}
                   debuffed={anim.result.debuffedIds.includes(card.id) && anim.result.frozenId !== card.id}
                 />
