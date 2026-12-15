@@ -158,6 +158,8 @@ kbd {
 }
 
 .topbar {
+  height: 48px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -427,6 +429,7 @@ kbd {
     font-size: 18px;
   }
   .topbar {
+    height: auto;
     padding: 4px 8px;
     gap: 6px;
   }

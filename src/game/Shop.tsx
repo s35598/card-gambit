@@ -1,7 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { ENHANCEMENT_INFO, type Card } from '../core/cards';
-import { buyBlockReason } from '../core/game';
-import { BLIND_KINDS, blindInfo } from '../core/blinds';
+import { buyBlockReason, nextBlind } from '../core/game';
 import { HAND_INFO } from '../core/hands';
 import { consumableName, consumableText, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
 import type { GameState, ServiceId } from '../core/types';
@@ -22,9 +21,8 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   const shop = state.shop!;
   const [picking, setPicking] = useState<number | null>(null);
   const cost = rerollCost(shop, state.wilds);
-  const nextAnte = state.blindIndex === 2 ? state.ante + 1 : state.ante;
-  const next = blindInfo(state.seed, nextAnte, BLIND_KINDS[(state.blindIndex + 1) % 3]);
-  const nextLabel = state.blindIndex === 2 ? `Ante ${nextAnte}` : next.name;
+  const next = nextBlind(state);
+  const nextLabel = next.kind === 'small' ? `Ante ${next.ante}` : next.name;
 
   const tryBuy = (index: number) => {
     const item = shop.items[index];

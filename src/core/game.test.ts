@@ -16,7 +16,7 @@ import {
   applyConsumable,
 } from './game';
 import { bestPlay } from './odds';
-import { scoreContext } from './game';
+import { nextBlind, scoreContext } from './game';
 import { Rng } from './rng';
 import type { GameState } from './types';
 
@@ -174,5 +174,16 @@ describe('run flow', () => {
       expect(['game_over', 'victory']).toContain(s.phase);
       expect(s.stats.handsPlayed).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('nextBlind', () => {
+  it('points past the cleared blind while cashing out and shopping', () => {
+    let s = newGame('NEXT-BLIND');
+    expect(nextBlind(s).kind).toBe('small');
+    s = { ...s, phase: 'shop', blindIndex: 1 };
+    expect(nextBlind(s)).toMatchObject({ kind: 'boss', ante: 1 });
+    s = { ...s, blindIndex: 2 };
+    expect(nextBlind(s)).toMatchObject({ kind: 'small', ante: 2 });
   });
 });

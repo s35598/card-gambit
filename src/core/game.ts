@@ -65,6 +65,13 @@ export function currentBlind(state: GameState): BlindInfo {
   return blindInfo(state.seed, state.ante, BLIND_KINDS[state.blindIndex]);
 }
 
+/** The blind the player will face next: after a win (cashout or shop) that is the one after the current blind. */
+export function nextBlind(state: GameState): BlindInfo {
+  if (state.phase !== 'cashout' && state.phase !== 'shop') return currentBlind(state);
+  const ante = state.blindIndex === 2 ? state.ante + 1 : state.ante;
+  return blindInfo(state.seed, ante, BLIND_KINDS[(state.blindIndex + 1) % 3]);
+}
+
 export function upcomingBlinds(state: GameState): BlindInfo[] {
   return BLIND_KINDS.map((k) => blindInfo(state.seed, state.ante, k));
 }

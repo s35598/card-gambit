@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BOSSES, bossRuleText, FINAL_ANTE } from '../core/blinds';
-import { currentBlind } from '../core/game';
+import { currentBlind, nextBlind } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
 import { fmtInt, fmtMult } from './format';
@@ -34,6 +34,7 @@ export function Sidebar({ state, preview, speed, busy, onSpeed, onDeck, onInfo, 
   const [confirmNew, setConfirmNew] = useState(false);
   const blind = state.round?.blind ?? currentBlind(state);
   const boss = blind.boss ? BOSSES[blind.boss] : null;
+  const next = nextBlind(state);
   const round = state.round;
   const score = round?.score ?? 0;
   const progress = Math.min(1, score / blind.target);
@@ -57,7 +58,9 @@ export function Sidebar({ state, preview, speed, busy, onSpeed, onDeck, onInfo, 
       ) : (
         <div className="sb-blind">
           <div className="sb-blind-name">{state.phase === 'shop' ? 'The Shop' : 'Choose your blind'}</div>
-          <div className="t-muted">Ante {state.ante} · next up: {blind.name}</div>
+          <div className="t-muted">
+            Ante {next.ante} · next up: {next.name}
+          </div>
         </div>
       )}
 
