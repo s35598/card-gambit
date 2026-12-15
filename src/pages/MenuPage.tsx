@@ -203,7 +203,71 @@ export function MenuPage() {
           </div>
         </div>
       </section>
+
+      <footer className="menu-footer">
+        <span className="menu-footer-by">Made by Eren</span>
+        <nav className="menu-footer-links" aria-label="Creator links">
+          {CREATOR_LINKS.map((l) => (
+            <a
+              key={l.label}
+              className={`menu-footer-link menu-footer-${l.label.toLowerCase()}`}
+              href={l.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onPointerEnter={() => sfx.hover()}
+              onClick={() => sfx.click()}
+            >
+              <PixelIcon rows={l.icon} />
+              <span>{l.label}</span>
+            </a>
+          ))}
+        </nav>
+      </footer>
     </div>
+  );
+}
+
+/** 9x9 pixel glyphs drawn on the game's pixel grid. */
+const GITHUB_ICON = [
+  '..#...#..',
+  '.##...##.',
+  '.#######.',
+  '#########',
+  '##.###.##',
+  '#########',
+  '.#######.',
+  '..#...#..',
+  '.##...##.',
+];
+const LINKEDIN_ICON = [
+  '#########',
+  '#.##.####',
+  '#########',
+  '#.##...##',
+  '#.##.#.##',
+  '#.##.#.##',
+  '#.##.#.##',
+  '#.##.#.##',
+  '#########',
+];
+
+const CREATOR_LINKS = [
+  { label: 'GitHub', url: 'https://github.com/s35598', icon: GITHUB_ICON },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/erenkilic01/', icon: LINKEDIN_ICON },
+] as const;
+
+function PixelIcon({ rows }: { rows: readonly string[] }) {
+  return (
+    <svg
+      className="menu-footer-icon"
+      viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+      shapeRendering="crispEdges"
+      aria-hidden
+    >
+      {rows.flatMap((row, y) =>
+        [...row].map((ch, x) => (ch === '#' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} /> : null)),
+      )}
+    </svg>
   );
 }
 
