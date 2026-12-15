@@ -1280,60 +1280,207 @@
 }
 
 /* ================= Shop ================= */
+/* Fit the full shop in the fixed .game/.table viewport — no page scroll. */
+.screen.shop {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  justify-content: flex-start;
+  gap: clamp(4px, 1.1dvh, 10px);
+  padding: clamp(2px, 0.7dvh, 8px) 2px;
+  overflow: hidden;
+}
+.screen.shop .screen-title {
+  margin: 0;
+  font-size: clamp(11px, 2.1dvh, 18px);
+}
+.screen.shop .screen-hint {
+  flex-shrink: 0;
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(12px, 2dvh, 16px);
+  line-height: 1.25;
+}
 .shop-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+  flex-shrink: 0;
 }
 .shop-head-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+}
+.screen.shop .shop-head-actions .btn {
+  font-size: clamp(8px, 1.35dvh, 11px);
+  padding: clamp(6px, 1dvh, 10px) clamp(8px, 1.2dvh, 14px);
 }
 .shop-grid {
   display: grid;
+  /* Default 2 cols; widen to 3–4 so ~7 items stay in 2–3 rows. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: clamp(4px, 1.1dvh, 10px) clamp(6px, 1vw, 12px);
   width: 100%;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+}
+@media (min-width: 1100px) {
+  .shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1480px) {
+  .shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .shop-item {
-  --wc-w: 96px;
+  /* Card art scales with viewport height so short windows still fit. */
+  --wc-w: clamp(40px, 8.5dvh, 72px);
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: 1fr auto;
-  gap: 8px 14px;
+  gap: clamp(3px, 0.7dvh, 7px) clamp(6px, 1vw, 12px);
   align-items: start;
+  padding: clamp(6px, 1.1dvh, 10px);
   animation: pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   animation-delay: calc(var(--i) * 70ms);
   position: relative;
+  min-width: 0;
 }
 .shop-item > .wc,
-.shop-item > .goods-card {
+.shop-item > .goods-card,
+.shop-item > .playbook-card-view,
+.shop-item > .pack-card {
   grid-row: 1 / 3;
+  align-self: start;
 }
 .shop-item.sold {
   opacity: 0.4;
   filter: grayscale(0.8);
 }
+.shop-item-info {
+  min-width: 0;
+}
 .shop-item-name {
-  font-size: 11px;
+  font-size: clamp(8px, 1.35dvh, 10px);
   color: var(--gold-bright);
-  margin-bottom: 4px;
-  line-height: 1.4;
+  margin-bottom: 2px;
+  line-height: 1.35;
+}
+.shop-item .shop-item-kind {
+  font-size: clamp(11px, 1.7dvh, 13px);
+  margin-bottom: 2px;
+  letter-spacing: 0.06em;
 }
 .shop-item-text {
-  font-size: 18px;
+  font-size: clamp(13px, 2.1dvh, 16px);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 .shop-buy {
   justify-self: start;
 }
+.screen.shop .shop-buy.btn-sm {
+  font-size: clamp(8px, 1.25dvh, 9px);
+  padding: clamp(5px, 0.85dvh, 7px) clamp(8px, 1.1dvh, 10px);
+}
 .shop-block {
   grid-column: 2;
-  font-size: 15px;
+  font-size: clamp(12px, 1.8dvh, 15px);
   color: #ff8fa0;
+}
+.shop-item .goods-glyph {
+  font-size: calc(var(--wc-w) / 2.8);
+}
+.shop-item .goods-card {
+  gap: 3px;
+  padding: 4px;
+}
+.shop-item .pack-glyph {
+  font-size: calc(var(--wc-w) / 2.6);
+  margin-top: calc(var(--wc-w) / 6);
+}
+.shop-item .pack-card {
+  gap: 3px;
+  padding: 4px 3px;
+}
+.shop-item .pack-seal {
+  top: 4px;
+  font-size: 6px;
+  padding: 2px 4px;
+}
+.shop-item .playbook-card-view .pb-frame {
+  gap: 2px;
+  padding: 6px 3px 8px;
+}
+
+/* Short desktop / laptop windows: prefer more columns + tinier art over clipping. */
+@media (max-height: 720px) and (min-width: 861px) {
+  .shop-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .shop-item {
+    --wc-w: clamp(34px, 7.5dvh, 56px);
+  }
+  .shop-item-text {
+    -webkit-line-clamp: 2;
+  }
+}
+@media (max-height: 600px) and (min-width: 861px) {
+  .shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .shop-item {
+    --wc-w: clamp(30px, 6.8dvh, 48px);
+    padding: 5px;
+  }
+  .screen.shop .screen-hint {
+    display: none;
+  }
+  .ante-special-badge {
+    font-size: 5px;
+    padding: 2px 4px;
+  }
+}
+@media (max-height: 560px) and (min-width: 861px) {
+  .shop-item {
+    --wc-w: clamp(28px, 6.2dvh, 42px);
+  }
+  .shop-item .shop-item-kind {
+    display: none;
+  }
+  .shop-item-text {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* Shrink owned-card trays while shopping so the grid keeps the viewport. */
+.game:has(.screen.shop) {
+  --wc-w: clamp(28px, 5.5dvh, 52px);
+}
+.game:has(.screen.shop) .tray {
+  gap: 4px;
+}
+.game:has(.screen.shop) .tray-label {
+  font-size: clamp(9px, 1.7dvh, 12px);
+  margin-bottom: 0;
+}
+.game:has(.screen.shop) .tray-row {
+  padding: 2px 4px;
+}
+@media (max-height: 700px) and (min-width: 861px) {
+  .game:has(.screen.shop) {
+    --wc-w: clamp(22px, 4.4dvh, 36px);
+  }
 }
 .goods-card {
   --svc: var(--gold-bright);
@@ -1528,11 +1675,11 @@
 }
 .ante-special-badge {
   position: absolute;
-  top: -8px;
-  right: 10px;
+  top: -6px;
+  right: 6px;
   z-index: 2;
-  font-size: 7px;
-  padding: 4px 7px;
+  font-size: 6px;
+  padding: 3px 5px;
   border-radius: 4px;
   background: var(--gold-bright);
   color: #2a1606;
@@ -1970,9 +2117,6 @@
   .game {
     grid-template-columns: 250px minmax(0, 1fr);
   }
-  .shop-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 860px) {
@@ -2176,8 +2320,50 @@
   .hand-hint {
     display: none;
   }
+  .screen.shop {
+    overflow: visible;
+    gap: 4px;
+    padding: 2px;
+  }
+  .screen.shop .screen-hint {
+    display: none;
+  }
+  .screen.shop .shop-head {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .screen.shop .shop-head-actions {
+    flex-wrap: nowrap;
+  }
+  .screen.shop .shop-head-actions .btn {
+    padding: 6px 7px;
+    font-size: 7px;
+  }
+  .game:has(.screen.shop) {
+    --wc-w: clamp(26px, 5.5dvh, 38px);
+  }
+  .game:has(.screen.shop) .sb-hand,
+  .game:has(.screen.shop) .sb-score,
+  .game:has(.screen.shop) .sb-faces {
+    display: none;
+  }
+  .game:has(.screen.shop) .sidebar {
+    gap: 4px;
+    padding: 4px;
+  }
+  .game:has(.screen.shop) .sb-stats {
+    gap: 4px;
+  }
+  .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
   .shop-item {
-    --wc-w: 80px;
+    --wc-w: clamp(36px, 7.5dvh, 52px);
+    padding: 5px;
+  }
+  .shop-item-text {
+    -webkit-line-clamp: 2;
   }
   .wc-tip {
     display: none;
@@ -2190,5 +2376,24 @@
   }
   .hand-sort .sb-label {
     display: none;
+  }
+  .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .shop-item {
+    --wc-w: clamp(36px, 11vw, 56px);
+    padding: 6px;
+    gap: 4px 6px;
+  }
+  .shop-item .shop-item-kind {
+    display: none;
+  }
+  .shop-item-text {
+    -webkit-line-clamp: 2;
+    font-size: 13px;
+  }
+  .screen.shop .screen-hint {
+    font-size: 13px;
   }
 }
