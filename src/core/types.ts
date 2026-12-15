@@ -79,6 +79,11 @@ export interface RoundState {
   rngState: number;
   spectralUsed: boolean;
   handsPlayed: number;
+  /**
+   * The Static: uid of the Wild Card disabled for the current hand.
+   * Re-rolled (preferring a different one) after each scored hand.
+   */
+  disabledWildUid: string | null;
 }
 
 export interface CashoutLine {
@@ -126,7 +131,10 @@ export interface GameState {
 export interface ScoreContext {
   handLevels: Record<HandType, number>;
   wilds: WildInstance[];
+  /** When true, every Wild Card is ignored (test helper / legacy). */
   wildsDisabled: boolean;
+  /** The Static: this Wild Card uid is excluded from scoring this hand. */
+  disabledWildUid?: string | null;
   money: number;
   /** Hands left *before* this hand is played. */
   handsLeft: number;

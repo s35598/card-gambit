@@ -122,6 +122,11 @@ export function WildCardView({
           <ArtImage path={ART_PATHS.wildcard(def.art)} alt="" className="wc-img" fallback={<WildPlaceholder def={def} />} />
           <div className="wc-name">{def.name}</div>
           {price !== undefined && <div className="wc-price">${price}</div>}
+          {disabled && (
+            <div className="wc-lock" aria-hidden>
+              <span className="wc-lock-x">✕</span>
+            </div>
+          )}
         </div>
       </div>
       {showTip && (

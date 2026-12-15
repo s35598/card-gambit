@@ -57,7 +57,8 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 ## Features
 
 - **Complete roguelike loop:** 8 antes plus endless mode, 11 boss blinds (The
-  Miser, The Blackout, The Taxman, The Monolith, The Shade, The Contrarian …,
+  Miser, The Blackout, The Taxman, The Monolith, The Static — which disables
+  one random Wild Card each hand from ante 3 onward — The Shade, The Contrarian …,
   and a final boss, The House), and interest-based economy decisions.
 - **32 original Wild Cards.** 12 of them are fully illustrated, with effects
   designed around their art: the Velvet Oracle foresees a suit, the Ashen
