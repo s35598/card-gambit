@@ -40,6 +40,7 @@ import { ScoreFly } from './ScoreFly';
 import { clearGame, loadGame, loadSettings, recordRun, saveGame, saveSettings, takePendingSeed, type Settings } from './save';
 import { Shop } from './Shop';
 import { Sidebar } from './Sidebar';
+import { useFaceMood } from './useFaceMood';
 import { useToasts } from './useToasts';
 import { WildTray, type TrayGhost } from './WildTray';
 import { DeckView, RunInfo } from './Modals';
@@ -116,10 +117,23 @@ export default function GamePage() {
   const busy = anim !== null;
 
   const [flyScore, setFlyScore] = useState<{ amount: number; token: number } | null>(null);
+  const faceCtx = useMemo(
+    () => ({
+      bossActive: !!state.round?.blind.boss && state.phase === 'round',
+      handsLeft: state.round?.handsLeft ?? 4,
+    }),
+    [state.phase, state.round?.blind.boss, state.round?.handsLeft],
+  );
+  const { playerMood, bossMood, react: reactFace, resetFaces } = useFaceMood(faceCtx);
 
   useEffect(() => {
     alive.current = true;
-    preloadArt([ART_PATHS.cardBack, ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art))]);
+    preloadArt([
+      ART_PATHS.cardBack,
+      ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art)),
+      ...(['neutral', 'happy', 'ecstatic', 'sad', 'angry', 'nervous', 'shocked'] as const).map((m) => ART_PATHS.face(m)),
+      ...(['menacing', 'laughing', 'angry', 'defeated'] as const).map((m) => ART_PATHS.bossFace(m)),
+    ]);
     preloadFx();
     return () => {
       alive.current = false;
@@ -253,11 +267,26 @@ export default function GamePage() {
       else if (result.total >= target * 0.35) setShake('shake');
       window.setTimeout(() => setShake(''), 650 / speed);
     }
+    if (report.outcome === 'lost') {
+      reactFace({ type: 'blind_lost' });
+    } else {
+      reactFace({
+        type: 'hand_scored',
+        total: result.total,
+        target,
+        mult: result.mult,
+        baseMult: result.baseMult,
+        clearedBlind: report.outcome === 'won',
+      });
+    }
     await wait(SCORING_FINALE_MS);
     if (!alive.current) return;
     const burned = state.wilds.filter((w) => !report.state.wilds.some((x) => x.uid === w.uid));
-    burnCards(burned.map((w) => ({ key: w.uid, el: wildEl(w.uid) })));
-    addGhosts(burned.map((inst) => ({ key: inst.uid, index: state.wilds.indexOf(inst), kind: 'wild', inst })));
+    if (burned.length) {
+      burnCards(burned.map((w) => ({ key: w.uid, el: wildEl(w.uid) })));
+      addGhosts(burned.map((inst) => ({ key: inst.uid, index: state.wilds.indexOf(inst), kind: 'wild', inst })));
+      if (report.outcome !== 'won') reactFace({ type: 'burn' });
+    }
     setAnim(null);
     setState(report.state);
     if (report.spectral) push('The Spectral Dealer gives you that hand back!', 'good');
@@ -300,6 +329,7 @@ export default function GamePage() {
       commit(discardCards(state, selected));
       setSelected([]);
       sfx.discard();
+      reactFace({ type: 'discard' });
     });
   };
 
@@ -321,7 +351,12 @@ export default function GamePage() {
       commit(next);
       setSelected([]);
       next.round!.hand.forEach((_, i) => sfx.deal(i));
-      if (next.round!.blind.boss) playFx('boss-intro', document.querySelector('.table'), { scale: 0.62, maxSize: 520 });
+      if (next.round!.blind.boss) {
+        playFx('boss-intro', document.querySelector('.table'), { scale: 0.62, maxSize: 520 });
+        reactFace({ type: 'boss_intro' });
+      } else {
+        resetFaces();
+      }
     });
 
   const doCashOut = () =>
@@ -341,6 +376,7 @@ export default function GamePage() {
     commit(next);
     setSelected([]);
     setAnim(null);
+    resetFaces();
     sfx.click();
   };
 
@@ -426,6 +462,8 @@ export default function GamePage() {
         preview={preview}
         speed={settings.speed}
         multPop={anim?.multPop ?? false}
+        playerMood={playerMood}
+        bossMood={bossMood}
         onSpeed={(speed) => updateSettings({ speed })}
         onDeck={() => setModal('deck')}
         onInfo={() => setModal('info')}

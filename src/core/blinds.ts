@@ -18,6 +18,7 @@ export type BossId =
   | 'the_contrarian'
   | 'the_lowball'
   | 'the_shade'
+  | 'depo_canavari'
   | 'the_house';
 
 export interface BossDef {
@@ -27,6 +28,8 @@ export interface BossDef {
   targetMult: number;
   color: string;
   glyph: string;
+  /** When true, BlindSelect / HUD show the warehouse-monster portraits. */
+  hasPortrait?: boolean;
 }
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -47,6 +50,15 @@ export const BOSSES: Record<BossId, BossDef> = {
   the_contrarian: { id: 'the_contrarian', name: 'The Contrarian', rule: 'Repeating a hand type this round scores nothing (×0 Mult).', targetMult: 2, color: '#6d2b8a', glyph: '≠' },
   the_lowball: { id: 'the_lowball', name: 'The Lowball', rule: 'Base Chips and Mult of every hand are halved.', targetMult: 2, color: '#2b8a6d', glyph: '½' },
   the_shade: { id: 'the_shade', name: 'The Shade', rule: 'All {suit} are debuffed.', targetMult: 2, color: '#1f2b3a', glyph: '◒' },
+  depo_canavari: {
+    id: 'depo_canavari',
+    name: 'Depo Canavarı',
+    rule: 'Inventory Check: first discard each hand is free. Kickers are shelved to the bottom of the deck.',
+    targetMult: 2,
+    color: '#6b4a12',
+    glyph: '▣',
+    hasPortrait: true,
+  },
   the_house: {
     id: 'the_house',
     name: 'The House',
@@ -60,7 +72,12 @@ export const BOSSES: Record<BossId, BossDef> = {
 const REGULAR_BOSSES: BossId[] = (Object.keys(BOSSES) as BossId[]).filter((b) => b !== 'the_house');
 
 /** The harshest rules stay out of the opening antes. The Static is ante 3+. */
-const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = { the_monolith: 3, the_hourglass: 2, the_static: 3 };
+const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = {
+  the_monolith: 3,
+  the_hourglass: 2,
+  the_static: 3,
+  depo_canavari: 2,
+};
 
 export interface BlindInfo {
   ante: number;

@@ -84,6 +84,11 @@ export interface RoundState {
    * Re-rolled (preferring a different one) after each scored hand.
    */
   disabledWildUid: string | null;
+  /**
+   * Depo Canavarı: the next discard action this hand does not consume a discard.
+   * Refreshed after each scored hand (and at round start).
+   */
+  freeDiscardAvailable: boolean;
 }
 
 export interface CashoutLine {

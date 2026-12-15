@@ -56,10 +56,14 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 
 ## Features
 
-- **Complete roguelike loop:** 8 antes plus endless mode, 11 boss blinds (The
+- **Complete roguelike loop:** 8 antes plus endless mode, 12 boss blinds (The
   Miser, The Blackout, The Taxman, The Monolith, The Static — which disables
-  one random Wild Card each hand from ante 3 onward — The Shade, The Contrarian …,
-  and a final boss, The House), and interest-based economy decisions.
+  one random Wild Card each hand from ante 3 onward — **Depo Canavarı** with
+  Inventory Check from ante 2, The Shade, The Contrarian …, and a final boss,
+  The House), and interest-based economy decisions.
+- **Doom-style reaction faces:** a pixel player portrait in the HUD reacts to
+  hands, burns, discards and bosses; Depo Canavarı shows matching boss portraits
+  on intro and while active.
 - **32 original Wild Cards.** 12 of them are fully illustrated, with effects
   designed around their art: the Velvet Oracle foresees a suit, the Ashen
   Phoenix burns up to save a lost run, and the Neon Pip Colossus rolls dice

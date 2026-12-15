@@ -3,6 +3,8 @@ import { BOSSES, bossRuleText, FINAL_ANTE } from '../core/blinds';
 import { currentBlind, nextBlind } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
+import { FacePortrait } from '../ui/FacePortrait';
+import type { BossFaceMood, PlayerFaceMood } from './faceMood';
 import { fmtInt, fmtMult } from './format';
 import { useCountUp } from './useCountUp';
 
@@ -20,6 +22,8 @@ interface SidebarProps {
   speed: 1 | 2 | 4;
   busy: boolean;
   multPop?: boolean;
+  playerMood?: PlayerFaceMood;
+  bossMood?: BossFaceMood;
   onSpeed: (s: 1 | 2 | 4) => void;
   onDeck: () => void;
   onInfo: () => void;
@@ -31,7 +35,19 @@ function Counter({ value, className }: { value: number; className?: string }) {
   return <span className={className}>{fmtInt(shown)}</span>;
 }
 
-export function Sidebar({ state, preview, speed, busy, multPop, onSpeed, onDeck, onInfo, onNewRun }: SidebarProps) {
+export function Sidebar({
+  state,
+  preview,
+  speed,
+  busy,
+  multPop,
+  playerMood = 'neutral',
+  bossMood = 'menacing',
+  onSpeed,
+  onDeck,
+  onInfo,
+  onNewRun,
+}: SidebarProps) {
   const [confirmNew, setConfirmNew] = useState(false);
   const blind = state.round?.blind ?? currentBlind(state);
   const boss = blind.boss ? BOSSES[blind.boss] : null;
@@ -40,6 +56,8 @@ export function Sidebar({ state, preview, speed, busy, multPop, onSpeed, onDeck,
   const score = round?.score ?? 0;
   const progress = Math.min(1, score / blind.target);
   const showBlind = state.phase === 'round' || state.phase === 'cashout' || state.phase === 'game_over';
+  const showBossPortrait = !!(boss?.hasPortrait && showBlind && state.phase !== 'shop');
+  const freeDiscard = round?.blind.boss === 'depo_canavari' && round.freeDiscardAvailable;
 
   return (
     <aside className="sidebar panel">
@@ -50,6 +68,7 @@ export function Sidebar({ state, preview, speed, busy, multPop, onSpeed, onDeck,
             {blind.name}
           </div>
           {boss && <div className="sb-boss-rule">{bossRuleText(blind)}</div>}
+          {freeDiscard && <div className="sb-free-discard pixel">Free discard ready</div>}
           <div className="sb-target">
             <span className="t-muted">Score at least</span>
             <span className="sb-target-num pixel">{fmtInt(blind.target)}</span>
@@ -64,6 +83,11 @@ export function Sidebar({ state, preview, speed, busy, multPop, onSpeed, onDeck,
           </div>
         </div>
       )}
+
+      <div className={`sb-faces ${showBossPortrait ? 'with-boss' : ''}`}>
+        <FacePortrait kind="player" mood={playerMood} label="You" />
+        {showBossPortrait && <FacePortrait kind="boss" mood={bossMood} label={boss!.name} />}
+      </div>
 
       <div className="sb-score">
         <span className="sb-label">Round score</span>
@@ -102,7 +126,10 @@ export function Sidebar({ state, preview, speed, busy, multPop, onSpeed, onDeck,
         </div>
         <div className="sb-stat">
           <span className="sb-label">Discards</span>
-          <span className="sb-val t-mult pixel">{round?.discardsLeft ?? '–'}</span>
+          <span className="sb-val t-mult pixel">
+            {round?.discardsLeft ?? '–'}
+            {freeDiscard ? <small>+</small> : null}
+          </span>
         </div>
         <div className="sb-stat sb-money">
           <span className="sb-label">Money</span>

@@ -177,6 +177,7 @@ export function startRound(prev: GameState): GameState {
     spectralUsed: false,
     handsPlayed: 0,
     disabledWildUid,
+    freeDiscardAvailable: blind.boss === 'depo_canavari',
   };
   drawUp(round);
   state.round = round;
@@ -236,7 +237,8 @@ export function discardBlockReason(state: GameState, ids: string[]): string | nu
   if (state.phase !== 'round' || !round) return 'No round in progress.';
   if (ids.length === 0) return 'Select cards to discard.';
   if (ids.length > MAX_PLAY) return `You can discard at most ${MAX_PLAY} cards.`;
-  if (round.discardsLeft <= 0) return 'No discards left.';
+  const free = round.blind.boss === 'depo_canavari' && round.freeDiscardAvailable;
+  if (round.discardsLeft <= 0 && !free) return 'No discards left.';
   return null;
 }
 
@@ -326,6 +328,16 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
   if (result.shattered.length) {
     const gone = new Set(result.shattered);
     state.deck = state.deck.filter((c) => !gone.has(c.id));
+    round.drawPile = round.drawPile.filter((id) => !gone.has(id));
+  }
+  // Depo Canavarı: non-scoring kickers are shelved to the bottom of the draw pile.
+  if (round.blind.boss === 'depo_canavari') {
+    const scoring = new Set(result.scoringIds);
+    const shattered = new Set(result.shattered);
+    for (const id of ids) {
+      if (scoring.has(id) || shattered.has(id)) continue;
+      round.drawPile.push(id);
+    }
   }
 
   let spectral = false;
@@ -363,11 +375,14 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
         outcome = 'lost';
         state.phase = 'game_over';
       }
-    } else if (round.blind.boss === 'the_static' && state.wilds.length > 0) {
-      // Next hand: re-roll the disabled Wild Card, preferring a different one.
-      const prevUid = round.disabledWildUid;
-      round.disabledWildUid = pickStaticDisabledUid(state.wilds, rng, prevUid);
-      round.rngState = rng.state;
+    } else {
+      if (round.blind.boss === 'the_static' && state.wilds.length > 0) {
+        // Next hand: re-roll the disabled Wild Card, preferring a different one.
+        const prevUid = round.disabledWildUid;
+        round.disabledWildUid = pickStaticDisabledUid(state.wilds, rng, prevUid);
+        round.rngState = rng.state;
+      }
+      if (round.blind.boss === 'depo_canavari') round.freeDiscardAvailable = true;
     }
   }
   return { state, result, outcome, spectral };
@@ -392,7 +407,11 @@ export function discardCards(prev: GameState, ids: string[]): GameState {
   selectedInHandOrder(state, ids);
   const set = new Set(ids);
   round.hand = round.hand.filter((id) => !set.has(id));
-  round.discardsLeft -= 1;
+  if (round.blind.boss === 'depo_canavari' && round.freeDiscardAvailable) {
+    round.freeDiscardAvailable = false;
+  } else {
+    round.discardsLeft -= 1;
+  }
   state.stats.cardsDiscarded += ids.length;
   if (wildActive(state, 'deepwater_hustler')) {
     for (const w of state.wilds) if (w.id === 'deepwater_hustler') w.counter += 4 * ids.length;

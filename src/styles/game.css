@@ -82,6 +82,94 @@
   font-size: 18px;
   margin-bottom: 6px;
 }
+.sb-free-discard {
+  font-size: 9px;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+  text-shadow: var(--glow-gold);
+}
+
+/* Doom-style reaction faces */
+.sb-faces {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: flex-end;
+}
+.sb-faces.with-boss {
+  justify-content: space-between;
+}
+.face-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.face-frame {
+  width: clamp(96px, 28vw, 120px);
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.08), transparent 55%),
+    #061a1c;
+  border: 2px solid rgba(217, 164, 65, 0.55);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.45),
+    0 4px 0 rgba(0, 0, 0, 0.45),
+    0 0 12px rgba(217, 164, 65, 0.18);
+  animation: face-bob 2.4s ease-in-out infinite;
+}
+.face-boss .face-frame {
+  border-color: color-mix(in srgb, var(--boss, var(--crimson)) 70%, #d9a441);
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.45),
+    0 4px 0 rgba(0, 0, 0, 0.45),
+    0 0 14px color-mix(in srgb, var(--boss, var(--crimson)) 45%, transparent);
+}
+.face-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.face-fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  color: var(--cream-dim);
+  background: #0a2426;
+}
+.face-label {
+  font-size: 8px;
+  color: var(--cream-dim);
+  max-width: 120px;
+  text-align: center;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes face-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+.blind-face {
+  margin: 0 auto 8px;
+}
+.blind-face .face-frame {
+  width: 96px;
+}
 .sb-target {
   display: grid;
   grid-template-columns: 1fr auto;
