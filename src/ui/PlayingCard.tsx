@@ -85,6 +85,7 @@ function PlayingCardImpl({
   const classes = [
     'pc',
     red ? 'pc-red' : 'pc-black',
+    `pc-suit-${card.suit}`,
     enh ? `pc-enh-${enh}` : '',
     selected ? 'pc-selected' : '',
     debuffed ? 'pc-debuffed' : '',
