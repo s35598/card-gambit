@@ -19,6 +19,16 @@
   mix-blend-mode: screen;
   background: transparent;
 }
+/* Feather the square clip edges so particles leaving the frame fade out instead of being sliced off. */
+.fx-joker-trigger {
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+}
+.fx-big-win {
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 8%, #000 78%, transparent),
+    linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  mask-composite: intersect;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .fx-layer {
