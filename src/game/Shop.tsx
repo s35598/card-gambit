@@ -1,20 +1,25 @@
 import { useState, type CSSProperties } from 'react';
 import { ENHANCEMENT_INFO, type Card } from '../core/cards';
-import { buyBlockReason, nextBlind } from '../core/game';
-import { HAND_INFO } from '../core/hands';
+import { buyBlockReason, nextBlind, packPickBlockReason } from '../core/game';
+import { PACKS } from '../core/packs';
 import { consumableName, consumableText, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
-import type { GameState, ServiceId } from '../core/types';
+import type { GameState, PackId, ServiceId } from '../core/types';
 import { WILDS } from '../core/wildcards';
+import { PackCard } from '../ui/PackCard';
+import { PlaybookCard } from '../ui/PlaybookCard';
 import { PlayingCard } from '../ui/PlayingCard';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import { sortDeck } from './Modals';
+import { PackOpen } from './PackOpen';
 import { fmtInt } from './format';
 
 interface ShopActions {
   buy: (index: number, cardIds?: string[]) => void;
   reroll: () => void;
   leave: () => void;
+  pickPack: (optionIndex: number) => void;
+  skipPack: () => void;
 }
 
 export function Shop({ state, actions }: { state: GameState; actions: ShopActions }) {
@@ -23,6 +28,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   const cost = rerollCost(shop, state.wilds);
   const next = nextBlind(state);
   const nextLabel = next.kind === 'small' ? `Ante ${next.ante}` : next.name;
+  const packOpen = !!state.packOffer;
 
   const tryBuy = (index: number) => {
     const item = shop.items[index];
@@ -39,10 +45,10 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
       <div className="shop-head">
         <h2 className="screen-title">The Shop</h2>
         <div className="shop-head-actions">
-          <button type="button" className="btn btn-teal" onClick={actions.reroll} disabled={state.money < cost}>
+          <button type="button" className="btn btn-teal" onClick={actions.reroll} disabled={packOpen || state.money < cost}>
             Reroll ${cost}
           </button>
-          <button type="button" className="btn btn-crimson" onClick={actions.leave}>
+          <button type="button" className="btn btn-crimson" onClick={actions.leave} disabled={packOpen}>
             Next: {nextLabel} →
           </button>
         </div>
@@ -52,8 +58,14 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         {shop.items.map((item, i) => {
           const block = buyBlockReason(state, i);
           const affordable = state.money >= item.price;
+          const featured = !!item.featured || shop.anteSpecialIndex === i;
           return (
-            <div key={`${item.id}-${i}`} className={`shop-item panel ${item.sold ? 'sold' : ''}`} style={{ '--i': i } as CSSProperties}>
+            <div
+              key={`${item.kind}-${item.id}-${i}`}
+              className={`shop-item panel ${item.sold ? 'sold' : ''} ${featured ? 'ante-special' : ''}`}
+              style={{ '--i': i } as CSSProperties}
+            >
+              {featured && !item.sold && <div className="ante-special-badge pixel">Ante Special</div>}
               {item.kind === 'wild' ? (
                 <>
                   <WildCardView def={WILDS[item.id]} price={item.price} showTip={false} />
@@ -67,12 +79,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                 </>
               ) : item.kind === 'consumable' ? (
                 <>
-                  <div className="goods-card playbook-card">
-                    <span className="goods-glyph">✦</span>
-                    <span className="goods-title pixel">{HAND_INFO[playbookType(item.id)].name}</span>
-                    <span className="goods-sub">Playbook</span>
-                    <span className="wc-price">${item.price}</span>
-                  </div>
+                  <PlaybookCard id={item.id} level={state.handLevels[playbookType(item.id)]} price={item.price} featured={featured} />
                   <div className="shop-item-info">
                     <div className="shop-item-name pixel">{consumableName(item.id)}</div>
                     <div className="shop-item-kind">Consumable · Lv.{state.handLevels[playbookType(item.id)]} now</div>
@@ -81,9 +88,20 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                     </div>
                   </div>
                 </>
+              ) : item.kind === 'pack' ? (
+                <>
+                  <PackCard id={item.id as PackId} price={item.price} featured={featured} />
+                  <div className="shop-item-info">
+                    <div className="shop-item-name pixel">{PACKS[item.id].name}</div>
+                    <div className="shop-item-kind">
+                      Booster · {PACKS[item.id].picks} of {PACKS[item.id].options}
+                    </div>
+                    <div className="shop-item-text">{PACKS[item.id].text}</div>
+                  </div>
+                </>
               ) : (
                 <>
-                  <ServiceCard id={item.id} price={item.price} />
+                  <ServiceCard id={item.id} price={item.price} featured={featured} />
                   <div className="shop-item-info">
                     <div className="shop-item-name pixel">{SERVICES[item.id].name}</div>
                     <div className="shop-item-kind">Deck service</div>
@@ -94,11 +112,11 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
               <button
                 type="button"
                 className={`btn ${affordable ? 'btn-gold' : 'btn-ghost'} btn-sm shop-buy`}
-                disabled={item.sold || !!block}
+                disabled={item.sold || !!block || packOpen}
                 title={block ?? undefined}
                 onClick={() => tryBuy(i)}
               >
-                {item.sold ? 'Sold' : `Buy $${item.price}`}
+                {item.sold ? 'Sold' : item.kind === 'pack' ? `Open $${item.price}` : `Buy $${item.price}`}
               </button>
               {!item.sold && block && affordable && <div className="shop-block">{block}</div>}
             </div>
@@ -113,7 +131,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         </strong>
       </p>
 
-      {picking !== null && (
+      {picking !== null && shop.items[picking]?.kind === 'service' && (
         <DeckPicker
           state={state}
           service={shop.items[picking].id as ServiceId}
@@ -124,15 +142,24 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
           }}
         />
       )}
+
+      {state.packOffer && (
+        <PackOpen
+          state={state}
+          onPick={actions.pickPack}
+          onSkip={actions.skipPack}
+          pickBlock={(i) => packPickBlockReason(state, i)}
+        />
+      )}
     </div>
   );
 }
 
-function ServiceCard({ id, price }: { id: ServiceId; price: number }) {
+function ServiceCard({ id, price, featured }: { id: ServiceId; price: number; featured?: boolean }) {
   const s = SERVICES[id];
   const color = s.enhancement ? ENHANCEMENT_INFO[s.enhancement].color : id === 'shredder' ? '#e8334f' : '#62f0d9';
   return (
-    <div className="goods-card service-card" style={{ '--svc': color } as CSSProperties}>
+    <div className={`goods-card service-card ${featured ? 'featured' : ''}`} style={{ '--svc': color } as CSSProperties}>
       <span className="goods-glyph">{s.glyph}</span>
       <span className="goods-title pixel">{s.name}</span>
       <span className="goods-sub">Service</span>

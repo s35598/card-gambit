@@ -29,6 +29,8 @@ import {
   sortHand,
   startRound,
   applyConsumable,
+  pickFromPack,
+  skipPack,
   type PlayReport,
 } from '../core/game';
 import { HAND_INFO, handBase, type HandType } from '../core/hands';
@@ -470,6 +472,16 @@ export default function GamePage() {
     leave: () =>
       guard(() => {
         commit(leaveShop(state));
+        sfx.click();
+      }),
+    pickPack: (optionIndex: number) =>
+      guard(() => {
+        commit(pickFromPack(state, optionIndex));
+        sfx.buy();
+      }),
+    skipPack: () =>
+      guard(() => {
+        commit(skipPack(state));
         sfx.click();
       }),
   };

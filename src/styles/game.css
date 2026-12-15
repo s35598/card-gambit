@@ -660,44 +660,23 @@
 }
 .playbook {
   width: calc(var(--wc-w) * 0.78);
-  aspect-ratio: 2 / 3;
-  border-radius: 6px;
-  border: 2px solid var(--gold);
-  background:
-    radial-gradient(circle at 50% 35%, rgba(255, 211, 107, 0.25), transparent 60%),
-    linear-gradient(160deg, #2a1240, #0c2a3a);
-  color: var(--cream);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 3px;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
   font-family: inherit;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
   transition: transform 0.15s;
   transform-origin: bottom center;
+  position: relative;
 }
 .playbook:hover,
 .playbook.selected {
-  transform: translateY(-2px) scale(1.22);
-  box-shadow: var(--glow-gold);
+  transform: translateY(-2px) scale(1.18);
   z-index: 26;
 }
-.playbook-title {
-  font-size: clamp(5px, 1.3vh, 7px);
-  text-align: center;
-  line-height: 1.3;
-  color: var(--gold-bright);
-}
-.playbook-sub {
-  font-size: clamp(10px, 2vh, 13px);
-  color: var(--cream-dim);
-}
-.playbook-hand {
-  font-size: clamp(14px, 3vh, 20px);
-  color: var(--gold-bright);
+.playbook .playbook-card-view {
+  width: 100%;
+  --wc-w: 100%;
 }
 
 /* ================= Play area ================= */
@@ -1373,15 +1352,314 @@
     0 0 0 2px var(--svc),
     0 6px 14px rgba(0, 0, 0, 0.55);
 }
-.playbook-card {
-  background:
-    radial-gradient(circle at 50% 30%, rgba(255, 211, 107, 0.3), transparent 60%),
-    linear-gradient(160deg, #2a1240, #0c2a3a);
-}
 .service-card {
   background:
     radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--svc) 35%, transparent), transparent 60%),
     linear-gradient(160deg, #0c3433, #031012);
+}
+
+/* ================= Playbook card (shop / tray / packs) ================= */
+.playbook-card-view {
+  --pb-ink: #2a1240;
+  --pb-glow: #ffd36b;
+  width: var(--wc-w, 74px);
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+.playbook-card-view .pb-frame {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--pb-glow) 35%, transparent), transparent 55%),
+    linear-gradient(165deg, color-mix(in srgb, var(--pb-ink) 80%, #031012), #031012 85%);
+  box-shadow:
+    0 0 0 2px var(--pb-glow),
+    0 0 14px color-mix(in srgb, var(--pb-glow) 35%, transparent),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px 10px;
+  text-align: center;
+}
+.playbook-card-view.featured .pb-frame {
+  box-shadow:
+    0 0 0 2px var(--gold-bright),
+    0 0 18px rgba(255, 211, 107, 0.55),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.pb-ribbon {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--pb-glow) 80%, #fff);
+}
+.pb-icon {
+  font-size: calc(var(--wc-w, 74px) / 2.6);
+  line-height: 1;
+  color: var(--pb-glow);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--pb-glow) 50%, transparent);
+  margin-top: 8px;
+}
+.pb-hand {
+  font-size: calc(var(--wc-w, 74px) / 11);
+  line-height: 1.25;
+  color: var(--cream);
+  padding: 0 3px;
+}
+.pb-level {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--pb-glow);
+  background: rgba(3, 16, 18, 0.55);
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--pb-glow) 40%, transparent);
+}
+.pb-featured {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  right: 4px;
+  font-family: var(--font-pixel);
+  font-size: 6px;
+  color: #2a1606;
+  background: var(--gold-bright);
+  border-radius: 3px;
+  padding: 2px 0;
+}
+.playbook-card-view.compact .pb-ribbon {
+  font-size: 10px;
+}
+.playbook-card-view.compact .pb-icon {
+  font-size: calc(var(--wc-w, 74px) / 3);
+  margin-top: 4px;
+}
+.playbook-card-view.compact .pb-hand {
+  font-size: calc(var(--wc-w, 74px) / 12);
+}
+
+/* ================= Booster packs ================= */
+.pack-card {
+  --pack-a: #0f4a46;
+  --pack-b: #5e0f1f;
+  width: var(--wc-w, 74px);
+  aspect-ratio: 2 / 3;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(
+      -18deg,
+      transparent,
+      transparent 6px,
+      rgba(255, 211, 107, 0.06) 6px,
+      rgba(255, 211, 107, 0.06) 7px
+    ),
+    linear-gradient(160deg, var(--pack-a), var(--pack-b));
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  text-align: center;
+}
+.pack-card.size-jumbo {
+  box-shadow:
+    0 0 0 2px #ff7d92,
+    0 0 12px rgba(232, 51, 79, 0.35),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.pack-card.size-mega {
+  box-shadow:
+    0 0 0 2px var(--gold-bright),
+    0 0 16px rgba(255, 211, 107, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.pack-seal {
+  position: absolute;
+  top: 8px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  color: #2a1606;
+  background: var(--gold-bright);
+  padding: 3px 6px;
+  border-radius: 3px;
+  box-shadow: 0 2px 0 #6b4a12;
+}
+.pack-glyph {
+  font-size: 28px;
+  color: var(--cream);
+  text-shadow: 0 0 10px rgba(255, 211, 107, 0.45);
+  margin-top: 14px;
+}
+.pack-title {
+  font-size: 7px;
+  line-height: 1.35;
+  color: var(--cream);
+  padding: 0 3px;
+}
+.pack-sub {
+  font-size: 13px;
+  color: var(--cream-dim);
+}
+
+.shop-item.ante-special {
+  border-color: rgba(255, 211, 107, 0.65);
+  box-shadow: var(--glow-gold);
+}
+.ante-special-badge {
+  position: absolute;
+  top: -8px;
+  right: 10px;
+  z-index: 2;
+  font-size: 7px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: var(--gold-bright);
+  color: #2a1606;
+  box-shadow: 0 2px 0 #6b4a12;
+}
+
+/* Pack opening */
+.pack-backdrop {
+  z-index: 80;
+}
+.pack-open {
+  width: min(920px, 100%);
+  overflow: hidden;
+}
+.pack-open-head h2 {
+  margin-bottom: 4px;
+}
+.pack-rip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  --wc-w: 110px;
+}
+.pack-rip .pack-card {
+  animation: pack-shake 0.7s ease-in-out;
+}
+.pack-rip-flash {
+  position: absolute;
+  inset: 20% 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 211, 107, 0.55), transparent 70%);
+  animation: pack-flash 0.7s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes pack-shake {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-6deg) scale(1.04);
+  }
+  40% {
+    transform: rotate(7deg) scale(1.06);
+  }
+  60% {
+    transform: rotate(-4deg) scale(1.08);
+  }
+  80% {
+    transform: rotate(3deg) scale(1.1);
+  }
+}
+@keyframes pack-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.pack-fan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  padding: 12px 4px 4px;
+  --wc-w: 86px;
+}
+.pack-option {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  animation: pack-deal 0.35s ease-out both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+  transition:
+    transform 0.15s,
+    filter 0.15s,
+    opacity 0.15s;
+}
+.pack-option:hover:not(:disabled) {
+  transform: translateY(-6px) scale(1.04);
+}
+.pack-option.taken,
+.pack-option.blocked:disabled {
+  opacity: 0.35;
+  filter: grayscale(0.6);
+}
+.pack-option-label {
+  font-size: 15px;
+  color: var(--cream-dim);
+  max-width: 100px;
+  text-align: center;
+  line-height: 1.2;
+}
+@keyframes pack-deal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-rip .pack-card,
+  .pack-rip-flash,
+  .pack-option {
+    animation: none;
+  }
 }
 .goods-glyph {
   font-size: 30px;

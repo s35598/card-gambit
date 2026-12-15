@@ -50,7 +50,7 @@ export interface WildCardViewProps {
   children?: ReactNode;
 }
 
-const RARITY_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare' };
+const RARITY_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', legendary: 'Legendary' };
 
 export function WildTip({ def, inst }: { def: WildDef; inst?: WildInstance }) {
   const status = inst && def.status ? def.status(inst) : null;
