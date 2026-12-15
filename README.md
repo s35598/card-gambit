@@ -93,17 +93,23 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   portrait or FX clip (Depo / Doktor / Ev Genci / Bingöl / Mega Depo packs),
   letter-by-letter name slam with thud SFX, then ante / rule / target. A
   procedural boss-intro stinger (drone, riser, heartbeat, hit) ducks under the
-  name reveal and crossfades into boss music when you hit **Fight · Savaş**
-  (Enter / Space / click after ~1.5s). Speed and *prefers-reduced-motion* are
-  respected. The House gets an extra-dramatic variant.
-- **Procedural chiptune music:** three original Web Audio loops (menu, play,
-  boss) built from square, triangle and pulse oscillators plus a noise drum
-  channel. A lookahead sequencer keeps timing drift-free. Scenes crossfade
-  (menu → play → boss); the shop reuses the play track with a low-pass filter.
-  Music starts only after your first click, pauses when the tab is hidden, and
-  has its own mute + volume slider (default ~35%) next to SFX in the sound
-  panel — both persist in localStorage. No audio files and no copyrighted
-  melodies.
+  name reveal and crossfades into that boss’s own music theme when you hit
+  **Fight · Savaş** (Enter / Space / click after ~1.5s). Speed and
+  *prefers-reduced-motion* are respected. The House gets an extra-dramatic
+  variant.
+- **Procedural chiptune music:** original Web Audio loops (menu, play, a
+  generic boss cue, plus distinct per-boss themes) built from square, triangle
+  and pulse oscillators plus a noise drum channel. A lookahead sequencer keeps
+  timing drift-free. Scenes crossfade (menu → play → boss theme); after the
+  blind, music crossfades back to play/shop. The shop reuses the play track
+  with a low-pass filter. Each boss entry can set a `musicTheme` id (The Static,
+  Depo / Mega Depo, Doktor, Ev Genci, Bingöl, JoJo, Beyefendi Köpek, …); bosses
+  without one use the generic boss loop. Themes differ in tempo, mode, rhythm
+  and synth voice mix, stay loopable, and share the same master volume / mute
+  settings. Music starts only after your first click, pauses when the tab is
+  hidden, and has its own mute + volume slider (default ~35%) next to SFX in
+  the sound panel — both persist in localStorage. No audio files and no
+  copyrighted melodies.
 - **Effects and sound:** Wild Cards burst with a particle ring when they
   trigger, and big hands or beaten blinds rain chips across the table.
   Destroyed or sold cards burn away in pixel flames, fitted to the card. When

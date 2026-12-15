@@ -6,7 +6,15 @@
  * Patterns are 16th-note grids; A/B sections alternate for variety.
  */
 
+import type { BossMusicThemeId } from '../core/blinds';
+import { BOSS_THEME_TRACKS } from './bossTracks';
+
 export type VoiceKind = 'square' | 'triangle' | 'pulse' | 'noise';
+
+export type { BossMusicThemeId };
+export type TrackId = 'menu' | 'play' | BossMusicThemeId;
+
+export const DEFAULT_BOSS_THEME: BossMusicThemeId = 'boss';
 
 export interface VoicePattern {
   kind: VoiceKind;
@@ -26,7 +34,7 @@ export interface VoicePattern {
 }
 
 export interface TrackDef {
-  id: 'menu' | 'play' | 'boss';
+  id: TrackId;
   bpm: number;
   stepsPerBar: number;
   /** Total bars in one full A+B loop. */
@@ -34,17 +42,17 @@ export interface TrackDef {
   voices: VoicePattern[];
 }
 
-const midi = (n: number) => n;
+export const midi = (n: number) => n;
 
 /** Build a repeating phrase to fill `len` steps. */
-function tile(phrase: (number | null)[], len: number): (number | null)[] {
+export function tile(phrase: (number | null)[], len: number): (number | null)[] {
   const out: (number | null)[] = [];
   while (out.length < len) out.push(...phrase);
   return out.slice(0, len);
 }
 
 /** Soft arpeggio helper over a chord. */
-function arp(chord: number[], steps: number, pattern: number[]): (number | null)[] {
+export function arp(chord: number[], steps: number, pattern: number[]): (number | null)[] {
   return Array.from({ length: steps }, (_, i) => {
     const idx = pattern[i % pattern.length];
     return idx < 0 ? null : chord[idx % chord.length];
@@ -239,13 +247,16 @@ export const BOSS_TRACK: TrackDef = {
   ],
 };
 
-export const TRACKS = {
+export const TRACKS: Record<TrackId, TrackDef> = {
   menu: MENU_TRACK,
   play: PLAY_TRACK,
   boss: BOSS_TRACK,
-} as const;
+  ...BOSS_THEME_TRACKS,
+};
 
-export type TrackId = keyof typeof TRACKS;
+export function isTrackId(id: string): id is TrackId {
+  return Object.prototype.hasOwnProperty.call(TRACKS, id);
+}
 
 export function midiToFreq(midiNote: number): number {
   return 440 * Math.pow(2, (midiNote - 69) / 12);
