@@ -52,7 +52,10 @@
 .fx-megadepo-defeat,
 .fx-jojo-intro,
 .fx-jojo-laugh,
-.fx-jojo-defeat {
+.fx-jojo-defeat,
+.fx-kopek-intro,
+.fx-kopek-laugh,
+.fx-kopek-defeat {
   mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
 }
 .fx-skippable {

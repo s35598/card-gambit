@@ -18,6 +18,7 @@ interface SortableCardProps {
   selected: boolean;
   debuffed: boolean;
   frozen?: boolean;
+  faceDown?: boolean;
   disabled: boolean;
   popup: Popup;
   onToggle: (id: string) => void;
@@ -30,10 +31,11 @@ function SortableCard({
   selected,
   debuffed,
   frozen,
+  faceDown,
   disabled,
   popup,
   onToggle,
-}: SortableCardProps & { frozen?: boolean }) {
+}: SortableCardProps) {
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: card.id, disabled });
   const mid = (count - 1) / 2;
   const offset = index - mid;
@@ -63,6 +65,7 @@ function SortableCard({
           selected={selected}
           debuffed={debuffed}
           frozen={frozen}
+          faceDown={faceDown}
           onClick={disabled ? undefined : () => onToggle(card.id)}
           className={`deal-in ${selected ? 'hand-lift' : ''}`}
         />
@@ -134,6 +137,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
     round?.blind.boss === 'jojo' && selected.length > 0
       ? cards.find((c) => selected.includes(c.id))?.id ?? null
       : null;
+  const faceDownIds = new Set(round?.faceDownIds ?? []);
 
   return (
     <div className="hand-area">
@@ -153,6 +157,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
                 selected={selected.includes(card.id)}
                 debuffed={isDebuffed(card, ctx)}
                 frozen={jojoFrozenId === card.id}
+                faceDown={faceDownIds.has(card.id)}
                 disabled={busy}
                 popup={popup && popup.id === card.id ? popup : null}
                 onToggle={onToggle}

@@ -149,6 +149,29 @@ function drawUp(round: RoundState): void {
   }
 }
 
+/** Beyefendi Köpek: pick up to `count` random hand cards to show face-down. */
+export function pickFaceDownIds(hand: string[], rng: Rng, count = 2): string[] {
+  if (hand.length === 0 || count <= 0) return [];
+  const n = Math.min(count, hand.length);
+  const pool = [...hand];
+  const picked: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const idx = rng.int(pool.length);
+    picked.push(pool.splice(idx, 1)[0]!);
+  }
+  return picked;
+}
+
+function refreshKopekFaceDown(round: RoundState): void {
+  if (round.blind.boss !== 'kopek') {
+    round.faceDownIds = [];
+    return;
+  }
+  const rng = new Rng(round.rngState);
+  round.faceDownIds = pickFaceDownIds(round.hand, rng, 2);
+  round.rngState = rng.state;
+}
+
 export function startRound(prev: GameState): GameState {
   if (prev.phase !== 'blind_select') fail('Not choosing a blind right now.');
   const state = clone(prev);
@@ -189,8 +212,10 @@ export function startRound(prev: GameState): GameState {
     handsPlayed: 0,
     disabledWildUid,
     freeDiscardAvailable: hasInventoryCheck(blind.boss),
+    faceDownIds: [],
   };
   drawUp(round);
+  refreshKopekFaceDown(round);
   state.round = round;
   state.phase = 'round';
   state.cashout = null;
@@ -348,6 +373,8 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
 
   const playedSet = new Set(ids);
   round.hand = round.hand.filter((id) => !playedSet.has(id));
+  // Played cards are revealed.
+  round.faceDownIds = round.faceDownIds.filter((id) => round.hand.includes(id));
   if (result.shattered.length) {
     const gone = new Set(result.shattered);
     state.deck = state.deck.filter((c) => !gone.has(c.id));
@@ -412,6 +439,7 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
         round.blind.shadeSuit = lakeSuitForHand(state.seed, state.ante, round.handsPlayed);
       }
       if (hasInventoryCheck(round.blind.boss)) round.freeDiscardAvailable = true;
+      refreshKopekFaceDown(round);
     }
   }
   return { state, result, outcome, spectral };
@@ -436,6 +464,8 @@ export function discardCards(prev: GameState, ids: string[]): GameState {
   selectedInHandOrder(state, ids);
   const set = new Set(ids);
   round.hand = round.hand.filter((id) => !set.has(id));
+  // Discarded face-down cards are revealed (leave the face-down set).
+  round.faceDownIds = round.faceDownIds.filter((id) => !set.has(id) && round.hand.includes(id));
   if (hasInventoryCheck(round.blind.boss) && round.freeDiscardAvailable) {
     round.freeDiscardAvailable = false;
   } else {
@@ -446,6 +476,8 @@ export function discardCards(prev: GameState, ids: string[]): GameState {
     for (const w of state.wilds) if (w.id === 'deepwater_hustler') w.counter += 4 * ids.length;
   }
   drawUp(round);
+  // New draws stay face-up until the next scoring hand re-rolls Köpek face-downs.
+  round.faceDownIds = round.faceDownIds.filter((id) => round.hand.includes(id));
   return state;
 }
 

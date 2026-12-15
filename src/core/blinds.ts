@@ -24,6 +24,7 @@ export type BossId =
   | 'bingol'
   | 'mega_depo'
   | 'jojo'
+  | 'kopek'
   | 'the_house';
 
 /** Portrait mood keys under public/art/faces/{assetKey}-{mood}.* */
@@ -59,6 +60,8 @@ export interface BossDef {
    * are shelved to the bottom of the draw pile (Depo / Mega Depo).
    */
   inventoryCheck?: boolean;
+  /** Prefer `{assetKey}-{mood}-full` art on the Boss Intro (falls back to HUD size). */
+  fullPortrait?: boolean;
 }
 
 /** Shared cinematic pack helper — keeps JoJo / future bosses one-liners. */
@@ -157,6 +160,17 @@ export const BOSSES: Record<BossId, BossDef> = {
     glyph: '❄',
     ...cinematicPack('jojo'),
   },
+  kopek: {
+    id: 'kopek',
+    name: 'Beyefendi Köpek',
+    rule: 'Kılık Değiştirme: each hand, 2 random cards in your hand are dealt face-down (revealed when played or discarded).',
+    targetMult: 2,
+    color: '#d4782a',
+    glyph: '◉',
+    ...cinematicPack('kopek'),
+    /** 128×128 full-body art for Boss Intro. */
+    fullPortrait: true,
+  },
   the_house: {
     id: 'the_house',
     name: 'The House',
@@ -182,7 +196,10 @@ export function bossAssetKey(boss: BossId | null | undefined): string {
 
 /** Resolve intro presentation for a boss (defaults keep glyph-only bosses working). */
 export function bossIntroConfig(id: BossId): Required<Pick<BossDef, 'color' | 'glyph' | 'dramatic'>> &
-  Pick<BossDef, 'introClip' | 'laughClip' | 'defeatClip' | 'portrait' | 'hasPortrait' | 'assetKey'> & {
+  Pick<
+    BossDef,
+    'introClip' | 'laughClip' | 'defeatClip' | 'portrait' | 'hasPortrait' | 'assetKey' | 'fullPortrait'
+  > & {
     name: string;
     accent: string;
   } {
@@ -198,6 +215,7 @@ export function bossIntroConfig(id: BossId): Required<Pick<BossDef, 'color' | 'g
     defeatClip: def.defeatClip,
     portrait: def.portrait ?? (def.hasPortrait ? 'menacing' : undefined),
     hasPortrait: def.hasPortrait,
+    fullPortrait: def.fullPortrait,
     dramatic: def.dramatic ?? id === 'the_house',
   };
 }
@@ -215,6 +233,7 @@ const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = {
   bingol: 2,
   mega_depo: 5,
   jojo: 4,
+  kopek: 3,
 };
 
 export interface BlindInfo {

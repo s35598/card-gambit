@@ -16,6 +16,7 @@ one is missing, the game skips that effect.
 | `bingol-{intro,laugh,defeat}.*` | Bingöl cinematic pack |
 | `megadepo-{intro,laugh,defeat}.*` | Mega Depo Canavarı cinematic pack |
 | `jojo-{intro,laugh,defeat}.*` | JoJo cinematic pack (defeat = crying scream) |
+| `kopek-{intro,laugh,defeat}.*` | Beyefendi Köpek cinematic pack |
 | `card-burn.webm` / `.ogg` | Over a card that is destroyed or sold (Crystal shatter, Shredder, selling a Wild Card or Playbook, the Ashen Phoenix). The clip is stretched so its card (x 103–255, y 63–297 of the 360 px frame) covers the real card exactly |
 | `game-over.webm` / `.ogg` | Behind the run summary when a run is lost, holding its last frame (the scattered chips) until the summary closes |
 | `level-up.webm` / `.ogg` | Over a Playbook when it levels up a hand type |

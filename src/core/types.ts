@@ -89,6 +89,11 @@ export interface RoundState {
    * consume a discard. Refreshed after each scored hand (and at round start).
    */
   freeDiscardAvailable: boolean;
+  /**
+   * Beyefendi Köpek: card ids currently shown face-down in hand.
+   * Re-rolled at the start of each scoring hand; cleared when played/discarded.
+   */
+  faceDownIds: string[];
 }
 
 export interface CashoutLine {

@@ -148,6 +148,7 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
               kind="boss"
               mood={cfg.portrait ?? 'menacing'}
               assetKey={cfg.assetKey ?? 'boss'}
+              full={!!cfg.fullPortrait}
               className="boss-intro-face"
             />
           ) : (

@@ -7,7 +7,7 @@ import {
   depoAppearedBefore,
   hasInventoryCheck,
 } from './blinds';
-import { discardCards, newGame, playHand, startRound } from './game';
+import { discardCards, newGame, pickFaceDownIds, playHand, startRound } from './game';
 import { doktorOperatedCard, isDebuffed, jojoFrozenCard, scoreHand } from './scoring';
 import { Rng } from './rng';
 import type { Card } from './cards';
@@ -315,6 +315,63 @@ describe('JoJo', () => {
     expect(result.events.some((e) => e.source.type === 'card' && e.source.id === 'ace' && e.kind === 'chips')).toBe(
       false,
     );
+  });
+});
+
+describe('Beyefendi Köpek', () => {
+  it('is data-wired with kopek cinematic pack, full portrait, and ante 3+', () => {
+    expect(BOSSES.kopek.name).toBe('Beyefendi Köpek');
+    expect(BOSSES.kopek.assetKey).toBe('kopek');
+    expect(BOSSES.kopek.fullPortrait).toBe(true);
+    expect(bossIntroConfig('kopek')).toMatchObject({
+      introClip: 'kopek-intro',
+      laughClip: 'kopek-laugh',
+      defeatClip: 'kopek-defeat',
+      hasPortrait: true,
+      fullPortrait: true,
+    });
+    expect(BOSSES.kopek.rule).toMatch(/kılık|face-down/i);
+    for (const seed of ['K0', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9']) {
+      expect(bossForAnte(seed, 2)).not.toBe('kopek');
+    }
+  });
+
+  it('picks two distinct face-down cards from the hand', () => {
+    const hand = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    const picked = pickFaceDownIds(hand, new Rng(42), 2);
+    expect(picked).toHaveLength(2);
+    expect(new Set(picked).size).toBe(2);
+    for (const id of picked) expect(hand).toContain(id);
+  });
+
+  it('deals two face-down cards each scoring hand and reveals them on play/discard', () => {
+    const seed = ['KP0', 'KP1', 'KP2', 'KP3', 'KP4', 'KP5', 'KP6', 'KP7', 'KP8', 'KP9', 'KPA', 'KPB', 'KPC', 'KPD', 'KPE', 'KPF'].find(
+      (s) => bossForAnte(s, 3) === 'kopek',
+    );
+    expect(seed).toBeTruthy();
+    let g = newGame(seed!);
+    g.ante = 3;
+    g.blindIndex = 2;
+    g = startRound(g);
+    expect(g.round!.blind.boss).toBe('kopek');
+    expect(g.round!.faceDownIds).toHaveLength(2);
+    for (const id of g.round!.faceDownIds) expect(g.round!.hand).toContain(id);
+
+    const faceDown = [...g.round!.faceDownIds];
+    // Discard one face-down card — it leaves the set; the other remains if still in hand.
+    const discardId = faceDown[0]!;
+    g = discardCards(g, [discardId]);
+    expect(g.round!.faceDownIds).not.toContain(discardId);
+    expect(g.round!.faceDownIds.every((id) => g.round!.hand.includes(id))).toBe(true);
+
+    g.round!.blind.target = 1e9;
+    const before = [...g.round!.faceDownIds];
+    const report = playHand(g, [g.round!.hand[0]!]);
+    expect(report.outcome).toBe('continue');
+    // Next scoring hand re-rolls face-downs.
+    expect(report.state.round!.faceDownIds).toHaveLength(2);
+    expect(report.state.round!.faceDownIds.every((id) => report.state.round!.hand.includes(id))).toBe(true);
+    void before;
   });
 });
 

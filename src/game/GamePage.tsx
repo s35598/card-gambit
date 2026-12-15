@@ -137,18 +137,17 @@ export default function GamePage() {
   useEffect(() => {
     alive.current = true;
     const faceMoods = ['menacing', 'laughing', 'angry', 'defeated'] as const;
-    const portraitKeys = [
-      ...new Set(
-        Object.values(BOSSES)
-          .filter((b) => b.hasPortrait)
-          .map((b) => b.assetKey ?? 'boss'),
-      ),
+    const portraitBosses = Object.values(BOSSES).filter((b) => b.hasPortrait);
+    const portraitKeys = [...new Set(portraitBosses.map((b) => b.assetKey ?? 'boss'))];
+    const fullKeys = [
+      ...new Set(portraitBosses.filter((b) => b.fullPortrait).map((b) => b.assetKey ?? 'boss')),
     ];
     preloadArt([
       ART_PATHS.cardBack,
       ...WILD_LIST.map((w) => ART_PATHS.wildcard(w.art)),
       ...(['neutral', 'happy', 'ecstatic', 'sad', 'angry', 'nervous', 'shocked'] as const).map((m) => ART_PATHS.face(m)),
       ...portraitKeys.flatMap((key) => faceMoods.map((m) => ART_PATHS.bossFace(m, key))),
+      ...fullKeys.flatMap((key) => faceMoods.map((m) => ART_PATHS.bossFace(m, key, true))),
     ]);
     preloadFx();
     return () => {

@@ -6,22 +6,37 @@ interface FacePortraitProps {
   mood: PlayerFaceMood | BossFaceMood;
   /** Face stem under public/art/faces/{assetKey}-{mood}.* (boss only). */
   assetKey?: string;
+  /** Prefer the larger `-full` art when present (Boss Intro). */
+  full?: boolean;
   label?: string;
   className?: string;
 }
 
 /** 64×64 pixel portrait in a framed HUD panel (Doom-style status face). */
-export function FacePortrait({ kind, mood, assetKey = 'boss', label, className = '' }: FacePortraitProps) {
-  const path = kind === 'player' ? ART_PATHS.face(mood) : ART_PATHS.bossFace(mood, assetKey);
+export function FacePortrait({
+  kind,
+  mood,
+  assetKey = 'boss',
+  full = false,
+  label,
+  className = '',
+}: FacePortraitProps) {
+  const regular = kind === 'player' ? ART_PATHS.face(mood) : ART_PATHS.bossFace(mood, assetKey);
+  const fullPath = kind === 'boss' && full ? ART_PATHS.bossFace(mood, assetKey, true) : null;
+  const fallbackGlyph = <div className="face-fallback pixel">{kind === 'boss' ? '▣' : ':|'}</div>;
   return (
-    <div className={`face-panel ${kind === 'boss' ? 'face-boss' : 'face-player'} ${className}`}>
+    <div className={`face-panel ${kind === 'boss' ? 'face-boss' : 'face-player'} ${full ? 'face-full' : ''} ${className}`}>
       <div className="face-frame">
-        <ArtImage
-          path={path}
-          alt=""
-          className="face-img"
-          fallback={<div className="face-fallback pixel">{kind === 'boss' ? '▣' : ':|'}</div>}
-        />
+        {fullPath ? (
+          <ArtImage
+            path={fullPath}
+            alt=""
+            className="face-img"
+            fallback={<ArtImage path={regular} alt="" className="face-img" fallback={fallbackGlyph} />}
+          />
+        ) : (
+          <ArtImage path={regular} alt="" className="face-img" fallback={fallbackGlyph} />
+        )}
       </div>
       {label && <div className="face-label pixel">{label}</div>}
     </div>

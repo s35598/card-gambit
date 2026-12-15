@@ -122,6 +122,19 @@
   box-shadow: var(--glow-crimson), 0 0 28px color-mix(in srgb, var(--boss) 50%, transparent);
 }
 
+.boss-intro-face.face-full {
+  transform: scale(1);
+}
+
+.boss-intro-face.face-full .face-frame {
+  width: min(220px, 42vw);
+  height: min(220px, 42vw);
+}
+
+.boss-intro-face.face-full .face-img {
+  image-rendering: auto;
+}
+
 .boss-intro-glyph {
   font-family: var(--font-pixel);
   font-size: clamp(64px, 18vw, 120px);

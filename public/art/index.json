@@ -224,6 +224,78 @@
     "w": 64,
     "h": 64
   },
+  "faces/kopek-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "83b35f673e",
+    "w": 64,
+    "h": 64
+  },
+  "faces/kopek-angry-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "838e3b5c50",
+    "w": 128,
+    "h": 128
+  },
+  "faces/kopek-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "a286382e3a",
+    "w": 64,
+    "h": 64
+  },
+  "faces/kopek-defeated-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "876e33793d",
+    "w": 128,
+    "h": 128
+  },
+  "faces/kopek-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "7cac7dedd0",
+    "w": 64,
+    "h": 64
+  },
+  "faces/kopek-laughing-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "2dd5dd4c58",
+    "w": 128,
+    "h": 128
+  },
+  "faces/kopek-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "c098d41a62",
+    "w": 64,
+    "h": 64
+  },
+  "faces/kopek-menacing-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "563f0456e0",
+    "w": 128,
+    "h": 128
+  },
   "faces/megadepo-angry": {
     "files": [
       "webp",

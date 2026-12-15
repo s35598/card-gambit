@@ -56,11 +56,12 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 
 ## Features
 
-- **Complete roguelike loop:** 8 antes plus endless mode, 16 regular boss blinds
+- **Complete roguelike loop:** 8 antes plus endless mode, 17 regular boss blinds
   plus The House (The Miser, The Blackout, The Taxman, The Monolith, The Static,
   **Depo Canavarı**, **Doktor**, **Ev Genci**, **Bingöl**, **Mega Depo Canavarı**,
-  **JoJo** — Za Warudo freezes the first played card — The Shade, The Contrarian …).
-  Portrait bosses are data-driven (`assetKey` + intro/laugh/defeat clips).
+  **JoJo** — Za Warudo freezes the first played card — **Beyefendi Köpek** — two
+  hand cards face-down each hand — The Shade, The Contrarian …). Portrait bosses
+  are data-driven (`assetKey` + intro/laugh/defeat clips).
 - **Doom-style reaction faces:** a pixel player portrait in the HUD reacts to
   hands, burns, discards and bosses; portrait bosses show their own face packs
   on Blind Select, Boss Intro, and in the HUD.

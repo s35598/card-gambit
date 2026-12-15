@@ -78,6 +78,12 @@ describe('bossIntroConfig', () => {
       defeatClip: 'jojo-defeat',
       hasPortrait: true,
     });
+    expect(bossIntroConfig('kopek')).toMatchObject({
+      assetKey: 'kopek',
+      introClip: 'kopek-intro',
+      fullPortrait: true,
+      hasPortrait: true,
+    });
   });
 
   it('marks The House as dramatic with boss-intro clip', () => {
