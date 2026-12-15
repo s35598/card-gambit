@@ -9,7 +9,19 @@ import { sumModifier, WILD_LIST, type Rarity } from './wildcards';
 
 export { playbookWeights, rarityWeights, mostPlayedHand } from './shopOdds';
 
-export const PLAYBOOK_PRICE = 3;
+/** Base Playbook price at ante 1 (rises by $1 every 3 antes, see playbookPrice). */
+export const PLAYBOOK_PRICE = 5;
+/** Chance a regular goods slot rolls a Playbook instead of a service. */
+export const PLAYBOOK_SLOT_CHANCE = 0.3;
+/** Chance the featured ante special is a Playbook (otherwise an enhancement kit). */
+export const SPECIAL_PLAYBOOK_CHANCE = 0.4;
+/** At most this many Playbooks (featured one included) in a single shop. */
+export const MAX_SHOP_PLAYBOOKS = 1;
+
+/** Playbooks get pricier as the run goes on: $5 at antes 1-3, $6 at 4-6, $7 at 7-9... */
+export function playbookPrice(ante: number): number {
+  return PLAYBOOK_PRICE + Math.floor(Math.max(0, ante - 1) / 3);
+}
 export const BASE_REROLL = 5;
 /** Featured ante-special markup over the normal price. */
 export const ANTE_SPECIAL_MARKUP = 1;
@@ -113,13 +125,13 @@ function pickRareWildItem(rng: ReturnType<typeof streamRng>, ownedIds: Set<WildI
   return { kind: 'wild', id: def.id, price: def.cost, sold: false };
 }
 
-function pickPlaybookItem(rng: ReturnType<typeof streamRng>, typeCounts: Partial<Record<HandType, number>>): ShopItem {
+function pickPlaybookItem(rng: ReturnType<typeof streamRng>, ante: number, typeCounts: Partial<Record<HandType, number>>): ShopItem {
   const weights = playbookWeights(typeCounts);
   const type = rng.weighted(
     HAND_TYPES,
     HAND_TYPES.map((t) => weights[t]),
   );
-  return { kind: 'consumable', id: `playbook:${type}`, price: PLAYBOOK_PRICE, sold: false };
+  return { kind: 'consumable', id: `playbook:${type}`, price: playbookPrice(ante), sold: false };
 }
 
 function pickServiceItem(rng: ReturnType<typeof streamRng>, taken: Set<string>, kitsOnly = false): ShopItem {
@@ -136,7 +148,7 @@ function pickPackItem(rng: ReturnType<typeof streamRng>): ShopItem {
 /** One featured rare upgrade / enhancement for this ante (not reshuffled on reroll). */
 export function generateAnteSpecial(seed: string, ante: number, typeCounts: Partial<Record<HandType, number>> = {}): ShopItem {
   const rng = streamRng(seed, 'ante-special', ante);
-  if (rng.chance(0.55)) {
+  if (rng.chance(SPECIAL_PLAYBOOK_CHANCE)) {
     // Featured Playbook: heavily bias to the most-played hand, else a rare-ish type.
     const favourite = mostPlayedHand(typeCounts);
     const weights = playbookWeights(typeCounts, 4);
@@ -148,7 +160,7 @@ export function generateAnteSpecial(seed: string, ante: number, typeCounts: Part
     return {
       kind: 'consumable',
       id: `playbook:${type}`,
-      price: PLAYBOOK_PRICE + ANTE_SPECIAL_MARKUP + Math.min(3, Math.floor(ante / 2)),
+      price: playbookPrice(ante) + ANTE_SPECIAL_MARKUP + Math.min(3, Math.floor(ante / 2)),
       sold: false,
       featured: true,
     };
@@ -190,18 +202,25 @@ export function generateShop(
     }
   }
 
+  // One featured ante special (Playbook or enhancement kit). Deterministic per
+  // ante so rerolls keep the same special offer. Rolled first so a featured
+  // Playbook counts toward the per-shop Playbook cap.
+  const special = generateAnteSpecial(seed, ante, typeCounts);
+  let playbooks = special.kind === 'consumable' ? 1 : 0;
+
   for (let i = 0; i < 2; i++) {
-    if (rng.chance(0.55)) items.push(pickPlaybookItem(rng, typeCounts));
-    else items.push(pickServiceItem(rng, taken()));
+    // Always consume the roll so the slot layout stays stable per seed.
+    const wantsPlaybook = rng.chance(PLAYBOOK_SLOT_CHANCE);
+    if (wantsPlaybook && playbooks < MAX_SHOP_PLAYBOOKS) {
+      items.push(pickPlaybookItem(rng, ante, typeCounts));
+      playbooks += 1;
+    } else items.push(pickServiceItem(rng, taken()));
   }
 
   // One or two booster packs.
   const packCount = rng.chance(0.35) ? 2 : 1;
   for (let i = 0; i < packCount; i++) items.push(pickPackItem(rng));
 
-  // One featured ante special (Playbook or enhancement kit). Deterministic per
-  // ante so rerolls keep the same special offer.
-  const special = generateAnteSpecial(seed, ante, typeCounts);
   const anteSpecialIndex = items.length;
   items.push(special);
 

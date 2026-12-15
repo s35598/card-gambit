@@ -46,7 +46,7 @@ const FAMILY: Record<
   },
   playbook: {
     baseName: 'Playbook Pack',
-    basePrice: 4,
+    basePrice: 5,
     glyph: '✦',
     colors: ['#2a1240', '#0c2a3a'],
     blurb: 'Hand-type upgrades',
@@ -91,7 +91,7 @@ export const PACKS: Record<PackId, PackDef> = Object.fromEntries(PACK_LIST.map((
 export const PACK_FAMILY_WEIGHTS: Record<PackFamily, number> = {
   joker: 30,
   standard: 25,
-  playbook: 25,
+  playbook: 15,
   enhancement: 20,
 };
 
