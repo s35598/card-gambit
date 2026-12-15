@@ -195,7 +195,7 @@ export default function GamePage() {
     const target = state.round?.blind.target ?? 1;
     const bigWin =
       (report.outcome === 'won' || result.total >= target * BIG_HAND_SHARE) &&
-      playFx('big-win', document.querySelector('.play-area'), { scale: 0.85, maxSize: 760 });
+      playFx('big-win', document.querySelector('.play-area'), { scale: 0.7, maxSize: 560 });
     if (!bigWin) sfx.total();
     if (result.total >= target) setShake('shake-hard');
     else if (result.total >= target * 0.35) setShake('shake');
