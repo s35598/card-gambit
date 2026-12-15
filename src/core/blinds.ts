@@ -281,7 +281,8 @@ export interface BlindInfo {
   shadeSuit?: Suit;
 }
 
-const ANTE_BASE = [300, 700, 1400, 3000, 6000, 11000, 20000, 35000];
+/** Small Blind target per ante (Big ×1.5, bosses ×targetMult). Tuned up so runs don't snowball. */
+const ANTE_BASE = [300, 800, 1800, 4000, 8000, 14000, 24000, 40000];
 
 export function anteBase(ante: number): number {
   if (ante <= ANTE_BASE.length) return ANTE_BASE[Math.max(0, ante - 1)];

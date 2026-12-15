@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { PACK_FAMILY_WEIGHTS, PACK_SIZE_WEIGHTS, PACKS, rollPackId } from './packs';
 import { Rng } from './rng';
-import { generateAnteSpecial, generateShop, playbookWeights, rarityWeights, mostPlayedHand } from './shop';
+import {
+  generateAnteSpecial,
+  generateShop,
+  MAX_SHOP_PLAYBOOKS,
+  playbookPrice,
+  playbookWeights,
+  rarityWeights,
+  mostPlayedHand,
+} from './shop';
 import type { HandType } from './hands';
 
 describe('rarity weights', () => {
@@ -106,5 +114,36 @@ describe('shop generation', () => {
     expect(a).toEqual(b);
     const other = generateAnteSpecial('STABLE', 5, { pair: 8 });
     expect(other).not.toEqual(a);
+  });
+});
+
+describe('playbook scarcity', () => {
+  it('never offers more than one Playbook per shop (ante special included)', () => {
+    let shopsWithPlaybook = 0;
+    let total = 0;
+    for (let s = 0; s < 60; s++) {
+      for (let ante = 1; ante <= 8; ante++) {
+        for (let reroll = 0; reroll < 3; reroll++) {
+          const shop = generateShop(`SCARCE-${s}`, ante, 1, reroll, [], { two_pair: 6 });
+          const n = shop.items.filter((i) => i.kind === 'consumable').length;
+          expect(n).toBeLessThanOrEqual(MAX_SHOP_PLAYBOOKS);
+          if (n > 0) shopsWithPlaybook += 1;
+          total += 1;
+        }
+      }
+    }
+    // Playbooks still show up, just not in every shop.
+    expect(shopsWithPlaybook).toBeGreaterThan(total * 0.3);
+    expect(shopsWithPlaybook).toBeLessThan(total * 0.85);
+  });
+
+  it('prices Playbooks higher as the run goes on', () => {
+    expect(playbookPrice(1)).toBe(5);
+    expect(playbookPrice(4)).toBeGreaterThan(playbookPrice(1));
+    expect(playbookPrice(8)).toBeGreaterThan(playbookPrice(4));
+    const shop = generateShop('PRICE', 7, 0, 0, []);
+    for (const it of shop.items) {
+      if (it.kind === 'consumable') expect(it.price).toBeGreaterThanOrEqual(playbookPrice(7));
+    }
   });
 });
