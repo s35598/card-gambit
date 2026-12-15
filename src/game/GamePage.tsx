@@ -321,9 +321,10 @@ export default function GamePage() {
 
   const onUseConsumable = (index: number) =>
     guard(() => {
+      const el = document.querySelector(`[data-consumable-index="${index}"]`);
       const { state: next, type } = applyConsumable(state, index);
       commit(next);
-      sfx.levelUp();
+      if (!playFx('level-up', el, { scale: 2.2, maxSize: 360 })) sfx.levelUp();
       push(`${HAND_INFO[type].name} leveled up to Lv.${next.handLevels[type]}!`, 'good');
     });
 
@@ -335,8 +336,9 @@ export default function GamePage() {
         if (item?.kind === 'service' && item.id === 'shredder' && cardIds) {
           burnCards(cardIds.map((id) => ({ key: id, el: document.querySelector(`.deck-picker [data-card-id="${id}"]`) })));
         }
+        const el = document.querySelectorAll('.shop-grid .shop-item')[index] ?? null;
         commit(next);
-        sfx.buy();
+        if (!playFx('shop-buy', el, { scale: 0.85, maxSize: 420 })) sfx.buy();
       }),
     reroll: () =>
       guard(() => {

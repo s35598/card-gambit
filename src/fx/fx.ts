@@ -9,8 +9,23 @@ import { playSample } from '../audio/sfx';
  * clip is skipped (sound still plays) when the user prefers reduced motion.
  */
 
-export type FxName = 'joker-trigger' | 'big-win' | 'boss-intro' | 'card-burn' | 'game-over';
-export const FX_NAMES: readonly FxName[] = ['joker-trigger', 'big-win', 'boss-intro', 'card-burn', 'game-over'];
+export type FxName =
+  | 'joker-trigger'
+  | 'big-win'
+  | 'boss-intro'
+  | 'card-burn'
+  | 'game-over'
+  | 'level-up'
+  | 'shop-buy';
+export const FX_NAMES: readonly FxName[] = [
+  'joker-trigger',
+  'big-win',
+  'boss-intro',
+  'card-burn',
+  'game-over',
+  'level-up',
+  'shop-buy',
+];
 
 /**
  * Where the card sits inside card-burn's 360×360 frame, as fractions of the

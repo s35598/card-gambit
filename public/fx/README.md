@@ -12,6 +12,8 @@ optional: if one is missing, the game skips that effect.
 | `boss-intro.webm` / `.ogg` | Over the table when a boss blind starts |
 | `card-burn.webm` / `.ogg` | Over a card that is destroyed or sold (Crystal shatter, Shredder, selling a Wild Card or Playbook, the Ashen Phoenix). The clip is stretched so its card (x 103–255, y 63–297 of the 360 px frame) covers the real card exactly |
 | `game-over.webm` / `.ogg` | Behind the run summary when a run is lost, holding its last frame (the scattered chips) until the summary closes |
+| `level-up.webm` / `.ogg` | Over a Playbook when it levels up a hand type |
+| `shop-buy.webm` / `.ogg` | Over a shop item on any purchase. The coins linger on the last frame, so the overlay fades out over the final ~0.5 s |
 | `*.mp4`, `*.m4a` | Fallbacks (H.264 / AAC) for browsers without VP9 WebM or Ogg Opus |
 
 ## Format

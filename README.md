@@ -83,8 +83,10 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   trigger, and big hands or beaten blinds rain chips across the table. A
   crimson skull slams in when a boss blind starts. Destroyed or sold cards burn
   away in pixel flames, fitted to the card. When a run is lost, a chip stack
-  collapses behind the summary and its scattered chips stay put. The
-  clips are screen-blended so their black background disappears, and they
+  collapses behind the summary and its scattered chips stay put. Playbooks
+  rise with a teal arrow and ring when they level a hand, and shop purchases
+  pop three gold coins (the overlay fades out at the end so they don't linger).
+  The clips are screen-blended so their black background disappears, and they
   never block input. Chiptune samples are layered over synthesised WebAudio
   blips. Sound on/off and volume are saved, nothing plays before your first
   click, and with *prefers-reduced-motion* the clips are skipped.

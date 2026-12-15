@@ -56,6 +56,23 @@
     linear-gradient(to bottom, transparent, #000 12%);
   mask-composite: intersect;
 }
+.fx-level-up {
+  mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+}
+/* Coins linger on the last frame; fade the overlay out over the final half-second. */
+.fx-shop-buy {
+  mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+  animation: fx-shop-buy-fade 3s linear forwards;
+}
+@keyframes fx-shop-buy-fade {
+  0%,
+  83.33% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .fx-layer {

@@ -108,8 +108,23 @@ export function setVolume(value: number): void {
 
 /* ---------- Recorded samples (public/fx/<name>.ogg, .m4a fallback) ---------- */
 
-export type SampleName = 'joker-trigger' | 'big-win' | 'boss-intro' | 'card-burn' | 'game-over';
-const SAMPLE_NAMES: SampleName[] = ['joker-trigger', 'big-win', 'boss-intro', 'card-burn', 'game-over'];
+export type SampleName =
+  | 'joker-trigger'
+  | 'big-win'
+  | 'boss-intro'
+  | 'card-burn'
+  | 'game-over'
+  | 'level-up'
+  | 'shop-buy';
+const SAMPLE_NAMES: SampleName[] = [
+  'joker-trigger',
+  'big-win',
+  'boss-intro',
+  'card-burn',
+  'game-over',
+  'level-up',
+  'shop-buy',
+];
 const buffers = new Map<SampleName, AudioBuffer>();
 const playing = new Map<SampleName, { src: AudioBufferSourceNode; gain: GainNode }>();
 
