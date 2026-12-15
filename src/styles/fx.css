@@ -49,7 +49,10 @@
 .fx-bingol-defeat,
 .fx-megadepo-intro,
 .fx-megadepo-laugh,
-.fx-megadepo-defeat {
+.fx-megadepo-defeat,
+.fx-jojo-intro,
+.fx-jojo-laugh,
+.fx-jojo-defeat {
   mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
 }
 .fx-skippable {

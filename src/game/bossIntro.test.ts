@@ -71,6 +71,13 @@ describe('bossIntroConfig', () => {
     expect(bossIntroConfig('ev_genci').assetKey).toBe('evgenci');
     expect(bossIntroConfig('bingol').assetKey).toBe('bingol');
     expect(bossIntroConfig('mega_depo').assetKey).toBe('megadepo');
+    expect(bossIntroConfig('jojo')).toMatchObject({
+      assetKey: 'jojo',
+      introClip: 'jojo-intro',
+      laughClip: 'jojo-laugh',
+      defeatClip: 'jojo-defeat',
+      hasPortrait: true,
+    });
   });
 
   it('marks The House as dramatic with boss-intro clip', () => {

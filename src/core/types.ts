@@ -169,6 +169,8 @@ export interface ScoreResult {
   handLevel: number;
   scoringIds: string[];
   debuffedIds: string[];
+  /** JoJo Za Warudo: card id frozen this hand (also listed in debuffedIds). */
+  frozenId: string | null;
   baseChips: number;
   baseMult: number;
   events: ScoreEvent[];

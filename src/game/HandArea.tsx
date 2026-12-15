@@ -17,12 +17,23 @@ interface SortableCardProps {
   count: number;
   selected: boolean;
   debuffed: boolean;
+  frozen?: boolean;
   disabled: boolean;
   popup: Popup;
   onToggle: (id: string) => void;
 }
 
-function SortableCard({ card, index, count, selected, debuffed, disabled, popup, onToggle }: SortableCardProps) {
+function SortableCard({
+  card,
+  index,
+  count,
+  selected,
+  debuffed,
+  frozen,
+  disabled,
+  popup,
+  onToggle,
+}: SortableCardProps & { frozen?: boolean }) {
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: card.id, disabled });
   const mid = (count - 1) / 2;
   const offset = index - mid;
@@ -51,6 +62,7 @@ function SortableCard({ card, index, count, selected, debuffed, disabled, popup,
           card={card}
           selected={selected}
           debuffed={debuffed}
+          frozen={frozen}
           onClick={disabled ? undefined : () => onToggle(card.id)}
           className={`deal-in ${selected ? 'hand-lift' : ''}`}
         />
@@ -117,6 +129,12 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
     selected.length > 0 &&
     ((round?.discardsLeft ?? 0) > 0 || !!round?.freeDiscardAvailable);
 
+  // JoJo preview: leftmost selected card in hand order will be frozen.
+  const jojoFrozenId =
+    round?.blind.boss === 'jojo' && selected.length > 0
+      ? cards.find((c) => selected.includes(c.id))?.id ?? null
+      : null;
+
   return (
     <div className="hand-area">
       <div
@@ -134,6 +152,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
                 count={cards.length}
                 selected={selected.includes(card.id)}
                 debuffed={isDebuffed(card, ctx)}
+                frozen={jojoFrozenId === card.id}
                 disabled={busy}
                 popup={popup && popup.id === card.id ? popup : null}
                 onToggle={onToggle}

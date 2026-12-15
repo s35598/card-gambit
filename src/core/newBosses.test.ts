@@ -8,7 +8,7 @@ import {
   hasInventoryCheck,
 } from './blinds';
 import { discardCards, newGame, playHand, startRound } from './game';
-import { doktorOperatedCard, isDebuffed, scoreHand } from './scoring';
+import { doktorOperatedCard, isDebuffed, jojoFrozenCard, scoreHand } from './scoring';
 import { Rng } from './rng';
 import type { Card } from './cards';
 import type { GameState, ScoreContext, WildInstance } from './types';
@@ -252,6 +252,69 @@ describe('Mega Depo Canavarı', () => {
     report = playHand(s, [s.round!.hand[0]]);
     expect(report.outcome).toBe('continue');
     expect(report.state.round!.disabledWildUid).toBeNull();
+  });
+});
+
+describe('JoJo', () => {
+  it('is data-wired with jojo cinematic pack and ante 4+', () => {
+    expect(BOSSES.jojo.name).toBe('JoJo');
+    expect(BOSSES.jojo.assetKey).toBe('jojo');
+    expect(bossIntroConfig('jojo')).toMatchObject({
+      introClip: 'jojo-intro',
+      laughClip: 'jojo-laugh',
+      defeatClip: 'jojo-defeat',
+      hasPortrait: true,
+    });
+    expect(BOSSES.jojo.rule).toMatch(/za warudo|frozen/i);
+    for (const seed of ['J0', 'J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7', 'J8', 'J9']) {
+      expect(bossForAnte(seed, 3)).not.toBe('jojo');
+    }
+  });
+
+  it('freezes the first card in hand-order among those played', () => {
+    const played = [
+      card({ id: 'first', rank: 14, suit: 'S' }),
+      card({ id: 'second', rank: 2, suit: 'H' }),
+      card({ id: 'third', rank: 2, suit: 'D' }),
+    ];
+    expect(jojoFrozenCard(played)?.id).toBe('first');
+  });
+
+  it('removes frozen card chips from the score', () => {
+    const played = [
+      card({ id: 'ace', rank: 14, suit: 'S' }),
+      card({ id: 'two', rank: 2, suit: 'H' }),
+    ];
+    const ctx: ScoreContext = {
+      handLevels: Object.fromEntries(
+        [
+          'high_card',
+          'pair',
+          'two_pair',
+          'three_kind',
+          'straight',
+          'flush',
+          'full_house',
+          'four_kind',
+          'straight_flush',
+          'royal_flush',
+        ].map((t) => [t, 1]),
+      ) as ScoreContext['handLevels'],
+      wilds: [],
+      wildsDisabled: false,
+      money: 4,
+      handsLeft: 4,
+      discardsLeft: 3,
+      boss: 'jojo',
+    };
+    const result = scoreHand(ctx, played, [], new Rng(1));
+    expect(result.frozenId).toBe('ace');
+    expect(result.debuffedIds).toContain('ace');
+    expect(result.events.some((e) => e.label === 'Frozen')).toBe(true);
+    // High-card scoring would normally use the Ace; frozen → no Ace chips event.
+    expect(result.events.some((e) => e.source.type === 'card' && e.source.id === 'ace' && e.kind === 'chips')).toBe(
+      false,
+    );
   });
 });
 

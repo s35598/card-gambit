@@ -23,6 +23,7 @@ export type BossId =
   | 'ev_genci'
   | 'bingol'
   | 'mega_depo'
+  | 'jojo'
   | 'the_house';
 
 /** Portrait mood keys under public/art/faces/{assetKey}-{mood}.* */
@@ -147,6 +148,15 @@ export const BOSSES: Record<BossId, BossDef> = {
     ...cinematicPack('megadepo'),
     inventoryCheck: true,
   },
+  jojo: {
+    id: 'jojo',
+    name: 'JoJo',
+    rule: 'Za Warudo: the first played card of each hand is frozen and contributes no chips.',
+    targetMult: 2,
+    color: '#7a3db8',
+    glyph: '❄',
+    ...cinematicPack('jojo'),
+  },
   the_house: {
     id: 'the_house',
     name: 'The House',
@@ -204,6 +214,7 @@ const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = {
   ev_genci: 2,
   bingol: 2,
   mega_depo: 5,
+  jojo: 4,
 };
 
 export interface BlindInfo {

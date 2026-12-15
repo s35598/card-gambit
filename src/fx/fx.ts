@@ -12,7 +12,7 @@ import { playSample } from '../audio/sfx';
  */
 
 /** Portrait-boss cinematic stems under public/fx/{key}-{intro|laugh|defeat}.* */
-export const BOSS_FX_KEYS = ['depo', 'tenma', 'evgenci', 'bingol', 'megadepo'] as const;
+export const BOSS_FX_KEYS = ['depo', 'tenma', 'evgenci', 'bingol', 'megadepo', 'jojo'] as const;
 export type BossFxKey = (typeof BOSS_FX_KEYS)[number];
 
 const BOSS_FX_NAMES = BOSS_FX_KEYS.flatMap(

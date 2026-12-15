@@ -115,7 +115,7 @@ export function setVolume(value: number): void {
 /* ---------- Sample library (public/sfx + public/fx) ---------- */
 
 /** Portrait-boss cinematic stems (keep in sync with fx.BOSS_FX_KEYS). */
-const BOSS_FX_KEYS = ['depo', 'tenma', 'evgenci', 'bingol', 'megadepo'] as const;
+const BOSS_FX_KEYS = ['depo', 'tenma', 'evgenci', 'bingol', 'megadepo', 'jojo'] as const;
 const BOSS_FX_SAMPLES = BOSS_FX_KEYS.flatMap(
   (k) => [`${k}-intro`, `${k}-laugh`, `${k}-defeat`] as const,
 );

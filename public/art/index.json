@@ -188,6 +188,42 @@
     "w": 64,
     "h": 64
   },
+  "faces/jojo-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "41e70f4986",
+    "w": 64,
+    "h": 64
+  },
+  "faces/jojo-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "8d9d597546",
+    "w": 64,
+    "h": 64
+  },
+  "faces/jojo-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "3210456216",
+    "w": 64,
+    "h": 64
+  },
+  "faces/jojo-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "1266f4e6bf",
+    "w": 64,
+    "h": 64
+  },
   "faces/megadepo-angry": {
     "files": [
       "webp",

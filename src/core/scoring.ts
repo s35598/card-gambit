@@ -29,6 +29,14 @@ export function doktorOperatedCard(played: Card[]): Card | null {
   return lowest;
 }
 
+/**
+ * JoJo Za Warudo: the first card in hand-order among those played is frozen
+ * (no chips / score). Same card is highlighted with the ice overlay in the UI.
+ */
+export function jojoFrozenCard(played: Card[]): Card | null {
+  return played.length > 0 ? played[0] : null;
+}
+
 export function shortHandsActive(ctx: Pick<ScoreContext, 'wilds' | 'wildsDisabled' | 'disabledWildUid'>): boolean {
   if (ctx.wildsDisabled) return false;
   const wilds = ctx.disabledWildUid ? ctx.wilds.filter((w) => w.uid !== ctx.disabledWildUid) : ctx.wilds;
@@ -72,7 +80,8 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
       ? ctx.wilds.filter((w) => w.uid !== ctx.disabledWildUid)
       : ctx.wilds;
   const operated = ctx.boss === 'doktor' ? doktorOperatedCard(played) : null;
-  const debuffed = played.filter((c) => isDebuffed(c, ctx) || c === operated);
+  const frozen = ctx.boss === 'jojo' ? jojoFrozenCard(played) : null;
+  const debuffed = played.filter((c) => isDebuffed(c, ctx) || c === operated || c === frozen);
   const scoring = evaluation.scoring;
   const h: HandCtx = {
     ctx,
@@ -91,7 +100,7 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
   for (const card of scoring) {
     const src: ScoreSource = { type: 'card', id: card.id };
     if (debuffed.includes(card)) {
-      const label = card === operated ? 'Operated' : 'Debuffed';
+      const label = card === operated ? 'Operated' : card === frozen ? 'Frozen' : 'Debuffed';
       push('debuffed', 0, src, label);
       continue;
     }
@@ -150,6 +159,7 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
     handLevel: level,
     scoringIds: scoring.map((c) => c.id),
     debuffedIds: debuffed.map((c) => c.id),
+    frozenId: frozen?.id ?? null,
     baseChips,
     baseMult,
     events,
