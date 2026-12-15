@@ -244,3 +244,64 @@
 .deck-ghost {
   --deck: #b8c7d9;
 }
+
+/* ---------- Creator footer ---------- */
+.menu-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 16px 0 8px;
+  border-top: 2px dashed rgba(243, 230, 200, 0.18);
+  text-align: center;
+}
+.menu-footer-by {
+  font-family: var(--font-pixel);
+  color: var(--cream);
+  opacity: 0.8;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.menu-footer-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.menu-footer-link {
+  --link: var(--gold-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--cream);
+  text-decoration: none;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid color-mix(in srgb, var(--link) 55%, transparent);
+  border-radius: 6px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+.menu-footer-link:hover,
+.menu-footer-link:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--link);
+  color: var(--link);
+  outline: none;
+}
+.menu-footer-linkedin {
+  --link: var(--teal-bright);
+}
+.menu-footer-icon {
+  width: 18px;
+  height: 18px;
+  fill: var(--link);
+  flex: none;
+}
