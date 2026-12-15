@@ -1,0 +1,138 @@
+import { cardChips, isFace, type Card } from './cards';
+import { evaluateHand } from './evaluator';
+import { containedHands, handBase } from './hands';
+import type { Rng } from './rng';
+import type { ScoreContext, ScoreEvent, ScoreEventKind, ScoreResult, ScoreSource } from './types';
+import { WILDS, type HandCtx } from './wildcards';
+
+export function isDebuffed(card: Card, ctx: Pick<ScoreContext, 'boss' | 'shadeSuit'>): boolean {
+  if (ctx.boss === 'the_blackout' && isFace(card.rank)) return true;
+  if (ctx.boss === 'the_shade' && ctx.shadeSuit && card.suit === ctx.shadeSuit && card.enhancement !== 'prism') {
+    return true;
+  }
+  return false;
+}
+
+export function shortHandsActive(ctx: Pick<ScoreContext, 'wilds' | 'wildsDisabled'>): boolean {
+  return !ctx.wildsDisabled && ctx.wilds.some((w) => WILDS[w.id].shortHands);
+}
+
+export const CRYSTAL_SHATTER_CHANCE = 0.25;
+
+/**
+ * Score a played hand. Pure apart from consuming `rng` (dice, shatter, luck),
+ * so the same inputs and RNG state always give the same result.
+ */
+export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: Rng): ScoreResult {
+  const evaluation = evaluateHand(played, { shortHands: shortHandsActive(ctx) });
+  const level = ctx.handLevels[evaluation.type] ?? 1;
+  let { chips, mult } = handBase(evaluation.type, level);
+  if (ctx.boss === 'the_lowball') {
+    chips = Math.max(1, Math.floor(chips / 2));
+    mult = Math.max(1, Math.floor(mult / 2));
+  }
+  const baseChips = chips;
+  const baseMult = mult;
+  const events: ScoreEvent[] = [];
+  let moneyDelta = 0;
+
+  const push = (kind: ScoreEventKind, amount: number, source: ScoreSource, label: string) => {
+    if (kind === 'chips') chips += amount;
+    else if (kind === 'mult') mult += amount;
+    else if (kind === 'xmult') mult *= amount;
+    else if (kind === 'money') moneyDelta += amount;
+    events.push({ kind, amount, source, label, chips, mult });
+  };
+
+  if (ctx.boss === 'the_taxman' && played.length > 0) {
+    push('money', -played.length, { type: 'boss' }, `Taxman: -$${played.length}`);
+  }
+
+  const wilds = ctx.wildsDisabled ? [] : ctx.wilds;
+  const debuffed = played.filter((c) => isDebuffed(c, ctx));
+  const scoring = evaluation.scoring;
+  const h: HandCtx = {
+    ctx,
+    type: evaluation.type,
+    contains: containedHands(evaluation.type),
+    played,
+    scoring,
+    held,
+    money: () => ctx.money + moneyDelta,
+  };
+
+  const live = scoring.filter((c) => !debuffed.includes(c));
+  const trickster = wilds.find((w) => w.id === 'crescent_trickster');
+  const retriggered = trickster && live.length > 0 ? live[rng.int(live.length)] : null;
+
+  for (const card of scoring) {
+    const src: ScoreSource = { type: 'card', id: card.id };
+    if (debuffed.includes(card)) {
+      push('debuffed', 0, src, 'Debuffed');
+      continue;
+    }
+    const triggers = card === retriggered ? 2 : 1;
+    for (let t = 0; t < triggers; t++) {
+      if (t > 0 && trickster) push('retrigger', 0, { type: 'wild', uid: trickster.uid }, 'Again!');
+      push('chips', cardChips(card.rank), src, `+${cardChips(card.rank)}`);
+      switch (card.enhancement) {
+        case 'etched':
+          push('chips', 30, src, '+30 Etched');
+          break;
+        case 'charged':
+          push('mult', 4, src, '+4 Mult');
+          break;
+        case 'crystal':
+          push('xmult', 2, src, '×2 Crystal');
+          break;
+        case 'gilded':
+          push('money', 2, src, '+$2');
+          break;
+      }
+      for (const w of wilds) {
+        const def = WILDS[w.id];
+        def.onScoredCard?.(card, h, w, (kind, amount, label) => push(kind, amount, { type: 'wild', uid: w.uid }, label), rng);
+      }
+    }
+  }
+
+  for (const card of held) {
+    if (isDebuffed(card, ctx)) continue;
+    const src: ScoreSource = { type: 'card', id: card.id };
+    if (card.enhancement === 'iron') push('xmult', 1.5, src, '×1.5 Iron');
+    for (const w of wilds) {
+      WILDS[w.id].onHeldCard?.(card, h, w, (kind, amount, label) => push(kind, amount, src, label), rng);
+    }
+  }
+
+  for (const w of wilds) {
+    WILDS[w.id].onHand?.(h, w, (kind, amount, label) => push(kind, amount, { type: 'wild', uid: w.uid }, label), rng);
+  }
+
+  if (ctx.boss === 'the_contrarian' && ctx.playedTypes?.includes(evaluation.type)) {
+    push('xmult', 0, { type: 'boss' }, 'Repeated hand ×0');
+  }
+
+  const shattered: string[] = [];
+  for (const card of live) {
+    if (card.enhancement === 'crystal' && rng.chance(CRYSTAL_SHATTER_CHANCE)) {
+      shattered.push(card.id);
+      push('shatter', 0, { type: 'card', id: card.id }, 'Shattered!');
+    }
+  }
+
+  return {
+    handType: evaluation.type,
+    handLevel: level,
+    scoringIds: scoring.map((c) => c.id),
+    debuffedIds: debuffed.map((c) => c.id),
+    baseChips,
+    baseMult,
+    events,
+    chips,
+    mult,
+    total: Math.floor(chips * mult),
+    moneyDelta,
+    shattered,
+  };
+}
