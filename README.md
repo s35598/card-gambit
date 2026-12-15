@@ -103,9 +103,12 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   rise with a teal arrow and ring when they level a hand, and shop purchases
   pop three gold coins (the overlay fades out at the end so they don't linger).
   The clips are screen-blended so their black background disappears, and they
-  never block input. Chiptune samples are layered over synthesised WebAudio
-  blips. SFX on/off and volume are saved separately from music, nothing plays
-  before your first click, and with *prefers-reduced-motion* the clips and
+  never block input. Gameplay SFX use Kenney CC0 samples in `public/sfx/`
+  (cards, chips, UI clicks) with `.ogg` + `.m4a` fallbacks, pitch/volume
+  variation, rising pitch across scoring cards, and per-sound cooldowns.
+  Procedural synth remains as a fallback (ADSR, noise, light room delay).
+  Defaults: SFX ~70%, music ~35%. Mute/volume persist separately; nothing
+  plays before your first click. With *prefers-reduced-motion* the clips and
   heavy motion are skipped.
 - **Retro casino style:** CRT glow, pixel fonts, SVG/CSS card faces, hover
   tilt on playing cards and Wild Cards, snappy button press feedback,

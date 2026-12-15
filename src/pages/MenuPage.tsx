@@ -40,11 +40,21 @@ export function MenuPage() {
         </p>
         <div className="menu-actions">
           {active && (
-            <a className="btn btn-gold btn-lg" href={href('play')} onClick={() => sfx.click()}>
+            <a
+              className="btn btn-gold btn-lg"
+              href={href('play')}
+              onPointerEnter={() => sfx.hover()}
+              onClick={() => sfx.click()}
+            >
               Continue · Ante {save.ante}
             </a>
           )}
-          <button type="button" className={`btn ${active ? 'btn-crimson' : 'btn-crimson'} btn-lg`} onClick={() => startNew()}>
+          <button
+            type="button"
+            className={`btn ${active ? 'btn-crimson' : 'btn-crimson'} btn-lg`}
+            onPointerEnter={() => sfx.hover()}
+            onClick={() => startNew()}
+          >
             {active ? 'New run' : 'Play'}
           </button>
         </div>

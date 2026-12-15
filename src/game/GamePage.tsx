@@ -350,6 +350,7 @@ export default function GamePage() {
       const next = startRound(state);
       commit(next);
       setSelected([]);
+      sfx.shuffle();
       next.round!.hand.forEach((_, i) => sfx.deal(i));
       if (next.round!.blind.boss) {
         playFx('boss-intro', document.querySelector('.table'), { scale: 0.62, maxSize: 520 });

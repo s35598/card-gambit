@@ -49,6 +49,7 @@ function VolumeRow({
         value={pct}
         disabled={disabled}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
+        onPointerEnter={() => sfx.hover()}
         onPointerUp={() => sfx.select()}
         onKeyUp={() => sfx.select()}
         aria-valuetext={`${pct}%`}
