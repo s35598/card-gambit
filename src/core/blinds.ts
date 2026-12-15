@@ -30,6 +30,16 @@ export interface BossDef {
   glyph: string;
   /** When true, BlindSelect / HUD show the warehouse-monster portraits. */
   hasPortrait?: boolean;
+  /**
+   * Optional full-screen Boss Intro clip stem under public/fx/
+   * (e.g. `depo-intro` → depo-intro.webm/mp4). A future "Doktor" boss can
+   * plug in by setting this and dropping matching assets.
+   */
+  introClip?: string;
+  /** Portrait mood key under public/art/faces/boss-{mood}.* */
+  portrait?: 'menacing' | 'laughing' | 'angry' | 'defeated';
+  /** Extra-dramatic intro (final boss treatment). */
+  dramatic?: boolean;
 }
 
 export const BOSSES: Record<BossId, BossDef> = {
@@ -58,6 +68,8 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: '#6b4a12',
     glyph: '▣',
     hasPortrait: true,
+    introClip: 'depo-intro',
+    portrait: 'menacing',
   },
   the_house: {
     id: 'the_house',
@@ -66,8 +78,26 @@ export const BOSSES: Record<BossId, BossDef> = {
     targetMult: 2.5,
     color: '#a3142c',
     glyph: '♛',
+    introClip: 'boss-intro',
+    dramatic: true,
   },
 };
+
+/** Resolve intro presentation for a boss (defaults keep glyph-only bosses working). */
+export function bossIntroConfig(id: BossId): Required<Pick<BossDef, 'color' | 'glyph' | 'dramatic'>> &
+  Pick<BossDef, 'introClip' | 'portrait' | 'hasPortrait'> & { name: string; accent: string } {
+  const def = BOSSES[id];
+  return {
+    name: def.name,
+    color: def.color,
+    accent: def.color,
+    glyph: def.glyph,
+    introClip: def.introClip,
+    portrait: def.portrait ?? (def.hasPortrait ? 'menacing' : undefined),
+    hasPortrait: def.hasPortrait,
+    dramatic: def.dramatic ?? id === 'the_house',
+  };
+}
 
 const REGULAR_BOSSES: BossId[] = (Object.keys(BOSSES) as BossId[]).filter((b) => b !== 'the_house');
 

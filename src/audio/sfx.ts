@@ -47,6 +47,7 @@ const cooldown = createCooldownGate(55, {
   select: 45,
   deal: 28,
   money: 70,
+  thud: 45,
 });
 
 export interface SoundSettings {
@@ -552,5 +553,9 @@ export const sfx = {
   click: () => {
     if (trySfx('click', ['click', 'hover'], { gain: 0.4 })) return;
     gated('click', () => tone({ freq: 900, duration: 0.025, volume: 0.06, type: 'sine' }));
+  },
+  /** Letter / name slam for Boss Intro. */
+  thud: () => {
+    gated('thud', () => thump(52, 0.24));
   },
 };
