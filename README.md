@@ -79,10 +79,15 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 - **Seeded runs:** every random event (shuffles, shops, bosses, dice) comes
   from a seeded RNG stream, so the same seed always gives the same run.
 - **Autosave:** runs resume after a reload. Personal records are saved too.
-- **Sound effects:** synthesised with WebAudio (no audio files), with a mute
-  toggle.
+- **Effects and sound:** Wild Cards burst with a particle ring when they
+  trigger, and big hands or beaten blinds rain chips across the table. The
+  clips are screen-blended so their black background disappears, and they
+  never block input. Chiptune samples are layered over synthesised WebAudio
+  blips. Sound on/off and volume are saved, nothing plays before your first
+  click, and with *prefers-reduced-motion* the clips are skipped.
 - **Retro casino style:** CRT glow, pixel fonts, SVG/CSS card faces, hover
-  tilt, and drag-to-reorder. The layout works on phones and desktops.
+  tilt, drag-to-reorder, and pixel cards and chips drifting behind the menu
+  (a tiny low-resolution canvas). The layout works on phones and desktops.
 
 ## How the odds are computed
 
@@ -192,7 +197,9 @@ flowchart LR
   holdem --> ew --> hp
   holdem --> lp
   gp --> save[("localStorage<br/>save · records · settings")]
-  gp --> sfx["WebAudio sfx"]
+  gp --> sfx["WebAudio sfx<br/>synth + samples"]
+  gp --> fx["FX layer<br/>screen-blended clips"]
+  fxfiles["public/fx<br/>webm/mp4 + ogg/m4a"] --> fx & sfx
   art["public/art<br/>WebP + PNG, index.json"] --> gp & hp
 ```
 
@@ -204,10 +211,16 @@ flowchart LR
   `streamRng(seed, 'shop', ante, blind, rerolls)`. Rerolling or skipping a shop
   doesn't shift the next shuffle, so a seed reproduces the run even when two
   players make different choices.
-- **The art is optional.** [`public/art`](public/art) holds the illustrations.
-  A build step converts them to WebP and writes an index, and any missing
-  image falls back to an SVG/CSS placeholder. See
-  [`public/art/README.md`](public/art/README.md) for the exact filenames.
+- **The art is optional and keyed by filename.** [`public/art`](public/art)
+  holds the illustrations. A build step converts them to WebP (lossless for
+  pixel art) and writes an index with content hashes, and any missing image
+  falls back to an SVG/CSS placeholder. A whole art set can be swapped by
+  overwriting files under the same names. See
+  [`public/art/README.md`](public/art/README.md) for the filenames and
+  [`public/fx/README.md`](public/fx/README.md) for the effects.
+- **Effects never sit in the game tree.** One fixed layer on `<body>` plays
+  every clip. If a clip lived inside the table, the table's screen-shake
+  transform would isolate its blend and show a black box.
 
 ## Development
 
