@@ -29,6 +29,33 @@
     linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
   mask-composite: intersect;
 }
+.fx-boss-intro {
+  mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+}
+.fx-card-burn {
+  object-fit: fill;
+  mask-image: linear-gradient(to bottom, transparent, #000 14%);
+}
+
+/*
+ * Sits between the run summary's dim (.end-dim, z 198) and its dialog
+ * (.modal-backdrop, z 200), so the clip blends with the dimmed table and the
+ * summary stays on top.
+ */
+.fx-layer-under {
+  z-index: 199;
+}
+.fx-game-over {
+  left: 50%;
+  bottom: 0;
+  width: min(100dvh, 140vw);
+  height: min(100dvh, 140vw);
+  transform: translateX(-50%);
+  mask-image:
+    linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+    linear-gradient(to bottom, transparent, #000 12%);
+  mask-composite: intersect;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .fx-layer {

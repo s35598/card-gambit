@@ -9,20 +9,45 @@ import { playSample } from '../audio/sfx';
  * clip is skipped (sound still plays) when the user prefers reduced motion.
  */
 
-export type FxName = 'joker-trigger' | 'big-win';
+export type FxName = 'joker-trigger' | 'big-win' | 'boss-intro' | 'card-burn' | 'game-over';
+export const FX_NAMES: readonly FxName[] = ['joker-trigger', 'big-win', 'boss-intro', 'card-burn', 'game-over'];
+
+/**
+ * Where the card sits inside card-burn's 360×360 frame, as fractions of the
+ * frame. Passing it as `fit` lines the burning card up with a real one.
+ */
+export const CARD_BURN_FIT: FxFit = { x: 103 / 360, y: 63 / 360, w: 153 / 360, h: 235 / 360 };
+
+export interface FxFit {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface FxBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** `over` draws above everything; `under` draws between a modal's dim and its dialog (see .end-dim). */
+export type FxLayerName = 'over' | 'under';
 
 export interface FxInstance {
   key: string;
   name: FxName;
   /** Bumped on every retrigger so the clip restarts from the first frame. */
   n: number;
-  /** Viewport-centered square, in CSS px. */
-  x: number;
-  y: number;
-  size: number;
+  /** Viewport box in CSS px, or null when the clip's CSS class positions it. */
+  box: FxBox | null;
+  layer: FxLayerName;
+  /** Keep the final frame on screen until stopFx. */
+  hold: boolean;
 }
 
-const MAX_ACTIVE = 6;
+const MAX_ACTIVE = 8;
 const SAFETY_MS = 4500;
 
 let active: FxInstance[] = [];
@@ -48,6 +73,13 @@ export function endFx(key: string, n: number): void {
   if (active.length !== before) emit();
 }
 
+/** Removes an effect (including a held one) by key. */
+export function stopFx(key: string): void {
+  const before = active.length;
+  active = active.filter((f) => f.key !== key);
+  if (active.length !== before) emit();
+}
+
 export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
@@ -59,29 +91,47 @@ export function fxUrl(name: FxName, ext: string): string {
 export interface PlayFxOptions {
   /** Effects sharing a key replace each other (e.g. one per Wild Card). Defaults to the effect name. */
   key?: string;
-  /** Clip size relative to the anchor's larger side. */
+  /** Square clip size relative to the anchor's larger side. */
   scale?: number;
-  /** Upper bound for the clip size in px. */
+  /** Upper bound for the square clip size in px. */
   maxSize?: number;
+  /** Stretch the clip so this region of its frame covers the anchor exactly (overrides scale). */
+  fit?: FxFit;
+  /** Let the clip's CSS class place it instead of an anchor. */
+  cssPlaced?: boolean;
+  layer?: FxLayerName;
+  /** Freeze on the last frame instead of disappearing. */
+  hold?: boolean;
   /** Sample volume (0..1, before the master volume); 0 skips the sound. */
   gain?: number;
 }
 
-/** Plays an effect centered on `anchor` (or the viewport). Returns whether its sound played. */
+function placement(anchor: Element | null, opts: PlayFxOptions): FxBox | null {
+  if (opts.cssPlaced) return null;
+  const r = anchor?.getBoundingClientRect();
+  const rect = r && r.width > 0 ? r : new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  if (opts.fit) {
+    const width = rect.width / opts.fit.w;
+    const height = rect.height / opts.fit.h;
+    return { left: rect.left - opts.fit.x * width, top: rect.top - opts.fit.y * height, width, height };
+  }
+  const size = Math.min(Math.max(rect.width, rect.height) * (opts.scale ?? 1), opts.maxSize ?? Infinity);
+  return { left: rect.left + rect.width / 2 - size / 2, top: rect.top + rect.height / 2 - size / 2, width: size, height: size };
+}
+
+/** Plays an effect on `anchor` (or the viewport). Returns whether its sound played. */
 export function playFx(name: FxName, anchor: Element | null, opts: PlayFxOptions = {}): boolean {
   const soundPlayed = opts.gain === 0 ? false : playSample(name, opts.gain ?? 1);
   if (typeof window === 'undefined' || prefersReducedMotion()) return soundPlayed;
 
-  const r = anchor?.getBoundingClientRect();
-  const box = r && r.width > 0 ? r : new DOMRect(0, 0, window.innerWidth, window.innerHeight);
-  const size = Math.min(Math.max(box.width, box.height) * (opts.scale ?? 1), opts.maxSize ?? Infinity);
   const key = opts.key ?? name;
   const n = ++counter;
-  const inst: FxInstance = { key, name, n, x: box.left + box.width / 2, y: box.top + box.height / 2, size };
+  const hold = opts.hold ?? false;
+  const inst: FxInstance = { key, name, n, box: placement(anchor, opts), layer: opts.layer ?? 'over', hold };
 
   active = [...active.filter((f) => f.key !== key), inst].slice(-MAX_ACTIVE);
   emit();
-  window.setTimeout(() => endFx(key, n), SAFETY_MS);
+  if (!hold) window.setTimeout(() => endFx(key, n), SAFETY_MS);
   return soundPlayed;
 }
 
@@ -90,7 +140,7 @@ export function preloadFx(): void {
   if (typeof document === 'undefined' || prefersReducedMotion()) return;
   const probe = document.createElement('video');
   const ext = probe.canPlayType('video/webm; codecs="vp9"') ? 'webm' : 'mp4';
-  (['joker-trigger', 'big-win'] as FxName[]).forEach((name) => {
+  FX_NAMES.forEach((name) => {
     void fetch(fxUrl(name, ext), { priority: 'low' } as RequestInit).catch(() => {});
   });
 }
