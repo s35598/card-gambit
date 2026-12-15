@@ -6,15 +6,24 @@ import {
   lakeSuitForHand,
   type BlindInfo,
 } from './blinds';
-import { cardCode, standardDeck, SUITS, type Card } from './cards';
+import { cardCode, RANKS, standardDeck, SUITS, type Card } from './cards';
 import { HAND_TYPES, type HandType } from './hands';
 import { Rng, streamRng } from './rng';
 import { scoreHand, shortHandsActive } from './scoring';
+import { generatePackOptions, PACKS } from './packs';
 import { generateShop, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from './shop';
-import type { CashoutLine, GameState, RoundState, ScoreContext, ScoreResult, WildInstance } from './types';
+import type {
+  CashoutLine,
+  GameState,
+  PackOffer,
+  RoundState,
+  ScoreContext,
+  ScoreResult,
+  WildInstance,
+} from './types';
 import { sumModifier, WILDS, wildSellValue } from './wildcards';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const BASE_HANDS = 4;
 export const BASE_DISCARDS = 3;
 export const BASE_HAND_SIZE = 8;
@@ -50,6 +59,7 @@ export function newGame(seed: string): GameState {
     consumables: [],
     round: null,
     shop: null,
+    packOffer: null,
     cashout: null,
     stats: {
       handsPlayed: 0,
@@ -60,6 +70,7 @@ export function newGame(seed: string): GameState {
       moneyEarned: 0,
       roundsWon: 0,
       wildsBought: 0,
+      packsOpened: 0,
     },
     endless: false,
     nextUid: 1,
@@ -120,6 +131,8 @@ export function scoreContext(state: GameState): ScoreContext {
     boss: round?.blind.boss ?? null,
     shadeSuit: round?.blind.shadeSuit,
     playedTypes: round?.playedTypes,
+    ante: state.ante,
+    deckSize: state.deck.length,
   };
 }
 
@@ -287,8 +300,10 @@ function wildActive(state: GameState, id: WildInstance['id']): boolean {
 export function previewPlay(state: GameState, ids: string[]): ScoreResult {
   const { played, held } = selectedInHandOrder(state, ids);
   const ctx = scoreContext(state);
-  if (wildActive(state, 'snowball')) {
-    ctx.wilds = ctx.wilds.map((w) => (w.id === 'snowball' ? { ...w, counter: w.counter + 1 } : w));
+  if (wildActive(state, 'snowball') || wildActive(state, 'snowdrift')) {
+    ctx.wilds = ctx.wilds.map((w) =>
+      w.id === 'snowball' || w.id === 'snowdrift' ? { ...w, counter: w.counter + 1 } : w,
+    );
   }
   return scoreHand(ctx, played, held, new Rng(state.round!.rngState));
 }
@@ -350,6 +365,9 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
 
   if (wildActive(state, 'snowball')) {
     for (const w of state.wilds) if (w.id === 'snowball') w.counter += 1;
+  }
+  if (wildActive(state, 'snowdrift')) {
+    for (const w of state.wilds) if (w.id === 'snowdrift') w.counter += 3;
   }
 
   const { played, held } = selectedInHandOrder(state, ids);
@@ -448,12 +466,17 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
 function winRound(state: GameState, round: RoundState, beaten: boolean): void {
   if (beaten) {
     state.stats.roundsWon += 1;
+    for (const w of state.wilds) if (w.id === 'infinity_mirror') w.counter += 1;
     if (round.blind.kind === 'boss') {
       for (const w of state.wilds) if (w.id === 'ashen_phoenix') w.counter += 1;
     }
   }
   state.cashout = computeCashout(state, round, beaten);
   state.phase = 'cashout';
+}
+
+function makeShop(state: GameState, rerolls: number) {
+  return generateShop(state.seed, state.ante, state.blindIndex, rerolls, state.wilds, state.stats.typeCounts);
 }
 
 export function discardCards(prev: GameState, ids: string[]): GameState {
@@ -500,7 +523,8 @@ export function cashOut(prev: GameState): GameState {
   }
   state.round = null;
   state.phase = 'shop';
-  state.shop = generateShop(state.seed, state.ante, state.blindIndex, 0, state.wilds);
+  state.packOffer = null;
+  state.shop = makeShop(state, 0);
   return state;
 }
 
@@ -509,23 +533,26 @@ export function continueEndless(prev: GameState): GameState {
   const state = clone(prev);
   state.endless = true;
   state.phase = 'shop';
-  state.shop = generateShop(state.seed, state.ante, state.blindIndex, 0, state.wilds);
+  state.packOffer = null;
+  state.shop = makeShop(state, 0);
   return state;
 }
 
 export function rerollShop(prev: GameState): GameState {
   if (prev.phase !== 'shop' || !prev.shop) fail('The shop is closed.');
+  if (prev.packOffer) fail('Finish opening your pack first.');
   const cost = rerollCost(prev.shop, prev.wilds);
   if (prev.money < cost) fail(`Rerolling costs $${cost}.`);
   const state = clone(prev);
   state.money -= cost;
-  state.shop = generateShop(state.seed, state.ante, state.blindIndex, prev.shop.rerolls + 1, state.wilds);
+  state.shop = makeShop(state, prev.shop.rerolls + 1);
   return state;
 }
 
 export function buyBlockReason(state: GameState, index: number): string | null {
   const item = state.shop?.items[index];
   if (state.phase !== 'shop' || !item) return 'The shop is closed.';
+  if (state.packOffer) return 'Finish opening your pack first.';
   if (item.sold) return 'Already sold.';
   if (state.money < item.price) return `You need $${item.price}.`;
   if (item.kind === 'wild' && state.wilds.length >= MAX_WILDS) return `You can hold ${MAX_WILDS} Wild Cards. Sell one first.`;
@@ -535,15 +562,21 @@ export function buyBlockReason(state: GameState, index: number): string | null {
   if (item.kind === 'service' && item.id === 'shredder' && state.deck.length <= MIN_DECK_SIZE) {
     return `Your deck cannot go below ${MIN_DECK_SIZE} cards.`;
   }
+  if (item.kind === 'pack' && state.wilds.length >= MAX_WILDS && PACKS[item.id].family === 'joker') {
+    // Still allow opening — picks can be skipped if the tray is full.
+  }
   return null;
 }
 
-/** Buy a shop item. Services need the chosen deck card ids. */
+/** Buy a shop item. Services need the chosen deck card ids. Packs open a pick UI. */
 export function buyItem(prev: GameState, index: number, cardIds: string[] = []): GameState {
   const block = buyBlockReason(prev, index);
   if (block) fail(block);
   const state = clone(prev);
   const item = state.shop!.items[index];
+  if (item.kind === 'pack') {
+    return openPack(state, index);
+  }
   if (item.kind === 'wild') {
     state.wilds.push({ uid: `w${state.nextUid++}`, id: item.id, counter: 0 });
     state.stats.wildsBought += 1;
@@ -554,6 +587,82 @@ export function buyItem(prev: GameState, index: number, cardIds: string[] = []):
   }
   state.money -= item.price;
   item.sold = true;
+  return state;
+}
+
+function openPack(state: GameState, index: number): GameState {
+  const item = state.shop!.items[index];
+  if (item.kind !== 'pack') fail('Not a pack.');
+  const pack = PACKS[item.id];
+  const rng = streamRng(state.seed, 'pack', state.ante, state.blindIndex, state.shop!.rerolls, index, state.stats.packsOpened);
+  const options = generatePackOptions(rng, pack, {
+    ante: state.ante,
+    ownedWilds: new Set(state.wilds.map((w) => w.id)),
+    typeCounts: state.stats.typeCounts,
+    nextCardId: () => `pack-${state.nextUid++}`,
+  });
+  state.money -= item.price;
+  item.sold = true;
+  state.stats.packsOpened += 1;
+  const offer: PackOffer = {
+    packId: item.id,
+    shopIndex: index,
+    options,
+    picksLeft: Math.min(pack.picks, options.length),
+    taken: [],
+  };
+  state.packOffer = offer;
+  return state;
+}
+
+export function packPickBlockReason(state: GameState, optionIndex: number): string | null {
+  const offer = state.packOffer;
+  if (!offer) return 'No pack is open.';
+  if (offer.picksLeft <= 0) return 'No picks left.';
+  if (optionIndex < 0 || optionIndex >= offer.options.length) return 'Invalid pick.';
+  if (offer.taken.includes(optionIndex)) return 'Already taken.';
+  const opt = offer.options[optionIndex];
+  if (opt.kind === 'wild' && state.wilds.length >= MAX_WILDS) return `You can hold ${MAX_WILDS} Wild Cards.`;
+  if (opt.kind === 'consumable' && state.consumables.length >= MAX_CONSUMABLES) {
+    return `You can hold ${MAX_CONSUMABLES} Playbooks.`;
+  }
+  return null;
+}
+
+/** Take one option from the open pack. */
+export function pickFromPack(prev: GameState, optionIndex: number): GameState {
+  const block = packPickBlockReason(prev, optionIndex);
+  if (block) fail(block);
+  const state = clone(prev);
+  const offer = state.packOffer!;
+  const opt = offer.options[optionIndex];
+  if (opt.kind === 'wild') {
+    state.wilds.push({ uid: `w${state.nextUid++}`, id: opt.id, counter: 0 });
+    state.stats.wildsBought += 1;
+  } else if (opt.kind === 'consumable') {
+    state.consumables.push(opt.id);
+  } else if (opt.kind === 'playing') {
+    state.deck.push({ ...opt.card });
+  } else if (opt.kind === 'enhancement') {
+    const rng = streamRng(state.seed, 'pack-enh', state.nextUid);
+    state.deck.push({
+      id: `enh-${state.nextUid++}`,
+      rank: rng.pick(RANKS),
+      suit: rng.pick(SUITS),
+      enhancement: opt.enhancement,
+    });
+  }
+  offer.taken.push(optionIndex);
+  offer.picksLeft -= 1;
+  if (offer.picksLeft <= 0) state.packOffer = null;
+  return state;
+}
+
+/** Skip remaining pack picks and close the offer. */
+export function skipPack(prev: GameState): GameState {
+  if (!prev.packOffer) fail('No pack is open.');
+  const state = clone(prev);
+  state.packOffer = null;
   return state;
 }
 
@@ -616,8 +725,10 @@ export function applyConsumable(prev: GameState, index: number): { state: GameSt
 
 export function leaveShop(prev: GameState): GameState {
   if (prev.phase !== 'shop') fail('The shop is closed.');
+  if (prev.packOffer) fail('Finish opening your pack first.');
   const state = clone(prev);
   state.shop = null;
+  state.packOffer = null;
   state.blindIndex += 1;
   if (state.blindIndex > 2) {
     state.blindIndex = 0;

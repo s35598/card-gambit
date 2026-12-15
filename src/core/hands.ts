@@ -41,6 +41,20 @@ export function handBase(type: HandType, level: number): { chips: number; mult: 
   return { chips: info.chips + info.levelChips * extra, mult: info.mult + info.levelMult * extra };
 }
 
+/** Accent colours for Playbook card frames (one per hand type). */
+export const HAND_COLORS: Record<HandType, { ink: string; glow: string; icon: string }> = {
+  high_card: { ink: '#2b4a5c', glow: '#7fa39d', icon: '·' },
+  pair: { ink: '#0f4a46', glow: '#62f0d9', icon: 'Ⅱ' },
+  two_pair: { ink: '#143a2a', glow: '#4ecf9a', icon: 'ⅡⅡ' },
+  three_kind: { ink: '#1b3b3a', glow: '#2bb3a3', icon: 'Ⅲ' },
+  straight: { ink: '#3a2a12', glow: '#d9a441', icon: '↗' },
+  flush: { ink: '#5e0f1f', glow: '#e8334f', icon: '≡' },
+  full_house: { ink: '#2a1240', glow: '#c084fc', icon: '⌂' },
+  four_kind: { ink: '#5c3412', glow: '#ffd36b', icon: 'Ⅳ' },
+  straight_flush: { ink: '#3a0d1a', glow: '#ff7d92', icon: '♛' },
+  royal_flush: { ink: '#7a5a14', glow: '#ffd36b', icon: '♚' },
+};
+
 export function handRankIndex(type: HandType): number {
   return HAND_TYPES.indexOf(type);
 }

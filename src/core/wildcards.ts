@@ -4,7 +4,7 @@ import type { HandType } from './hands';
 import type { Rng } from './rng';
 import type { ScoreContext, ScoreEventKind, WildId, WildInstance } from './types';
 
-export type Rarity = 'common' | 'uncommon' | 'rare';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
 export interface HandCtx {
   ctx: ScoreContext;
@@ -18,6 +18,9 @@ export interface HandCtx {
 }
 
 export type Emit = (kind: ScoreEventKind, amount: number, label: string) => void;
+
+/** Extra scoring triggers for live cards this hand (card id → extra count). */
+export type RetriggerMap = Map<string, { extra: number; uid: string }>;
 
 export interface WildDef {
   id: WildId;
@@ -47,6 +50,8 @@ export interface WildDef {
   onScoredCard?: (card: Card, h: HandCtx, inst: WildInstance, emit: Emit, rng: Rng) => void;
   onHeldCard?: (card: Card, h: HandCtx, inst: WildInstance, emit: Emit, rng: Rng) => void;
   onHand?: (h: HandCtx, inst: WildInstance, emit: Emit, rng: Rng) => void;
+  /** Choose which live scored cards get extra triggers this hand. */
+  pickRetriggers?: (live: Card[], h: HandCtx, inst: WildInstance, rng: Rng) => Array<{ card: Card; extra: number }>;
 }
 
 export function hasSuit(card: Card, suit: Suit): boolean {
@@ -143,6 +148,7 @@ const defs: WildDef[] = [
     flavor: 'Now you see it. Now you see it again.',
     glyph: '☾',
     colors: ['#2a1240', '#6b4a12'],
+    pickRetriggers: (live, _h, _i, rng) => (live.length ? [{ card: live[rng.int(live.length)], extra: 1 }] : []),
   },
   {
     id: 'gilded_hoarder',
@@ -503,6 +509,401 @@ const defs: WildDef[] = [
     colors: ['#7a5a14', '#3a0d1a'],
     onHeldCard: (card, _h, _i, emit) => {
       if (card.rank === 13) emit('xmult', 1.5, '×1.5 Mult');
+    },
+  },
+
+  // ----- Expansion set (wild-33 … wild-60) -----
+  {
+    id: 'blue_chip',
+    name: 'Blue Chip',
+    art: 'wild-33',
+    rarity: 'common',
+    cost: 3,
+    text: '[c:+25 Chips].',
+    flavor: 'Not the casino kind. Well, mostly.',
+    glyph: '●',
+    colors: ['#0c2a3a', '#2b4a5c'],
+    onHand: (_h, _i, emit) => emit('chips', 25, '+25 Chips'),
+  },
+  {
+    id: 'red_shift',
+    name: 'Red Shift',
+    art: 'wild-34',
+    rarity: 'common',
+    cost: 3,
+    text: '[m:+3 Mult].',
+    flavor: 'Everything looks better through crimson glass.',
+    glyph: '▲',
+    colors: ['#5e0f1f', '#3a0d1a'],
+    onHand: (_h, _i, emit) => emit('mult', 3, '+3 Mult'),
+  },
+  {
+    id: 'ace_high',
+    name: 'Ace High',
+    art: 'wild-35',
+    rarity: 'common',
+    cost: 5,
+    text: 'Scored Aces give [c:+50 Chips].',
+    flavor: 'The top of the deck. The top of the score.',
+    glyph: 'A',
+    colors: ['#7a5a14', '#0f3a1f'],
+    onScoredCard: (card, _h, _i, emit) => {
+      if (card.rank === 14) emit('chips', 50, '+50 Ace');
+    },
+  },
+  {
+    id: 'pair_bond',
+    name: 'Pair Bond',
+    art: 'wild-36',
+    rarity: 'common',
+    cost: 4,
+    text: '[m:+12 Mult] if the hand contains a Pair.',
+    flavor: 'Two is company. Twelve is Mult.',
+    glyph: '⚭',
+    colors: ['#1b3b3a', '#5e0f1f'],
+    onHand: (h, _i, emit) => {
+      if (h.contains.has('pair')) emit('mult', 12, '+12 Mult');
+    },
+  },
+  {
+    id: 'misers_mint',
+    name: "Miser's Mint",
+    art: 'wild-37',
+    rarity: 'common',
+    cost: 4,
+    text: 'Earn [$:$1] when you play a hand with no discards left.',
+    flavor: 'Pinching pennies. Printing Mult.',
+    glyph: '¢',
+    colors: ['#2a1606', '#5c3412'],
+    onHand: (h, _i, emit) => {
+      if (h.ctx.discardsLeft <= 0) emit('money', 1, '+$1 Miser');
+    },
+  },
+  {
+    id: 'coin_flip',
+    name: 'Coin Flip',
+    art: 'wild-38',
+    rarity: 'common',
+    cost: 4,
+    text: 'Each hand: [k:1 in 2] chance of [x:×2 Mult], otherwise [c:+15 Chips].',
+    flavor: 'Call it in the air.',
+    glyph: '◔',
+    colors: ['#7a5a14', '#14282a'],
+    onHand: (_h, _i, emit, rng) => {
+      if (rng.chance(0.5)) emit('xmult', 2, 'Heads ×2');
+      else emit('chips', 15, 'Tails +15');
+    },
+  },
+  {
+    id: 'twin_suns',
+    name: 'Twin Suns',
+    art: 'wild-39',
+    rarity: 'uncommon',
+    cost: 6,
+    text: '[x:×2 Mult] if the hand contains Two Pair.',
+    flavor: 'Two stars. Two pairs. One very warm table.',
+    glyph: '◎',
+    colors: ['#7a5a14', '#5e0f1f'],
+    onHand: (h, _i, emit) => {
+      if (h.contains.has('two_pair')) emit('xmult', 2, '×2 Twin Suns');
+    },
+  },
+  {
+    id: 'straight_arrow',
+    name: 'Straight Arrow',
+    art: 'wild-40',
+    rarity: 'uncommon',
+    cost: 6,
+    text: '[x:×2 Mult] if the hand contains a Straight.',
+    flavor: 'Never bends. Rarely misses.',
+    glyph: '→',
+    colors: ['#3a2a12', '#0f4a46'],
+    onHand: (h, _i, emit) => {
+      if (h.contains.has('straight')) emit('xmult', 2, '×2 Straight');
+    },
+  },
+  {
+    id: 'flush_fund',
+    name: 'Flush Fund',
+    art: 'wild-41',
+    rarity: 'uncommon',
+    cost: 6,
+    text: 'Earn [$:$3] if the hand contains a Flush.',
+    flavor: 'Liquidity event.',
+    glyph: '$',
+    colors: ['#0f3a1f', '#5e0f1f'],
+    onHand: (h, _i, emit) => {
+      if (h.contains.has('flush')) emit('money', 3, '+$3 Flush');
+    },
+  },
+  {
+    id: 'house_band',
+    name: 'House Band',
+    art: 'wild-42',
+    rarity: 'uncommon',
+    cost: 7,
+    text: '[x:×2.5 Mult] if the hand contains a Full House.',
+    flavor: 'Three and two. Drums and bass.',
+    glyph: '♫',
+    colors: ['#2a1240', '#7a5a14'],
+    onHand: (h, _i, emit) => {
+      if (h.contains.has('full_house')) emit('xmult', 2.5, '×2.5 House Band');
+    },
+  },
+  {
+    id: 'blood_moon',
+    name: 'Blood Moon',
+    art: 'wild-43',
+    rarity: 'uncommon',
+    cost: 6,
+    text: 'Each ♥ [k:held in hand] gives [m:+4 Mult].',
+    flavor: 'It hangs over the felt and waits.',
+    glyph: '☽',
+    colors: ['#5e0f1f', '#2a0610'],
+    onHeldCard: (card, _h, _i, emit) => {
+      if (hasSuit(card, 'H')) emit('mult', 4, '+4 Mult');
+    },
+  },
+  {
+    id: 'mirror_ace',
+    name: 'Mirror Ace',
+    art: 'wild-44',
+    rarity: 'uncommon',
+    cost: 7,
+    text: 'Each Ace [k:held in hand] gives [x:×1.5 Mult].',
+    flavor: 'Reflects greatness. Keeps the change.',
+    glyph: '◇',
+    colors: ['#2b4a5c', '#7a5a14'],
+    onHeldCard: (card, _h, _i, emit) => {
+      if (card.rank === 14) emit('xmult', 1.5, '×1.5 Ace');
+    },
+  },
+  {
+    id: 'stone_mason',
+    name: 'Stone Mason',
+    art: 'wild-45',
+    rarity: 'uncommon',
+    cost: 6,
+    text: 'Etched cards give an extra [c:+40 Chips] when scored.',
+    flavor: 'Carves value into every face.',
+    glyph: '▣',
+    colors: ['#14282a', '#5c3412'],
+    onScoredCard: (card, _h, _i, emit) => {
+      if (card.enhancement === 'etched') emit('chips', 40, '+40 Etched');
+    },
+  },
+  {
+    id: 'spark_coil',
+    name: 'Spark Coil',
+    art: 'wild-46',
+    rarity: 'uncommon',
+    cost: 6,
+    text: 'Charged cards give an extra [m:+6 Mult] when scored.',
+    flavor: 'More voltage. Same warranty void.',
+    glyph: 'ϟ',
+    colors: ['#0f4a46', '#7a5a14'],
+    onScoredCard: (card, _h, _i, emit) => {
+      if (card.enhancement === 'charged') emit('mult', 6, '+6 Charged');
+    },
+  },
+  {
+    id: 'prism_parade',
+    name: 'Prism Parade',
+    art: 'wild-47',
+    rarity: 'uncommon',
+    cost: 6,
+    text: 'Prism cards give [m:+8 Mult] when scored.',
+    flavor: 'Every colour at once. Loudly.',
+    glyph: '◬',
+    colors: ['#2a1240', '#0f4a46'],
+    onScoredCard: (card, _h, _i, emit) => {
+      if (card.enhancement === 'prism') emit('mult', 8, '+8 Prism');
+    },
+  },
+  {
+    id: 'suit_sync',
+    name: 'Suit Sync',
+    art: 'wild-48',
+    rarity: 'uncommon',
+    cost: 6,
+    text: '[c:+100 Chips] if every scored card shares a suit.',
+    flavor: 'Harmonised. Colour-coded. Paid.',
+    glyph: '≋',
+    colors: ['#0c2a3a', '#5e0f1f'],
+    onHand: (h, _i, emit) => {
+      if (h.scoring.length < 2) return;
+      const suit = h.scoring[0].suit;
+      if (h.scoring.every((c) => hasSuit(c, suit))) emit('chips', 100, '+100 Suit Sync');
+    },
+  },
+  {
+    id: 'snowdrift',
+    name: 'Snowdrift',
+    art: 'wild-49',
+    rarity: 'uncommon',
+    cost: 5,
+    text: 'Gains [c:+3 Chips] every time you play a hand.',
+    status: (i) => `Currently +${i.counter} Chips`,
+    flavor: 'Soft. Quiet. Unstoppable.',
+    glyph: '❄',
+    colors: ['#2b4a5c', '#14282a'],
+    onHand: (_h, inst, emit) => {
+      if (inst.counter > 0) emit('chips', inst.counter, `+${inst.counter} Chips`);
+    },
+  },
+  {
+    id: 'deck_diet',
+    name: 'Deck Diet',
+    art: 'wild-50',
+    rarity: 'uncommon',
+    cost: 6,
+    text: '[m:+3 Mult] for every card below 52 in your deck.',
+    flavor: 'Less deck. More Mult. Consult your dealer.',
+    glyph: '✂',
+    colors: ['#14282a', '#3a0d1a'],
+    onHand: (h, _i, emit) => {
+      const thin = Math.max(0, 52 - (h.ctx.deckSize ?? 52));
+      const m = thin * 3;
+      if (m > 0) emit('mult', m, `+${m} Diet`);
+    },
+  },
+  {
+    id: 'ante_scaler',
+    name: 'Ante Scaler',
+    art: 'wild-51',
+    rarity: 'uncommon',
+    cost: 5,
+    text: '[m:+Mult] equal to the current Ante.',
+    status: () => null,
+    flavor: 'Grows with the blinds. Never shrinks.',
+    glyph: '⬆',
+    colors: ['#0f3a1f', '#7a5a14'],
+    onHand: (h, _i, emit) => {
+      const a = h.ctx.ante ?? 1;
+      if (a > 0) emit('mult', a, `+${a} Ante`);
+    },
+  },
+  {
+    id: 'spare_burn',
+    name: 'Spare Burn',
+    art: 'wild-52',
+    rarity: 'uncommon',
+    cost: 6,
+    text: '[k:+1 discard] every round.',
+    flavor: 'One more chance to fold the wrong card.',
+    glyph: '♨',
+    colors: ['#5e0f1f', '#14282a'],
+    discards: 1,
+  },
+  {
+    id: 'iron_reserve',
+    name: 'Iron Reserve',
+    art: 'wild-53',
+    rarity: 'uncommon',
+    cost: 6,
+    text: 'Iron cards [k:held in hand] also give [m:+10 Mult].',
+    flavor: 'Cold steel. Warm Mult.',
+    glyph: '⛨',
+    colors: ['#14282a', '#2b4a5c'],
+    onHeldCard: (card, _h, _i, emit) => {
+      if (card.enhancement === 'iron') emit('mult', 10, '+10 Iron');
+    },
+  },
+  {
+    id: 'crystal_chorus',
+    name: 'Crystal Chorus',
+    art: 'wild-54',
+    rarity: 'rare',
+    cost: 8,
+    text: 'Each Crystal card scored gives [x:×1.5 Mult].',
+    flavor: 'They sing in shards.',
+    glyph: '◈',
+    colors: ['#0f4a46', '#2a1240'],
+    onScoredCard: (card, _h, _i, emit) => {
+      if (card.enhancement === 'crystal') emit('xmult', 1.5, '×1.5 Crystal');
+    },
+  },
+  {
+    id: 'quad_stack',
+    name: 'Quad Stack',
+    art: 'wild-55',
+    rarity: 'rare',
+    cost: 8,
+    text: '[x:×3 Mult] if the hand contains Four of a Kind.',
+    flavor: 'Four of a kind. Three of a Mult.',
+    glyph: '⚃',
+    colors: ['#5c3412', '#3a0d1a'],
+    onHand: (h, _i, emit) => {
+      if (h.contains.has('four_kind')) emit('xmult', 3, '×3 Quads');
+    },
+  },
+  {
+    id: 'spare_hand',
+    name: 'Spare Hand',
+    art: 'wild-56',
+    rarity: 'rare',
+    cost: 8,
+    text: '[k:+1 hand] every round.',
+    flavor: 'The dealer misdealt. You keep it.',
+    glyph: '✚',
+    colors: ['#0f4a46', '#7a5a14'],
+    hands: 1,
+  },
+  {
+    id: 'echo_chamber',
+    name: 'Echo Chamber',
+    art: 'wild-57',
+    rarity: 'rare',
+    cost: 9,
+    text: 'Every scored card [k:triggers twice].',
+    flavor: 'What you play, you hear again.',
+    glyph: '◎',
+    colors: ['#2a1240', '#0c2a3a'],
+    pickRetriggers: (live) => live.map((card) => ({ card, extra: 1 })),
+  },
+  {
+    id: 'wild_stack',
+    name: 'Wild Stack',
+    art: 'wild-58',
+    rarity: 'rare',
+    cost: 8,
+    text: '[x:×1.5 Mult] for every Wild Card you own (including this one).',
+    flavor: 'The more the merrier. And the deadlier.',
+    glyph: '☰',
+    colors: ['#3a0d1a', '#0f4a46'],
+    onHand: (h, _i, emit) => {
+      const n = h.ctx.wilds.length;
+      for (let i = 0; i < n; i++) emit('xmult', 1.5, '×1.5 Stack');
+    },
+  },
+  {
+    id: 'felt_legend',
+    name: 'Felt Legend',
+    art: 'wild-59',
+    rarity: 'legendary',
+    cost: 12,
+    text: '[x:×2 Mult]. [k:+1 hand size].',
+    flavor: 'They still tell stories about this card.',
+    glyph: '★',
+    colors: ['#7a5a14', '#5e0f1f'],
+    handSize: 1,
+    onHand: (_h, _i, emit) => emit('xmult', 2, '×2 Legend'),
+  },
+  {
+    id: 'infinity_mirror',
+    name: 'Infinity Mirror',
+    art: 'wild-60',
+    rarity: 'legendary',
+    cost: 14,
+    text: 'One random scored card [k:triggers three times]. Gains [x:×0.25 Mult] for every round you win.',
+    status: (i) => `Currently ×${(1 + 0.25 * i.counter).toFixed(2)} Mult`,
+    flavor: 'Look closer. Closer. There you are again.',
+    glyph: '∞',
+    colors: ['#2a1240', '#7a5a14'],
+    pickRetriggers: (live, _h, _i, rng) => (live.length ? [{ card: live[rng.int(live.length)], extra: 2 }] : []),
+    onHand: (_h, inst, emit) => {
+      const x = 1 + 0.25 * inst.counter;
+      if (x > 1) emit('xmult', x, `×${x.toFixed(2)} Mirror`);
     },
   },
 ];
