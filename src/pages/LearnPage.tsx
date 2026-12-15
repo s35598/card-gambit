@@ -227,21 +227,24 @@ export default function LearnPage() {
             <h3>How the Odds Lab picks discards</h3>
             <p>
               In a Card Gambit run, the Odds Lab panel suggests what to discard. A discard is a gamble with many
-              outcomes, and the scoring (chips × mult, boosted by your hand levels and relics) means the payoffs differ
-              wildly, so it compares candidates by expected score:
+              outcomes, and the scoring (chips × mult, boosted by your hand levels and Wild Cards) means the payoffs
+              differ wildly, so it compares candidates by expected score:
             </p>
             <pre className="learn-code">
-              {`for each candidate discard D:
+              {`shuffle the remaining deck N times (N = 200)
+for each of the 218 ways to discard 1 to 5 cards, D:
     total = 0
-    repeat N times:
-        draw |D| replacements from your remaining deck
-        total += score of the best hand you could then play
+    for each shuffle S:
+        refill the hand from the top of S
+        total += real score of the best hand you could then play
     EV[D] = total / N
-suggest the D with the highest EV[D]`}
+compare the best EV[D] with the score of playing right now`}
             </pre>
             <p>
-              That is why it will sometimes keep a made pair instead of chasing a flush: a 35% shot at a big hand can be
-              worth less on average than a sure, smaller one.
+              Every candidate is judged against the <em>same</em> shuffles (a trick called common random numbers), so
+              the comparison between two discards isn't swamped by luck. It also counts how often each option would
+              clear the blind. That is why it will sometimes keep a made pair instead of chasing a flush: a 35% shot at
+              a big hand can be worth less on average than a sure, smaller one.
             </p>
           </Section>
 
