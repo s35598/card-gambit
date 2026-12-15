@@ -122,7 +122,7 @@ describe('game settings persistence', () => {
 describe('music scene resolution', () => {
   it('maps routes and phases to scenes', async () => {
     installStorage();
-    const { resolveMusicScene } = await import('./MusicController');
+    const { resolveMusicScene, resolveMusicTrack } = await import('./MusicController');
     expect(resolveMusicScene('menu', null)).toBe('menu');
     expect(resolveMusicScene('holdem', null)).toBe('menu');
     expect(resolveMusicScene('learn', null)).toBe('menu');
@@ -138,6 +138,18 @@ describe('music scene resolution', () => {
         round: { blind: { boss: 'the_house' } },
       } as never),
     ).toBe('boss');
+    expect(
+      resolveMusicTrack('play', {
+        phase: 'round',
+        round: { blind: { boss: 'the_house' } },
+      } as never),
+    ).toBe('boss');
+    expect(
+      resolveMusicTrack('play', {
+        phase: 'round',
+        round: { blind: { boss: 'doktor' } },
+      } as never),
+    ).toBe('boss_doktor');
     expect(
       resolveMusicScene('play', {
         phase: 'round',

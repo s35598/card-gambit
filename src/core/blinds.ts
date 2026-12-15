@@ -4,6 +4,21 @@ import { streamRng } from './rng';
 
 export const FINAL_ANTE = 8;
 
+/**
+ * Procedural BGM theme id for a boss blind (implemented in `src/audio`).
+ * Bosses without `musicTheme` use the generic `boss` loop.
+ */
+export type BossMusicThemeId =
+  | 'boss'
+  | 'boss_static'
+  | 'boss_depo'
+  | 'boss_mega_depo'
+  | 'boss_doktor'
+  | 'boss_ev_genci'
+  | 'boss_bingol'
+  | 'boss_jojo'
+  | 'boss_kopek';
+
 export type BlindKind = 'small' | 'big' | 'boss';
 export const BLIND_KINDS: readonly BlindKind[] = ['small', 'big', 'boss'];
 
@@ -62,6 +77,11 @@ export interface BossDef {
   inventoryCheck?: boolean;
   /** Prefer `{assetKey}-{mood}-full` art on the Boss Intro (falls back to HUD size). */
   fullPortrait?: boolean;
+  /**
+   * Procedural BGM theme for this boss blind (see `src/audio/tracks`).
+   * Omit to use the generic `boss` loop.
+   */
+  musicTheme?: BossMusicThemeId;
 }
 
 /** Shared cinematic pack helper — keeps JoJo / future bosses one-liners. */
@@ -93,6 +113,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     targetMult: 2,
     color: '#2b6b8a',
     glyph: '≋',
+    musicTheme: 'boss_static',
   },
   the_hourglass: { id: 'the_hourglass', name: 'The Hourglass', rule: 'Only 2 hands this round.', targetMult: 1.25, color: '#a3742c', glyph: '⧗' },
   the_contrarian: { id: 'the_contrarian', name: 'The Contrarian', rule: 'Repeating a hand type this round scores nothing (×0 Mult).', targetMult: 2, color: '#6d2b8a', glyph: '≠' },
@@ -113,6 +134,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     defeatClip: 'depo-defeat',
     portrait: 'menacing',
     inventoryCheck: true,
+    musicTheme: 'boss_depo',
   },
   doktor: {
     id: 'doktor',
@@ -122,6 +144,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: '#3d6a78',
     glyph: '✚',
     ...cinematicPack('tenma'),
+    musicTheme: 'boss_doktor',
   },
   ev_genci: {
     id: 'ev_genci',
@@ -131,6 +154,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: '#6b4a3a',
     glyph: '⌂',
     ...cinematicPack('evgenci'),
+    musicTheme: 'boss_ev_genci',
   },
   bingol: {
     id: 'bingol',
@@ -140,6 +164,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: '#1e5a7a',
     glyph: '≈',
     ...cinematicPack('bingol'),
+    musicTheme: 'boss_bingol',
   },
   mega_depo: {
     id: 'mega_depo',
@@ -150,6 +175,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     glyph: '▦',
     ...cinematicPack('megadepo'),
     inventoryCheck: true,
+    musicTheme: 'boss_mega_depo',
   },
   jojo: {
     id: 'jojo',
@@ -159,6 +185,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: '#7a3db8',
     glyph: '❄',
     ...cinematicPack('jojo'),
+    musicTheme: 'boss_jojo',
   },
   kopek: {
     id: 'kopek',
@@ -170,6 +197,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     ...cinematicPack('kopek'),
     /** 128×128 full-body art for Boss Intro. */
     fullPortrait: true,
+    musicTheme: 'boss_kopek',
   },
   the_house: {
     id: 'the_house',
@@ -218,6 +246,12 @@ export function bossIntroConfig(id: BossId): Required<Pick<BossDef, 'color' | 'g
     fullPortrait: def.fullPortrait,
     dramatic: def.dramatic ?? id === 'the_house',
   };
+}
+
+/** Procedural BGM theme for a boss blind; defaults to the generic `boss` loop. */
+export function bossMusicTheme(boss: BossId | null | undefined): BossMusicThemeId {
+  if (!boss) return 'boss';
+  return BOSSES[boss].musicTheme ?? 'boss';
 }
 
 const REGULAR_BOSSES: BossId[] = (Object.keys(BOSSES) as BossId[]).filter((b) => b !== 'the_house');

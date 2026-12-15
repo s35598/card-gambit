@@ -319,13 +319,16 @@ function stopScheduler() {
   }
 }
 
+/** Preferred track for the current scene (boss blinds may override generic `boss`). */
+let preferredTrack: TrackId | null = null;
+
 function ensureRunning() {
   if (!isAudioUnlocked() || muted || tabHidden || volume === 0 || scene === 'none') return;
   const ac = getAudioContext();
   if (!ac) return;
   ensureMaster(ac);
   if (!active) {
-    const trackId = sceneToTrack(scene);
+    const trackId = resolveTrack(scene, preferredTrack);
     if (!trackId) return;
     active = makeLayer(ac, trackId, scene === 'shop');
     const t = ac.currentTime;
@@ -342,13 +345,22 @@ function sceneToTrack(s: MusicScene): TrackId | null {
   return null;
 }
 
-function crossfadeTo(nextScene: MusicScene) {
+function resolveTrack(s: MusicScene, override: TrackId | null): TrackId | null {
+  if (s === 'none') return null;
+  if (override && override in TRACKS) {
+    // Boss scene may pick a per-boss theme; other scenes ignore mismatched overrides.
+    if (s === 'boss' || override === sceneToTrack(s)) return override;
+  }
+  return sceneToTrack(s);
+}
+
+function crossfadeTo(nextScene: MusicScene, trackOverride: TrackId | null) {
   const ac = getAudioContext();
   if (!ac || nextScene === 'none') {
     fadeOutAll();
     return;
   }
-  const trackId = sceneToTrack(nextScene);
+  const trackId = resolveTrack(nextScene, trackOverride);
   if (!trackId) {
     fadeOutAll();
     return;
@@ -408,16 +420,30 @@ function fadeOutAll() {
   }
 }
 
-/** Switch background music for the current UI scene. */
-export function setMusicScene(next: MusicScene): void {
-  if (scene === next) return;
+/**
+ * Switch background music for the current UI scene.
+ * Pass `track` to play a specific loop (per-boss themes during `boss`);
+ * omit it to use the scene default (menu / play / generic boss).
+ */
+export function setMusicScene(next: MusicScene, track?: TrackId | null): void {
+  const nextTrack = next === 'none' ? null : resolveTrack(next, track ?? null);
+  const sameScene = scene === next;
+  const sameTrack = (active?.trackId ?? null) === nextTrack;
+  if (sameScene && sameTrack) {
+    // Still allow shop ↔ play filter morph when the play track is already up.
+    if ((next === 'shop' || next === 'play') && active && isAudioUnlocked() && !muted && !tabHidden && volume > 0) {
+      crossfadeTo(next, nextTrack);
+    }
+    return;
+  }
   scene = next;
+  preferredTrack = next === 'boss' ? (nextTrack ?? 'boss') : null;
   notify();
   if (!isAudioUnlocked() || muted || tabHidden || volume === 0) {
     if (next === 'none') fadeOutAll();
     return;
   }
-  crossfadeTo(next);
+  crossfadeTo(next, preferredTrack);
 }
 
 function onVisibility() {
@@ -434,7 +460,7 @@ if (typeof document !== 'undefined') {
 onAudioUnlock(() => {
   notify();
   if (!muted && !tabHidden && volume > 0 && scene !== 'none') {
-    crossfadeTo(scene);
+    crossfadeTo(scene, preferredTrack);
   }
 });
 
@@ -446,6 +472,7 @@ export function __getMusicDebug() {
     volume,
     hasActive: !!active,
     activeTrack: active?.trackId ?? null,
+    preferredTrack,
     schedulerOn: timer != null,
     tabHidden,
   };
@@ -461,6 +488,7 @@ export function __resetMusicForTests() {
   noiseBuffer = null;
   pulseWaves = new Map();
   scene = 'none';
+  preferredTrack = null;
   muted = false;
   volume = DEFAULT_MUSIC_VOLUME;
   tabHidden = false;
