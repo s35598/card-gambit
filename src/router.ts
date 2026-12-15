@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
-export type Route = 'menu' | 'play' | 'holdem' | 'learn';
+export type Route = 'menu' | 'play' | 'holdem' | 'learn' | 'achievements';
 
 const ROUTES: Record<string, Route> = {
   '': 'menu',
   play: 'play',
   holdem: 'holdem',
   learn: 'learn',
+  achievements: 'achievements',
 };
 
 function current(): Route {

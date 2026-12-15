@@ -129,6 +129,15 @@ export function MenuPage() {
         </div>
 
         <div className="menu-side">
+          <a className="panel menu-link" href={href('achievements')}>
+            <span className="menu-link-icon">★</span>
+            <span>
+              <h3>Achievements &amp; Stats</h3>
+              <span className="t-muted">
+                Lifetime badges, boss trophies, best hands, packs opened, and Wild Cards discovered.
+              </span>
+            </span>
+          </a>
           <a className="panel menu-link" href={href('holdem')}>
             <span className="menu-link-icon">♠♥</span>
             <span>

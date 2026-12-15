@@ -147,6 +147,8 @@ export interface RoundState {
    * Re-rolled at the start of each scoring hand; cleared when played/discarded.
    */
   faceDownIds: string[];
+  /** How many discard actions happened this blind (for no-discard achievements). */
+  discardsUsed: number;
 }
 
 export interface CashoutLine {

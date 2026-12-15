@@ -102,6 +102,14 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
 - **Seeded runs:** every random event (shuffles, shops, bosses, dice) comes
   from a seeded RNG stream, so the same seed always gives the same run.
 - **Autosave:** runs resume after a reload. Personal records are saved too.
+- **Achievements & Stats:** about twenty lifetime badges (first boss, Ante 8
+  win, each portrait boss, 10k hand, royal / straight flush, five Wild Cards,
+  ten packs, endless depth, clean boss clear, fat stacks, …) plus persistent
+  stats — runs, wins, best hand, highest ante, bosses beaten, favourite hand
+  type, money earned, Wild Cards discovered. Unlocks toast in the corner with
+  a short SFX and never block play. Open **Achievements** from the main menu,
+  top nav, or the in-run **Badges** sidebar link. Stored in localStorage next
+  to records (`card-gambit:achievements:v1`).
 - **Boss Intro cinematic:** reaching a boss blind opens a full-screen intro
   before the round — vignette, red pulse, scanline flicker, short screen shake,
   portrait or FX clip (Depo / Doktor / Ev Genci / Bingöl / Mega Depo packs),
@@ -240,6 +248,7 @@ flowchart LR
     lab["OddsLab panel"]
     hp["Equity Lab page"]
     lp["Probability 101 page"]
+    ap["Achievements & Stats page"]
   end
 
   rng --> blinds & game & odds
@@ -252,7 +261,9 @@ flowchart LR
   odds --> ow --> lab
   holdem --> ew --> hp
   holdem --> lp
-  gp --> save[("localStorage<br/>save · records · settings")]
+  gp --> save[("localStorage<br/>save · records · settings · achievements")]
+  gp --> ach["achievements.ts<br/>unlocks + lifetime stats"]
+  ach --> ap
   gp --> sfx["WebAudio sfx<br/>synth + samples"]
   gp --> bgm["WebAudio music<br/>procedural chiptune"]
   gp --> fx["FX layer<br/>screen-blended clips"]
