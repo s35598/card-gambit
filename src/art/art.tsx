@@ -46,7 +46,7 @@ let indexPromise: Promise<ArtIndex | null> | null = null;
 let loadedIndex: ArtIndex | null = null;
 
 /** Below this width an image is treated as low-res pixel art and upscaled without smoothing. */
-const PIXEL_ART_MAX_WIDTH = 300;
+const PIXEL_ART_MAX_WIDTH = 500;
 
 /** The generated list of art files; `null` if it is missing, in which case we probe. */
 function loadIndex(): Promise<ArtIndex | null> {

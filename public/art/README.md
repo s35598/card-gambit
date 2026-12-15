@@ -32,9 +32,21 @@ The script is idempotent. Commit the PNG, the generated `.webp` and the
 Everything is keyed by filename. To swap in a different style, such as a
 pixel-art set, overwrite the PNGs under the same names and run `npm run art`
 (or just `npm run dev`). Sizes can differ: images are laid out at a fixed 2:3
-card shape, and anything narrower than 300 px is treated as low-resolution
+card shape, and anything narrower than 500 px is treated as low-resolution
 pixel art and scaled up with nearest-neighbour (`image-rendering: pixelated`)
-instead of being smoothed.
+instead of being smoothed. Browsers only use nearest-neighbour when scaling
+*up*, so large upscaled pixel-art sources (e.g. a 60x90 grid saved at
+600x900) would be smoothed when shown smaller than the file. Save such art at
+its native pixel size (or downscale it with nearest-neighbour first).
+
+## Current art set
+
+All 32 Wild Card slots (`wildcards/wild-01.png` to `wildcards/wild-32.png`),
+plus `card-back.png`, `logo.png` and `background.png`, are illustrated with
+the **indie pixel set**: a simple flat 6-colour pixel style. The cards and
+card back were drawn on a 60x90 grid and are stored at that native size
+(60x90), and the logo at its native 3x grid, so every one of them is narrower
+than 500 px and renders crisp. `manifest.json` describes the indie set.
 
 ## Expected files
 
@@ -51,10 +63,11 @@ bottom, so keep the subject in the upper three quarters.
 
 ## Wild Card slots
 
-The 12 illustrated cards take their names from `manifest.json`, and their
-effects were designed around each illustration's theme. Slots 13–32 are
-drawn as stylised suit/glyph placeholders until art arrives. Adding
-`wildcards/wild-13.png` replaces the Copper Charm placeholder, and so on.
+All 32 cards are illustrated with the indie pixel set and take their names
+from `manifest.json`; the first 12 effects were designed around each
+illustration's theme. If a slot's PNG is removed, that card falls back to its
+stylised suit/glyph placeholder (for example, removing
+`wildcards/wild-13.png` brings back the Copper Charm placeholder).
 
 | File | Wild Card | Art | Effect |
 | --- | --- | --- | --- |
@@ -70,26 +83,26 @@ drawn as stylised suit/glyph placeholders until art arrives. Adding
 | `wildcards/wild-10.png` | Lodestone Lure | illustrated | Each scored card that shares a rank or a suit with another scored card gives +3 Mult. |
 | `wildcards/wild-11.png` | Sandglass Sorceress | illustrated | +1 hand and +1 discard every round. |
 | `wildcards/wild-12.png` | Ashen Phoenix | illustrated | Gains ×0.5 Mult for every Boss Blind you defeat. If you would lose a round, it burns to ash and saves the run. |
-| `wildcards/wild-13.png` | Copper Charm | placeholder | +4 Mult. |
-| `wildcards/wild-14.png` | Heartbreaker | placeholder | Scored ♥ cards give +3 Mult. |
-| `wildcards/wild-15.png` | Prospector | placeholder | Scored ♦ cards give $1. |
-| `wildcards/wild-16.png` | Gravedigger | placeholder | Scored ♠ cards give +40 Chips. |
-| `wildcards/wild-17.png` | Clubhouse | placeholder | Scored ♣ cards give +15 Chips and +2 Mult. |
-| `wildcards/wild-18.png` | Double Vision | placeholder | +8 Mult if the hand contains a Pair. |
-| `wildcards/wild-19.png` | Hat Trick | placeholder | ×2 Mult if the hand contains Three of a Kind. |
-| `wildcards/wild-20.png` | Riptide | placeholder | ×2 Mult if the hand contains a Flush. |
-| `wildcards/wild-21.png` | Courtiers | placeholder | Scored face cards give +30 Chips. |
-| `wildcards/wild-22.png` | Small Fry | placeholder | Scored 2s, 3s, 4s and 5s give +4 Mult. |
-| `wildcards/wild-23.png` | Snowball | placeholder | Gains +1 Mult every time you play a hand. |
-| `wildcards/wild-24.png` | Minimalist | placeholder | ×3 Mult if you play 3 or fewer cards. |
-| `wildcards/wild-25.png` | Glass Cannon | placeholder | ×3 Mult. You get 1 fewer hand every round. |
-| `wildcards/wild-26.png` | Deep Pockets | placeholder | +1 hand size. |
-| `wildcards/wild-27.png` | Last Call | placeholder | ×2.5 Mult on the final hand of the round. |
-| `wildcards/wild-28.png` | High Roller | placeholder | +1 Mult for every $5 you hold. |
-| `wildcards/wild-29.png` | Tip Jar | placeholder | Earn $2 for every unused discard when you win a round. |
-| `wildcards/wild-30.png` | Curator | placeholder | Enhanced cards give +5 Mult when scored. |
-| `wildcards/wild-31.png` | Corner Cutter | placeholder | Flushes and Straights can be made with 4 cards. |
-| `wildcards/wild-32.png` | Throne Room | placeholder | Each King held in hand gives ×1.5 Mult. |
+| `wildcards/wild-13.png` | Copper Charm | illustrated (indie pixel) | +4 Mult. |
+| `wildcards/wild-14.png` | Heartbreaker | illustrated (indie pixel) | Scored ♥ cards give +3 Mult. |
+| `wildcards/wild-15.png` | Prospector | illustrated (indie pixel) | Scored ♦ cards give $1. |
+| `wildcards/wild-16.png` | Gravedigger | illustrated (indie pixel) | Scored ♠ cards give +40 Chips. |
+| `wildcards/wild-17.png` | Clubhouse | illustrated (indie pixel) | Scored ♣ cards give +15 Chips and +2 Mult. |
+| `wildcards/wild-18.png` | Double Vision | illustrated (indie pixel) | +8 Mult if the hand contains a Pair. |
+| `wildcards/wild-19.png` | Hat Trick | illustrated (indie pixel) | ×2 Mult if the hand contains Three of a Kind. |
+| `wildcards/wild-20.png` | Riptide | illustrated (indie pixel) | ×2 Mult if the hand contains a Flush. |
+| `wildcards/wild-21.png` | Courtiers | illustrated (indie pixel) | Scored face cards give +30 Chips. |
+| `wildcards/wild-22.png` | Small Fry | illustrated (indie pixel) | Scored 2s, 3s, 4s and 5s give +4 Mult. |
+| `wildcards/wild-23.png` | Snowball | illustrated (indie pixel) | Gains +1 Mult every time you play a hand. |
+| `wildcards/wild-24.png` | Minimalist | illustrated (indie pixel) | ×3 Mult if you play 3 or fewer cards. |
+| `wildcards/wild-25.png` | Glass Cannon | illustrated (indie pixel) | ×3 Mult. You get 1 fewer hand every round. |
+| `wildcards/wild-26.png` | Deep Pockets | illustrated (indie pixel) | +1 hand size. |
+| `wildcards/wild-27.png` | Last Call | illustrated (indie pixel) | ×2.5 Mult on the final hand of the round. |
+| `wildcards/wild-28.png` | High Roller | illustrated (indie pixel) | +1 Mult for every $5 you hold. |
+| `wildcards/wild-29.png` | Tip Jar | illustrated (indie pixel) | Earn $2 for every unused discard when you win a round. |
+| `wildcards/wild-30.png` | Curator | illustrated (indie pixel) | Enhanced cards give +5 Mult when scored. |
+| `wildcards/wild-31.png` | Corner Cutter | illustrated (indie pixel) | Flushes and Straights can be made with 4 cards. |
+| `wildcards/wild-32.png` | Throne Room | illustrated (indie pixel) | Each King held in hand gives ×1.5 Mult. |
 
 The slot of each card is the `art` field of its definition in
 [`src/core/wildcards.ts`](../../src/core/wildcards.ts). To add a brand-new Wild
