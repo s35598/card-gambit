@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { syncGameMusic } from '../audio/MusicController';
 import { sfx } from '../audio/sfx';
 import { preloadArt, ART_PATHS } from '../art/art';
-import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx } from '../fx/fx';
+import { shouldDepoLaugh, tickDepoLaughCooldown } from '../fx/depoFx';
+import { CARD_BURN_FIT, playFx, prefersReducedMotion, preloadFx, stopFx } from '../fx/fx';
 import type { Card } from '../core/cards';
 import { evaluateHand } from '../core/evaluator';
 import {
@@ -114,6 +115,8 @@ export default function GamePage() {
   const [ghosts, setGhosts] = useState<TrayGhost[]>([]);
   const { toasts, push } = useToasts();
   const alive = useRef(true);
+  /** Hands remaining before Depo laugh may fire again (0 = allowed). */
+  const depoLaughCooldown = useRef(0);
   const busy = anim !== null;
 
   const [flyScore, setFlyScore] = useState<{ amount: number; token: number } | null>(null);
@@ -279,6 +282,31 @@ export default function GamePage() {
         clearedBlind: report.outcome === 'won',
       });
     }
+
+    const bossId = state.round?.blind.boss;
+    if (bossId === 'depo_canavari') {
+      if (report.outcome === 'won') {
+        stopFx('depo-laugh');
+        playFx('depo-defeat', null, { viewport: true, scale: 0.9, maxSize: 640 });
+      } else {
+        const laughTick = tickDepoLaughCooldown(
+          depoLaughCooldown.current,
+          shouldDepoLaugh({ outcome: report.outcome, total: result.total, target }),
+        );
+        depoLaughCooldown.current = laughTick.next;
+        if (laughTick.play) {
+          playFx('depo-laugh', null, {
+            viewport: true,
+            scale: 0.85,
+            maxSize: 560,
+            loop: true,
+            skippable: true,
+            durationMs: 5000,
+          });
+        }
+      }
+    }
+
     await wait(SCORING_FINALE_MS);
     if (!alive.current) return;
     const burned = state.wilds.filter((w) => !report.state.wilds.some((x) => x.uid === w.uid));
@@ -352,7 +380,11 @@ export default function GamePage() {
       setSelected([]);
       sfx.shuffle();
       next.round!.hand.forEach((_, i) => sfx.deal(i));
-      if (next.round!.blind.boss) {
+      if (next.round!.blind.boss === 'depo_canavari') {
+        depoLaughCooldown.current = 0;
+        playFx('depo-intro', null, { viewport: true, scale: 0.85, maxSize: 560 });
+        reactFace({ type: 'boss_intro' });
+      } else if (next.round!.blind.boss) {
         playFx('boss-intro', null, { viewport: true, scale: 0.85, maxSize: 560 });
         reactFace({ type: 'boss_intro' });
       } else {

@@ -121,7 +121,10 @@ export type SampleName =
   | 'card-burn'
   | 'game-over'
   | 'level-up'
-  | 'shop-buy';
+  | 'shop-buy'
+  | 'depo-intro'
+  | 'depo-laugh'
+  | 'depo-defeat';
 
 /** Gameplay foley from public/sfx/ (Kenney CC0). */
 export type SfxSampleName =
@@ -151,6 +154,9 @@ const FX_SAMPLES: SampleName[] = [
   'game-over',
   'level-up',
   'shop-buy',
+  'depo-intro',
+  'depo-laugh',
+  'depo-defeat',
 ];
 
 const SFX_SAMPLES: SfxSampleName[] = [

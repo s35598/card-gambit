@@ -1,3 +1,4 @@
+import { duckMusic } from '../audio/music';
 import { playSample } from '../audio/sfx';
 
 /**
@@ -5,8 +6,9 @@ import { playSample } from '../audio/sfx';
  * (`<name>.webm`, with an `.mp4` fallback), screen-blended over the page by
  * <FxLayer />, plus the matching sample (`<name>.ogg` / `.m4a`).
  *
- * Fire and forget: playFx never blocks, never takes pointer events, and the
- * clip is skipped (sound still plays) when the user prefers reduced motion.
+ * Fire and forget: playFx never blocks, never takes pointer events (except
+ * explicitly skippable clips), and the clip is skipped (sound still plays)
+ * when the user prefers reduced motion.
  */
 
 export type FxName =
@@ -16,7 +18,10 @@ export type FxName =
   | 'card-burn'
   | 'game-over'
   | 'level-up'
-  | 'shop-buy';
+  | 'shop-buy'
+  | 'depo-intro'
+  | 'depo-laugh'
+  | 'depo-defeat';
 export const FX_NAMES: readonly FxName[] = [
   'joker-trigger',
   'big-win',
@@ -25,7 +30,25 @@ export const FX_NAMES: readonly FxName[] = [
   'game-over',
   'level-up',
   'shop-buy',
+  'depo-intro',
+  'depo-laugh',
+  'depo-defeat',
 ];
+
+/** FX clips that carry their own soundtrack and should duck BGM. */
+const DUCK_MUSIC: Partial<Record<FxName, number>> = {
+  'depo-intro': 3.5,
+  'depo-laugh': 5,
+  'depo-defeat': 4,
+};
+
+const SAFETY_MS: Partial<Record<FxName, number>> = {
+  'depo-intro': 4000,
+  'depo-laugh': 5500,
+  'depo-defeat': 4500,
+  'big-win': 4500,
+  'boss-intro': 4500,
+};
 
 /**
  * Where the card sits inside card-burn's 360×360 frame, as fractions of the
@@ -60,10 +83,14 @@ export interface FxInstance {
   layer: FxLayerName;
   /** Keep the final frame on screen until stopFx. */
   hold: boolean;
+  /** Loop the video (seamless laugh bed). */
+  loop: boolean;
+  /** Click/tap dismisses the overlay (non-blocking skip). */
+  skippable: boolean;
 }
 
 const MAX_ACTIVE = 8;
-const SAFETY_MS = 4500;
+const DEFAULT_SAFETY_MS = 4500;
 
 let active: FxInstance[] = [];
 const listeners = new Set<() => void>();
@@ -122,8 +149,16 @@ export interface PlayFxOptions {
   layer?: FxLayerName;
   /** Freeze on the last frame instead of disappearing. */
   hold?: boolean;
+  /** Loop the video element. */
+  loop?: boolean;
+  /** Allow click-to-dismiss (pointer events on this clip only). */
+  skippable?: boolean;
+  /** Override auto-end safety timeout (ms). */
+  durationMs?: number;
   /** Sample volume (0..1, before the master volume); 0 skips the sound. */
   gain?: number;
+  /** Duck music for this many seconds (defaults from DUCK_MUSIC for Depo clips). */
+  duckSec?: number;
 }
 
 /** Largest square that fits in the viewport (leaves a small margin). */
@@ -174,16 +209,33 @@ export function placement(anchor: Element | null, opts: PlayFxOptions, vw = wind
 /** Plays an effect on `anchor` (or the viewport). Returns whether its sound played. */
 export function playFx(name: FxName, anchor: Element | null, opts: PlayFxOptions = {}): boolean {
   const soundPlayed = opts.gain === 0 ? false : playSample(name, opts.gain ?? 1);
+  const duckSec = opts.duckSec ?? DUCK_MUSIC[name];
+  if (soundPlayed && duckSec) duckMusic(duckSec);
+
   if (typeof window === 'undefined' || prefersReducedMotion()) return soundPlayed;
 
   const key = opts.key ?? name;
   const n = ++counter;
   const hold = opts.hold ?? false;
-  const inst: FxInstance = { key, name, n, box: placement(anchor, opts), layer: opts.layer ?? 'over', hold };
+  const loop = opts.loop ?? false;
+  const skippable = opts.skippable ?? false;
+  const inst: FxInstance = {
+    key,
+    name,
+    n,
+    box: placement(anchor, opts),
+    layer: opts.layer ?? 'over',
+    hold,
+    loop,
+    skippable,
+  };
 
   active = [...active.filter((f) => f.key !== key), inst].slice(-MAX_ACTIVE);
   emit();
-  if (!hold) window.setTimeout(() => endFx(key, n), SAFETY_MS);
+  if (!hold) {
+    const ms = opts.durationMs ?? SAFETY_MS[name] ?? DEFAULT_SAFETY_MS;
+    window.setTimeout(() => endFx(key, n), ms);
+  }
   return soundPlayed;
 }
 

@@ -117,14 +117,42 @@ function ensureMaster(ac: AudioContext): GainNode {
   return musicMaster;
 }
 
+/** While > 0, music stays ducked under a cinematic FX clip. */
+let duckDepth = 0;
+let duckFactor = 1;
+
+function musicTargetGain(): number {
+  if (muted || tabHidden || volume === 0) return 0;
+  const base = volume * MASTER_SCALE;
+  return duckDepth > 0 ? base * duckFactor : base;
+}
+
 function applyGain() {
   const ac = getAudioContext();
   if (!ac || !musicMaster) return;
-  const target = muted || tabHidden || volume === 0 ? 0 : volume * MASTER_SCALE;
+  const target = musicTargetGain();
   const t = ac.currentTime;
   musicMaster.gain.cancelScheduledValues(t);
   musicMaster.gain.setValueAtTime(musicMaster.gain.value, t);
   musicMaster.gain.linearRampToValueAtTime(target, t + 0.08);
+}
+
+/**
+ * Temporarily lowers music under an FX clip that has its own audio.
+ * Nested ducks stack; each call restores after `durationSec`.
+ */
+export function duckMusic(durationSec: number, factor = 0.2): void {
+  const ac = getAudioContext();
+  if (!ac || durationSec <= 0) return;
+  ensureMaster(ac);
+  duckDepth += 1;
+  duckFactor = Math.min(duckFactor, Math.max(0, factor));
+  applyGain();
+  window.setTimeout(() => {
+    duckDepth = Math.max(0, duckDepth - 1);
+    if (duckDepth === 0) duckFactor = 1;
+    applyGain();
+  }, durationSec * 1000);
 }
 
 function getPulseWave(ac: AudioContext, duty: number): PeriodicWave {
@@ -436,5 +464,7 @@ export function __resetMusicForTests() {
   muted = false;
   volume = DEFAULT_MUSIC_VOLUME;
   tabHidden = false;
+  duckDepth = 0;
+  duckFactor = 1;
   notify();
 }

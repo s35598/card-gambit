@@ -34,8 +34,15 @@
     linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
   mask-composite: intersect;
 }
-.fx-boss-intro {
+.fx-boss-intro,
+.fx-depo-intro,
+.fx-depo-laugh,
+.fx-depo-defeat {
   mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+}
+.fx-skippable {
+  pointer-events: auto;
+  cursor: pointer;
 }
 .fx-card-burn {
   object-fit: fill;
