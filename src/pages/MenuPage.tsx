@@ -7,6 +7,7 @@ import { clearGame, loadGame, loadRecords, setPendingSeed } from '../game/save';
 import { fmtInt } from '../game/format';
 import { href, navigate } from '../router';
 import { Logo } from '../ui/Logo';
+import { MenuBackdrop } from '../ui/MenuBackdrop';
 import { PlayingCard } from '../ui/PlayingCard';
 import { WildCardView } from '../ui/WildCardView';
 import { parseCards } from '../core/cards';
@@ -30,6 +31,7 @@ export function MenuPage() {
 
   return (
     <div className="page menu">
+      <MenuBackdrop />
       <section className="menu-hero">
         <Logo className="menu-logo" />
         <p className="menu-tagline">

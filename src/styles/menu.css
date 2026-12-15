@@ -3,6 +3,16 @@
   flex-direction: column;
   gap: 18px;
 }
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  image-rendering: pixelated;
+  opacity: 0.85;
+}
 .menu-hero {
   display: flex;
   flex-direction: column;
