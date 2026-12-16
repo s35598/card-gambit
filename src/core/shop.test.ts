@@ -152,17 +152,17 @@ describe('playbook scarcity', () => {
 describe('shop booster packs by stage', () => {
   const packsOf = (shop: ReturnType<typeof generateShop>) => shop.items.filter((it) => it.kind === 'pack');
 
-  it('always offers two or three packs', () => {
+  it('always offers one or two packs', () => {
     const counts = new Set<number>();
     for (let s = 0; s < 120; s++) {
       for (const ante of [1, 4, 8]) {
         const n = packsOf(generateShop(`PACKS-${s}`, ante, 1, s % 3, [])).length;
-        expect(n).toBeGreaterThanOrEqual(2);
-        expect(n).toBeLessThanOrEqual(3);
+        expect(n).toBeGreaterThanOrEqual(1);
+        expect(n).toBeLessThanOrEqual(2);
         counts.add(n);
       }
     }
-    expect(counts).toEqual(new Set([2, 3]));
+    expect(counts).toEqual(new Set([1, 2]));
   });
 
   it('the first shop of a run always has a Joker Pack', () => {

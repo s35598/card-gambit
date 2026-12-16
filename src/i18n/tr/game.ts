@@ -138,6 +138,7 @@ export const GAME: Record<string, string> = {
   Hands: 'El',
   Discards: 'Atma',
   Money: 'Para',
+  'In debt: wins pay it off first.': 'Borçtasın: kazandıkların önce borcu kapatır.',
   'Run info': 'Bilgi',
   'Animation speed': 'Animasyon hızı',
   'Speed {n}×': 'Hız {n}×',
@@ -167,9 +168,10 @@ export const GAME: Record<string, string> = {
     'destene geliştirilmiş oyun kartı ([k:Kazınmış], [k:Yüklü], [k:Kristal] …)',
   'Tarot cards you use during a blind': 'kör sırasında kullanılan Tarot kartı',
   'Opens {n} {contents}. Keep [k:{picks}].': '{n} {contents} açar. [k:{picks}] tanesini al.',
-  'Pick up to {n} cards in your deck. They become [k:{name}]: {rule}.':
-    'Destenden en fazla {n} kart seç. [k:{name}] olurlar: {rule}.',
-  'Stamp 1 card: {rule}.': '1 karta mühür vur: {rule}.',
+  '{offer} random cards from your deck: pick {n}. It becomes [k:{name}]: {rule}.':
+    'Destenden rastgele {offer} kart gelir, {n} tanesini seç. [k:{name}] olur: {rule}.',
+  '{offer} random cards from your deck: stamp {n}: {rule}.': 'Destenden rastgele {offer} kart gelir, {n} tanesine mühür vur: {rule}.',
+  '{offer} random cards from your deck. Pick {n}.': 'Destenden rastgele {offer} kart geldi. {n} tanesini seç.',
   'Choose up to {n} card ({k} selected).': 'En fazla {n} kart seç ({k} seçili).',
   'Choose up to {n} cards ({k} selected).': 'En fazla {n} kart seç ({k} seçili).',
   Cancel: 'Vazgeç',

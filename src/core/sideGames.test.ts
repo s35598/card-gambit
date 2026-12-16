@@ -41,7 +41,7 @@ describe('side game odds', () => {
 
   it('slot lines pay as listed', () => {
     expect(slotReturn(['seven', 'seven', 'seven'])).toBe(77);
-    expect(slotReturn(['cherry', 'cherry', 'cherry'])).toBe(5);
+    expect(slotReturn(['cherry', 'cherry', 'cherry'])).toBe(4);
     expect(slotReturn(['cherry', 'bell', 'cherry'])).toBe(1);
     expect(slotReturn(['skull', 'skull', 'skull'])).toBe(0);
     expect(slotReturn(['bell', 'bar', 'seven'])).toBe(0);

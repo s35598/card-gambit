@@ -202,7 +202,7 @@ export const EVENTS_UI: Record<string, string> = {
   '"To see who viewed your profile, try Premium!" You tapped it by accident. -${n}.': '"Profilinize kimin baktığını görmek için Premium’u deneyin!" Yanlışlıkla bastın. -${n}.',
   '"Try Premium!" Your card is declined. Even the app feels sorry for you.': '"Premium’u deneyin!" Kartın reddedildi. Uygulama bile sana acıdı.',
   'It goes viral! 12,000 reactions, 300 "Agree!" comments and a sponsor who sends ${n}.': 'Viral oldu! 12.000 tepki, 300 "Katılıyorum!" yorumu ve ${n} gönderen bir sponsor.',
-  '3 likes: your mom, a bot and Şakir. You cringe so hard your hands shake: -1 discard next blind.': '3 beğeni: annen, bir bot ve Şakir. Utançtan ellerin titriyor: sonraki körde -1 atma.',
+  '3 likes: your mom, a bot and Şakir. You pay a "personal branding coach" ${n} to delete it.': '3 beğeni: annen, bir bot ve Şakir. Silmesi için bir "kişisel marka koçuna" ${n} ödüyorsun.',
   'You put the phone away. Notifications: 99+. Peace: priceless.': 'Telefonu kaldırdın. Bildirimler: 99+. Huzur: paha biçilemez.',
   'Your thumb hit "Open to Work". The whole casino saw it. You tip the dealer ${n} out of shame.': 'Başparmağın "İş Arıyorum"a bastı. Bütün kumarhane gördü. Utancından krupiyeye ${n} bahşiş verdin.',
   'Your thumb hit "Open to Work". The whole casino saw it.': 'Başparmağın "İş Arıyorum"a bastı. Bütün kumarhane gördü.',

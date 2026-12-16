@@ -186,7 +186,9 @@ export function Sidebar({
         </div>
         <div className="sb-stat sb-money">
           <span className="sb-label">{t('Money')}</span>
-          <span className="sb-val t-money pixel">${state.money}</span>
+          <span className={`sb-val t-money pixel${state.money < 0 ? ' t-debt' : ''}`} title={state.money < 0 ? t('In debt: wins pay it off first.') : undefined}>
+            {state.money < 0 ? `-$${-state.money}` : `$${state.money}`}
+          </span>
         </div>
         <div className="sb-stat">
           <span className="sb-label">Ante</span>

@@ -42,10 +42,10 @@ export const START_DECKS: Record<StartDeckId, StartDeckDef> = {
   gold: {
     id: 'gold',
     name: 'Gold Deck',
-    text: 'Start the run with +$10.',
+    text: 'Start the run with +$5.',
     glyph: '$',
     discardBonus: 0,
-    moneyBonus: 10,
+    moneyBonus: 5,
     rareFirstShop: false,
     cards: standardDeck,
   },
