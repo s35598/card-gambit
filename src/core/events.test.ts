@@ -4,8 +4,10 @@ import {
   EVENT_IDS,
   eventChoices,
   eventScale,
-  RACE_CARS,
   raceFinish,
+  raceFinishTime,
+  racePosition,
+  raceSpeeds,
   rollEvent,
   type EventId,
 } from './events';
@@ -144,23 +146,53 @@ describe('event choices', () => {
     expect(total(r.state)).toBe(total(s) + 1);
   });
 
-  it('the race pays the car odds and loses money without boost on average', () => {
+  it('every car wins about 1 in 4, the winner pays ×3.5, and racing loses a little on average', () => {
+    const wins = [0, 0, 0, 0];
     let net = 0;
-    let boosted = 0;
-    for (let i = 0; i < 1500; i++) {
-      const car = i % RACE_CARS.length;
+    const n = 4000;
+    for (let i = 0; i < n; i++) {
       const s = withEvent('street_race', 40, 2, `RACE-${i}`);
-      net += chooseEvent(s, 'race', { car, boost: 0 }).result.money;
-      boosted += chooseEvent(s, 'race', { car, boost: 1 }).result.money;
+      wins[raceFinish(s)[0]]++;
+      net += chooseEvent(s, 'race', { car: i % 4 }).result.money;
     }
-    expect(net).toBeLessThan(0);
-    expect(boosted).toBeGreaterThan(net);
-    // Even a perfect boost stays close to break-even.
-    expect(boosted / (1500 * eventScale(2))).toBeLessThan(0.25);
+    for (const w of wins) {
+      expect(w / n).toBeGreaterThan(0.21);
+      expect(w / n).toBeLessThan(0.29);
+    }
+    const stake = eventScale(2);
+    expect(net / (n * stake)).toBeLessThan(0);
+    expect(net / (n * stake)).toBeGreaterThan(-0.25);
+  });
+
+  it('a race lasts about ten seconds and the lead changes', () => {
+    let leadChanges = 0;
+    for (let i = 0; i < 50; i++) {
+      const sp = raceSpeeds(withEvent('street_race', 20, 2, `LONG-${i}`));
+      const times = sp.map(raceFinishTime);
+      expect(Math.min(...times)).toBeGreaterThan(7);
+      expect(Math.max(...times)).toBeLessThan(15);
+      let leader = -1;
+      for (let t = 1; t < Math.min(...times); t += 0.5) {
+        const pos = sp.map((v) => racePosition(v, t));
+        const now = pos.indexOf(Math.max(...pos));
+        if (leader >= 0 && now !== leader) leadChanges++;
+        leader = now;
+      }
+    }
+    expect(leadChanges / 50).toBeGreaterThan(1);
+  });
+
+  it('positions match the finish times', () => {
+    const sp = raceSpeeds(withEvent('street_race'));
+    for (const v of sp) {
+      const ft = raceFinishTime(v);
+      expect(racePosition(v, ft - 0.05)).toBeLessThan(1);
+      expect(racePosition(v, ft + 0.05)).toBe(1);
+    }
   });
 
   it('race result is the same for the same seed, car and boost', () => {
     const s = withEvent('street_race');
-    expect(raceFinish(s, 1, 0.5)).toEqual(raceFinish(s, 1, 0.5));
+    expect(raceFinish(s)).toEqual(raceFinish(s));
   });
 });

@@ -178,26 +178,28 @@ export function eventScale(ante: number): number {
 }
 
 export const RACE_CARS = [
-  { id: 'red', name: 'Red Comet', mean: 5.0, pays: 2 },
-  { id: 'blue', name: 'Blue Rocket', mean: 5.08, pays: 3 },
-  { id: 'green', name: 'Green Turtle', mean: 5.16, pays: 4.5 },
-  { id: 'yellow', name: 'Yellow Cab', mean: 5.26, pays: 8 },
+  { id: 'red', name: 'Red Comet' },
+  { id: 'blue', name: 'Blue Rocket' },
+  { id: 'green', name: 'Green Turtle' },
+  { id: 'yellow', name: 'Yellow Cab' },
 ] as const;
 
-/** Most a full boost can shave off your car's time (share of its time). */
-export const RACE_MAX_BOOST = 0.012;
-/** Spread of each car's time around its mean (seconds). */
-export const RACE_SPREAD = 0.9;
+/** Every car has the same chance; the winner pays this much back (stake included). */
+export const RACE_PAYS = 3.5;
+/** The race is split into legs; each car's speed is re-rolled every leg. */
+export const RACE_LEG_SECONDS = 0.5;
+export const RACE_LEGS = 40;
+/** Distance a car covers in one leg at speed 1 (the track is 1 long): ~10 s races. */
+const RACE_LEG_DISTANCE = 0.05;
 
 /** Fight: what the mini game reports. */
 export interface FightInput {
   won: boolean;
 }
 
-/** Race: picked car (index into RACE_CARS) and boost used, 0..1. */
+/** Race: picked car (index into RACE_CARS). */
 export interface RaceInput {
   car: number;
-  boost: number;
 }
 
 function eventRng(state: GameState, ...parts: (string | number)[]): Rng {
@@ -253,7 +255,7 @@ function baseChoices(state: GameState, id: EventId): EventChoiceDef[] {
       ];
     case 'street_race':
       return [
-        { id: 'race', label: t('Bet ${n} on a car', { n: stake }), text: t('Pick a car, then mash the boost.'), cost: Math.max(1, stake), minigame: 'race' },
+        { id: 'race', label: t('Bet ${n} on a car', { n: stake }), text: t('Four cars, same odds. The winner pays ×{n}.', { n: RACE_PAYS }), cost: Math.max(1, stake), minigame: 'race' },
         { id: 'watch', label: t('Just watch'), text: t('Free show. Watch your pockets.') },
       ];
     case 'drunk_tycoon':
@@ -396,10 +398,10 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
       const r = input as RaceInput | undefined;
       const car = Math.max(0, Math.min(RACE_CARS.length - 1, Math.floor(r?.car ?? 0)));
       const stake = eventStake(state);
-      const order = raceFinish(state, car, r?.boost ?? 0);
+      const order = raceFinish(state);
       const name = t(RACE_CARS[car].name);
       if (order[0] === car) {
-        const win = Math.floor(stake * (RACE_CARS[car].pays - 1));
+        const win = Math.floor(stake * (RACE_PAYS - 1));
         pay(win);
         text = t('{car} takes the flag! You win ${n}.', { car: name, n: win });
       } else {
@@ -522,23 +524,44 @@ function cardLabel(card: Card): string {
   return `${rankLabel(card.rank)}${suits[card.suit] ?? card.suit}`;
 }
 
-/** Base race times for this event (seconds), one per car. Same for a seed and blind. */
-export function raceTimes(state: GameState): number[] {
+/**
+ * Each car's speed for every leg of the race (same for a seed and blind).
+ * Speeds swing a lot from leg to leg, so the lead changes and the result
+ * stays a surprise; all cars are drawn the same way, so each wins 1 in 4.
+ */
+export function raceSpeeds(state: GameState): number[][] {
   const rng = eventRng(state, 'race');
-  return RACE_CARS.map((c) => c.mean + (rng.next() - 0.5) * RACE_SPREAD);
+  return RACE_CARS.map(() => Array.from({ length: RACE_LEGS }, () => 0.45 + rng.next() * 1.1));
 }
 
-/** Finish order (car indices) once your car's boost (0..1) is applied. */
-export function raceFinish(state: GameState, car: number, boost: number): number[] {
-  const times = raceTimes(state);
-  const b = Math.max(0, Math.min(1, boost));
-  times[car] *= 1 - RACE_MAX_BOOST * b;
+/** Distance covered (0..1) by a car after `seconds`. */
+export function racePosition(speeds: readonly number[], seconds: number): number {
+  let dist = 0;
+  let t = seconds;
+  for (const v of speeds) {
+    const leg = Math.min(t, RACE_LEG_SECONDS);
+    dist += (v * RACE_LEG_DISTANCE * leg) / RACE_LEG_SECONDS;
+    t -= leg;
+    if (t <= 0 || dist >= 1) break;
+  }
+  return Math.min(1, dist);
+}
+
+/** Seconds until a car crosses the line. */
+export function raceFinishTime(speeds: readonly number[]): number {
+  let dist = 0;
+  let time = 0;
+  for (const v of speeds) {
+    const d = v * RACE_LEG_DISTANCE;
+    if (dist + d >= 1) return time + ((1 - dist) / d) * RACE_LEG_SECONDS;
+    dist += d;
+    time += RACE_LEG_SECONDS;
+  }
+  return time + ((1 - dist) / RACE_LEG_DISTANCE) * RACE_LEG_SECONDS;
+}
+
+/** Finish order (car indices), winner first. */
+export function raceFinish(state: GameState): number[] {
+  const times = raceSpeeds(state).map(raceFinishTime);
   return times.map((tm, i) => ({ tm, i })).sort((a, z) => a.tm - z.tm).map((x) => x.i);
-}
-
-/** Race times after boost, for the animation. */
-export function boostedTimes(state: GameState, car: number, boost: number): number[] {
-  const times = raceTimes(state);
-  times[car] *= 1 - RACE_MAX_BOOST * Math.max(0, Math.min(1, boost));
-  return times;
 }
