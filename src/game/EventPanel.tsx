@@ -12,6 +12,7 @@ import {
   raceSpeeds,
   type EventChoiceDef,
   type EventChoiceId,
+  type CupsInput,
   type EventResult,
   type FightInput,
   type RaceInput,
@@ -21,7 +22,7 @@ import { t } from '../i18n/lang';
 import { RichText } from '../ui/RichText';
 import { CarSprite, EventScene, FighterSprite, type FighterPose } from './EventArt';
 
-export type ChooseEvent = (choice: EventChoiceId, input?: FightInput | RaceInput) => EventResult | null;
+export type ChooseEvent = (choice: EventChoiceId, input?: FightInput | RaceInput | CupsInput) => EventResult | null;
 
 export function EventPanel({ state, onChoose, onClose }: { state: GameState; onChoose: ChooseEvent; onClose: () => void }) {
   const ev = state.event!;
@@ -44,30 +45,35 @@ export function EventPanel({ state, onChoose, onClose }: { state: GameState; onC
     if (r) (r.good ? sfx.sideWin : sfx.sideLose)();
   };
 
-  const finishMini = (input: FightInput | RaceInput) => {
+  const finishMini = (input?: FightInput | RaceInput | CupsInput) => {
     const c = mini!;
     const r = onChoose(c.id, input);
     setMini(null);
-    if (r) (r.good ? sfx.sideWin : sfx.sideLose)();
+    if (r?.fatal) sfx.gameOver();
+    else if (r) (r.good ? sfx.sideWin : sfx.sideLose)();
   };
 
   let body: ReactNode;
   if (result) {
     body = (
       <>
-        <div className={`event-result ${result.good ? 'good' : 'bad'}`}>
+        <div className={`event-result ${result.good ? 'good' : 'bad'} ${result.fatal ? 'fatal' : ''}`}>
           <RichText text={result.text} />
           {result.money !== 0 && (
             <div className="event-money pixel">{result.money > 0 ? `+$${result.money}` : `-$${-result.money}`}</div>
           )}
         </div>
-        <button type="button" className="btn btn-gold event-continue" onClick={onClose}>
-          {t('Continue')} →
+        <button type="button" className={`btn ${result.fatal ? 'btn-crimson' : 'btn-gold'} event-continue`} onClick={onClose}>
+          {result.fatal ? t('Rest in peace') : `${t('Continue')} →`}
         </button>
       </>
     );
   } else if (mini?.minigame === 'fight') {
     body = <FightGame ante={state.ante} onDone={(won) => finishMini({ won })} />;
+  } else if (mini?.minigame === 'cups') {
+    body = <CupGame stake={eventStake(state)} onDone={(cup) => finishMini({ cup })} />;
+  } else if (mini?.minigame === 'roulette') {
+    body = <RouletteGame onDone={() => finishMini()} onBack={() => setMini(null)} />;
   } else if (mini?.minigame === 'race') {
     body = <RaceGame state={state} onDone={finishMini} onBack={() => setMini(null)} />;
   } else {
@@ -86,10 +92,12 @@ export function EventPanel({ state, onChoose, onClose }: { state: GameState; onC
             >
               <span className="event-choice-head">
                 <span className="event-choice-label pixel">{c.label}</span>
-                {c.minigame ? (
-                  <span className="event-risk skill pixel">{t('Skill')}</span>
+                {c.badge ? (
+                  <span className="event-risk skill pixel">{c.badge}</span>
                 ) : c.risk ? (
                   <span className={`event-risk pixel ${c.risk >= 0.3 ? 'high' : ''}`}>{t('Risk {n}%', { n: Math.round(c.risk * 100) })}</span>
+                ) : c.minigame ? (
+                  <span className="event-risk skill pixel">{t('Skill')}</span>
                 ) : null}
               </span>
               <span className="event-choice-text">
@@ -106,8 +114,8 @@ export function EventPanel({ state, onChoose, onClose }: { state: GameState; onC
     <div className="modal-backdrop event-backdrop">
       <div className="modal panel event-panel" role="dialog" aria-label={def.title}>
         {!mini && (
-          <div className="event-scene">
-            <EventScene id={ev.id} />
+          <div className={`event-scene ${result?.fatal ? 'fatal' : ''}`}>
+            <EventScene id={ev.id} outcome={result ? (result.good ? 'win' : 'lose') : null} />
           </div>
         )}
         <div className="event-kicker pixel">{t('Casino event')}</div>
@@ -414,6 +422,161 @@ function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input:
               : '\u00a0'}
         </div>
       )}
+    </div>
+  );
+}
+
+/* ---------- Kobayashi's cups (he always wins) ---------- */
+
+type CupStage = 'show' | 'shuffle' | 'pick' | 'reveal' | 'palm';
+const CUP_SWAPS = 9;
+const CUP_SWAP_MS = 300;
+
+function CupGame({ stake, onDone }: { stake: number; onDone: (cup: number) => void }) {
+  const [stage, setStage] = useState<CupStage>('show');
+  /** Slot (0..2) each cup stands in. The ball starts under cup 1. */
+  const [pos, setPos] = useState([0, 1, 2]);
+  const [picked, setPicked] = useState<number | null>(null);
+  const timers = useRef<number[]>([]);
+
+  const later = useCallback((ms: number, fn: () => void) => {
+    timers.current.push(window.setTimeout(fn, ms));
+  }, []);
+
+  useEffect(() => {
+    const list = timers.current;
+    return () => list.forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  useEffect(() => {
+    later(1300, () => {
+      setStage('shuffle');
+      for (let i = 0; i < CUP_SWAPS; i++) {
+        later(i * CUP_SWAP_MS, () => {
+          sfx.deal(i);
+          setPos((p) => {
+            const a = Math.floor(Math.random() * 3);
+            const b = (a + 1 + Math.floor(Math.random() * 2)) % 3;
+            return p.map((slot) => (slot === a ? b : slot === b ? a : slot));
+          });
+        });
+      }
+      later(CUP_SWAPS * CUP_SWAP_MS + 250, () => setStage('pick'));
+    });
+  }, [later]);
+
+  const pick = (cup: number) => {
+    if (stage !== 'pick') return;
+    setPicked(cup);
+    setStage('reveal');
+    sfx.select();
+    later(1000, () => {
+      setStage('palm');
+      sfx.sideLose();
+    });
+    later(2900, () => onDone(cup));
+  };
+
+  const lifted = (cup: number) => stage === 'show' ? cup === 1 : stage === 'reveal' ? cup === picked : stage === 'palm';
+  const line =
+    stage === 'show'
+      ? t('"Look! Ball goes under this one. Easy, yes?"')
+      : stage === 'shuffle'
+        ? t('"Round and round and round… Kobayashi is slow today!"')
+        : stage === 'pick'
+          ? t('"Point! Any cup! ${n} doubles!"', { n: stake })
+          : stage === 'reveal'
+            ? t('"Ooh… so close!"')
+            : t('"Look at that, the ball is in my hand! Magic! Bad luck, friend!"');
+
+  return (
+    <div className={`cups stage-${stage}`}>
+      <p className="cups-line">{line}</p>
+      <div className="cups-table">
+        {[0, 1, 2].map((cup) => (
+          <button
+            key={cup}
+            type="button"
+            className={`cup ${lifted(cup) ? 'lifted' : ''} ${picked === cup ? 'picked' : ''}`}
+            style={{ left: `calc(${pos[cup]} * 33.333% + 16.666%)` }}
+            disabled={stage !== 'pick'}
+            onClick={() => pick(cup)}
+            aria-label={t('Cup {n}', { n: cup + 1 })}
+          >
+            <span className="cup-body" />
+          </button>
+        ))}
+        {stage === 'show' && <span className="cup-ball" style={{ left: `calc(${pos[1]} * 33.333% + 16.666%)` }} />}
+        {stage === 'palm' && <span className="cups-palm pixel">✋ ●</span>}
+      </div>
+      <p className="cups-help">{stage === 'pick' ? t('Pick a cup.') : stage === 'shuffle' ? t('Keep your eye on the ball…') : ' '}</p>
+    </div>
+  );
+}
+
+/* ---------- Süleyman Çakır's revolver ---------- */
+
+type RouletteStage = 'load' | 'spin' | 'ready' | 'pull';
+
+function RouletteGame({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+  const [stage, setStage] = useState<RouletteStage>('load');
+  const timers = useRef<number[]>([]);
+
+  useEffect(() => {
+    const list = timers.current;
+    return () => list.forEach((id) => window.clearTimeout(id));
+  }, []);
+
+  const spin = () => {
+    setStage('spin');
+    sfx.slotSpin();
+    timers.current.push(window.setTimeout(() => setStage('ready'), 1500));
+  };
+
+  const pull = () => {
+    setStage('pull');
+    sfx.thud();
+    timers.current.push(window.setTimeout(onDone, 1400));
+  };
+
+  return (
+    <div className={`roulette stage-${stage}`}>
+      <div className="roulette-cylinder" aria-hidden>
+        <svg viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="27" fill="#3b3f4a" stroke="#14161c" strokeWidth="3" />
+          <circle cx="30" cy="30" r="5" fill="#14161c" />
+          {Array.from({ length: 6 }, (_, i) => {
+            const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+            return <circle key={i} cx={30 + Math.cos(a) * 16} cy={30 + Math.sin(a) * 16} r="6" fill={i === 0 ? '#d9a441' : '#14161c'} />;
+          })}
+        </svg>
+      </div>
+      <p className="roulette-line">
+        {stage === 'load'
+          ? t('"One bullet. Spin it yourself, so you cannot blame me."')
+          : stage === 'spin'
+            ? t('The cylinder whirs…')
+            : stage === 'ready'
+              ? t('"Go on. It is all kismet."')
+              : t('You squeeze the trigger…')}
+      </p>
+      <div className="roulette-actions">
+        {stage === 'load' && (
+          <>
+            <button type="button" className="btn btn-ghost" onClick={onBack}>
+              {t('Back')}
+            </button>
+            <button type="button" className="btn btn-gold" onClick={spin}>
+              {t('Spin the cylinder')}
+            </button>
+          </>
+        )}
+        {stage === 'ready' && (
+          <button type="button" className="btn btn-crimson" onClick={pull}>
+            {t('Pull the trigger')} (50%)
+          </button>
+        )}
+      </div>
     </div>
   );
 }

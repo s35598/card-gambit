@@ -303,4 +303,19 @@ export const WILDS_TR: Record<WildId, WildTr> = {
     status: (i) => `Şu an ×${(1 + 0.15 * i.counter).toFixed(2).replace('.', ',')} Çarpan`,
     flavor: 'Daha yakından bak. Daha yakından. İşte yine sensin.',
   },
+  rainbow_hustle: {
+    name: 'Gökkuşağı Vurgunu',
+    text: 'El Renk değilse, puanlanan kartlardaki her farklı takım için [m:+4 Çarpan].',
+    flavor: 'Dört renk, tek cep.',
+  },
+  kindred_ranks: {
+    name: 'Akraba Değerler',
+    text: 'Değeri başka bir puanlanan kartla aynı olan her puanlanan kart [c:+15 Fiş] ve [m:+2 Çarpan] verir.',
+    flavor: 'Kan, takımdan koyudur.',
+  },
+  underdog: {
+    name: 'Mazlum',
+    text: 'El Çift, İki Çift ya da Üçlü ise [x:×1,75 Çarpan].',
+    flavor: 'Kimse küçüğe oynamaz. Sen küçüğe oyna.',
+  },
 };

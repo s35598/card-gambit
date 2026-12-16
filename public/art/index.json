@@ -3688,5 +3688,32 @@
     "v": "848ff18154",
     "w": 60,
     "h": 90
+  },
+  "wildcards/wild-61": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "b123e673a4",
+    "w": 60,
+    "h": 90
+  },
+  "wildcards/wild-62": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "d755675993",
+    "w": 60,
+    "h": 90
+  },
+  "wildcards/wild-63": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "c54cdf4deb",
+    "w": 60,
+    "h": 90
   }
 }

@@ -69,7 +69,10 @@ export type WildId =
   | 'echo_chamber'
   | 'wild_stack'
   | 'felt_legend'
-  | 'infinity_mirror';
+  | 'infinity_mirror'
+  | 'rainbow_hustle'
+  | 'kindred_ranks'
+  | 'underdog';
 
 /** Rare shiny Wild Card variants (see core/editions.ts). */
 export type WildEdition = 'foil' | 'holo' | 'polychrome' | 'negative';
@@ -253,6 +256,8 @@ export interface GameState {
   eventsSeen?: EventId[];
   /** Event effects for the next blind's round (+/- hands, discards). */
   nextBlindMods?: BlindMods | null;
+  /** How the run ended when it was not a lost blind (missing = a lost blind). */
+  endCause?: 'roulette' | null;
 }
 
 /** Everything scoring needs to know about the run, independent of React. */

@@ -184,7 +184,9 @@ export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenPro
           <p className="end-sub">
             {won
               ? t('You beat all {n} antes. Keep going in Endless mode or start fresh.', { n: FINAL_ANTE })
-              : t('Your run ended on {blind} in Ante {n}.', {
+              : state.endCause === 'roulette'
+                ? t('Süleyman Çakır’s revolver ended your run in Ante {n}.', { n: state.ante })
+                : t('Your run ended on {blind} in Ante {n}.', {
                   blind: state.round ? blindDisplayName(state.round.blind) : t('a blind'),
                   n: state.ante,
                 })}

@@ -124,10 +124,10 @@ export const BOSS_DIALOGUE: Partial<Record<BossId, BossDialogue>> = {
   },
   gattozu: {
     intro: [
-      ['Selam kanka.', 'En iyi kartın bende artık, cebimde duruyor.', 'You are gooner.'],
-      ['Elindeki o As var ya...', 'Benim oldu bile. You are gooner kanka.'],
+      ['Selam.', 'En iyi kartın bende artık, cebimde duruyor.', 'You are gooner.'],
+      ['Elindeki o As var ya...', 'Benim oldu bile. You are gooner.'],
     ],
-    taunt: ['You are gooner.', 'Bu ne kanka, you are gooner.', 'Hahaha, gooner.'],
+    taunt: ['You are gooner.', 'Bu ne, you are gooner.', 'Hahaha, gooner.'],
     defeat: ['Tamam tamam, cebimi boşalttım. Yine de gooner sensin.', 'Bu seferlik yakaladın beni, gooner.'],
     victory: ['Dedim sana. You are gooner.', 'You are gooner. Kartların da bende kaldı.'],
   },

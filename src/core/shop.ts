@@ -21,7 +21,7 @@ export const SPECIAL_PLAYBOOK_CHANCE = 0.4;
 /** At most this many Playbooks (featured one included) in a single shop. */
 export const MAX_SHOP_PLAYBOOKS = 1;
 /** Chance a regular goods slot that is not a Playbook rolls a Tarot card. */
-export const TAROT_SLOT_CHANCE = 0.3;
+export const TAROT_SLOT_CHANCE = 0.2;
 /** At most this many Tarot cards in a single shop. */
 export const MAX_SHOP_TAROTS = 1;
 
@@ -31,7 +31,9 @@ export function playbookPrice(ante: number): number {
 }
 export const BASE_REROLL = 5;
 /** Every shop offers two booster packs; this is the chance of a third. */
-export const SHOP_THIRD_PACK_CHANCE = 0.4;
+export const SHOP_THIRD_PACK_CHANCE = 0.25;
+/** Shops have one goods slot (Playbook / Tarot / service); this is the chance of a second. */
+export const SHOP_SECOND_GOODS_CHANCE = 0.35;
 /** Featured ante-special markup over the normal price. */
 export const ANTE_SPECIAL_MARKUP = 1;
 
@@ -223,7 +225,7 @@ export function generateShop(
   rerolls: number,
   owned: WildInstance[],
   typeCounts: Partial<Record<HandType, number>> = {},
-  opts: { guaranteeRare?: boolean } = {},
+  opts: { guaranteeRare?: boolean; keepPacks?: ShopItem[] } = {},
 ): ShopState {
   const rng = streamRng(seed, 'shop', ante, blindIndex, rerolls);
   const items: ShopItem[] = [];
@@ -252,7 +254,8 @@ export function generateShop(
   let playbooks = special.kind === 'consumable' ? 1 : 0;
   let tarots = 0;
 
-  for (let i = 0; i < 2; i++) {
+  const goodsSlots = rng.chance(SHOP_SECOND_GOODS_CHANCE) ? 2 : 1;
+  for (let i = 0; i < goodsSlots; i++) {
     // Always consume both rolls so the slot layout stays stable per seed.
     const wantsPlaybook = rng.chance(PLAYBOOK_SLOT_CHANCE);
     const wantsTarot = rng.chance(TAROT_SLOT_CHANCE);
@@ -267,10 +270,14 @@ export function generateShop(
 
   // Two or three booster packs. The very first shop of a run always offers
   // a Joker Pack so the run can find its first Wild Cards.
-  const packCount = rng.chance(SHOP_THIRD_PACK_CHANCE) ? 3 : 2;
-  const firstShop = ante === 1 && blindIndex === 0;
-  for (let i = 0; i < packCount; i++) {
-    items.push(pickPackItem(rng, ante, taken(), firstShop && i === 0 ? 'joker' : undefined));
+  // Rerolls restock the shelves only: the packs stay as they were.
+  if (opts.keepPacks) items.push(...opts.keepPacks.map((it) => ({ ...it })));
+  else {
+    const packCount = rng.chance(SHOP_THIRD_PACK_CHANCE) ? 3 : 2;
+    const firstShop = ante === 1 && blindIndex === 0;
+    for (let i = 0; i < packCount; i++) {
+      items.push(pickPackItem(rng, ante, taken(), firstShop && i === 0 ? 'joker' : undefined));
+    }
   }
 
   // Editions and seal services use their own streams so the base shop layout

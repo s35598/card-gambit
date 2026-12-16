@@ -14,6 +14,13 @@ Bu klasöre aşağıdaki adlarla bir görsel koy (`.png`, `.jpg` ya da `.webp`).
 | `drunk_tycoon` | Sarhoş zengin: cüzdanı açık, gülen yaşlı adam |
 | `card_sharp` | Kart hilecisi: tek elle kart karan bıyıklı adam |
 | `bartender` | Barmenin ikramı: bara kadeh kaydıran barmen |
+| `cup_game` | Kobayashi'nin bardakları: arka sokakta üç kırmızı bardak |
+| `russian_roulette` | Süleyman Çakır'ın masası: tabanca ve altın Joker |
+| `coin_duel` | Anton Chigar: havada altın para |
+| `sakir` | Şakir'in teklifi (sonuçta `sakir_win` ve `sakir_lose` gösterilir) |
+| `job_application` | LinkedOut iş ilanı (görsel yoksa oyunun kendi sahte uygulama ekranı çıkar) |
+
+Herhangi bir olay için `<olay>_win` ve `<olay>_lose` koyarsan, sonuç ekranında iyi ya da kötü sonuca göre o görsel gösterilir.
 
 ## Kavga rakibi (kare, ör. 640x640, arka plan şeffaf olursa daha iyi)
 
