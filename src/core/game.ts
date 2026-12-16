@@ -44,7 +44,7 @@ export const BASE_HAND_SIZE = 8;
 export const MAX_PLAY = 5;
 export const MAX_WILDS = 5;
 export const MAX_CONSUMABLES = 2;
-export const START_MONEY = 4;
+export const START_MONEY = 7;
 export const BASE_INTEREST_CAP = 5;
 export const SPECTRAL_THRESHOLD = 0.25;
 
