@@ -38,6 +38,8 @@ import { randomSeed } from '../core/rng';
 import type { GameState, ScoreEvent, ScoreResult } from '../core/types';
 import { WILD_LIST } from '../core/wildcards';
 import { BossIntroScreen } from './BossIntroScreen';
+import { BossSpeech, type BossLine } from './BossSpeech';
+import { bossDialogue, pickBossLine } from './bossDialogue';
 import { BlindSelect, CashoutScreen, EndScreen } from './screens';
 import { HandArea } from './HandArea';
 import { OddsLab } from './OddsLab';
@@ -128,6 +130,10 @@ export default function GamePage() {
   const alive = useRef(true);
   /** Hands remaining before a portrait-boss laugh may fire again (0 = allowed). */
   const bossLaughCooldown = useRef(0);
+  /** Taunts said this blind, so repeated jabs pick different lines. */
+  const bossTaunts = useRef(0);
+  const [bossLine, setBossLine] = useState<BossLine | null>(null);
+  const clearBossLine = useCallback(() => setBossLine(null), []);
   const busy = anim !== null;
 
   const [flyScore, setFlyScore] = useState<{ amount: number; token: number } | null>(null);
@@ -317,26 +323,43 @@ export default function GamePage() {
 
     const bossId = state.round?.blind.boss;
     const bossDef = bossId ? BOSSES[bossId] : null;
-    if (bossDef?.laughClip || bossDef?.defeatClip) {
-      if (report.outcome === 'won' && bossDef.defeatClip) {
+    const talks = !!bossDialogue(bossId);
+    if (bossId && bossDef && (bossDef.laughClip || bossDef.defeatClip || talks)) {
+      if (report.outcome === 'won') {
         if (bossDef.laughClip) stopFx(bossDef.laughClip);
-        playFx(bossDef.defeatClip as FxName, null, { viewport: true, scale: 0.9, maxSize: 640 });
-      } else if (bossDef.laughClip) {
+        if (bossDef.defeatClip) playFx(bossDef.defeatClip as FxName, null, { viewport: true, scale: 0.9, maxSize: 640 });
+        const text = pickBossLine(bossId, 'defeat', state.seed, state.ante);
+        if (text) setBossLine({ boss: bossId, text, mood: 'defeated', token: Date.now() });
+      } else if (report.outcome !== 'lost') {
         const laughTick = tickBossLaughCooldown(
           bossLaughCooldown.current,
           shouldBossLaugh({ outcome: report.outcome, total: result.total, target }),
         );
         bossLaughCooldown.current = laughTick.next;
         if (laughTick.play) {
-          playFx(bossDef.laughClip as FxName, null, {
-            viewport: true,
-            scale: 0.85,
-            maxSize: 560,
-            loop: true,
-            skippable: true,
-            durationMs: 5000,
-          });
+          if (bossDef.laughClip) {
+            playFx(bossDef.laughClip as FxName, null, {
+              viewport: true,
+              scale: 0.85,
+              maxSize: 560,
+              loop: true,
+              skippable: true,
+              durationMs: 5000,
+            });
+          }
+          const text = pickBossLine(bossId, 'taunt', state.seed, state.ante, bossTaunts.current++);
+          if (text) setBossLine({ boss: bossId, text, mood: 'laughing', token: Date.now() });
         }
+      } else if (bossDef.laughClip) {
+        // The boss ends the run: laugh over the summary (its line is on the end screen).
+        playFx(bossDef.laughClip as FxName, null, {
+          viewport: true,
+          scale: 0.85,
+          maxSize: 560,
+          loop: true,
+          skippable: true,
+          durationMs: 5000,
+        });
       }
     }
 
@@ -426,6 +449,7 @@ export default function GamePage() {
       next.round!.hand.forEach((_, i) => sfx.deal(i));
       if (next.round!.blind.boss) {
         bossLaughCooldown.current = 0;
+        bossTaunts.current = 0;
         reactFace({ type: 'boss_intro' });
       } else {
         resetFaces();
@@ -632,7 +656,7 @@ export default function GamePage() {
       </section>
 
       {bossIntro && (
-        <BossIntroScreen blind={bossIntro} speed={settings.speed} onFight={finishBossIntro} />
+        <BossIntroScreen blind={bossIntro} seed={state.seed} speed={settings.speed} onFight={finishBossIntro} />
       )}
 
       {isOver && !anim && (
@@ -652,6 +676,8 @@ export default function GamePage() {
 
       {modal === 'deck' && <DeckView state={state} onClose={() => setModal(null)} />}
       {modal === 'info' && <RunInfo state={state} onClose={() => setModal(null)} />}
+
+      {bossLine && <BossSpeech line={bossLine} speed={settings.speed} onDone={clearBossLine} />}
 
       {flyScore && <ScoreFly amount={flyScore.amount} token={flyScore.token} />}
 

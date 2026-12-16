@@ -5,7 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Card } from '../core/cards';
 import type { GameState } from '../core/types';
 import { isDebuffed } from '../core/scoring';
-import { scoreContext } from '../core/game';
+import { hocaRequiredCards, scoreContext } from '../core/game';
 import { CardBack, PlayingCard } from '../ui/PlayingCard';
 import type { ScoringAnim } from './GamePage';
 
@@ -127,7 +127,10 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
     onReorder(arrayMove(ids, from, to));
   };
 
-  const canPlay = !busy && selected.length > 0 && (round?.handsLeft ?? 0) > 0;
+  // Matematik Hocası: the Play button waits for exactly 5 cards (or the whole hand).
+  const hocaNeed = round?.blind.boss === 'hoca' ? hocaRequiredCards(round.hand.length) : null;
+  const canPlay =
+    !busy && selected.length > 0 && (round?.handsLeft ?? 0) > 0 && (hocaNeed === null || selected.length === hocaNeed);
   const canDiscard =
     !busy &&
     selected.length > 0 &&
@@ -179,7 +182,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
           </button>
         </div>
         <button type="button" className="btn btn-crimson btn-lg act-play" onClick={onPlay} disabled={!canPlay}>
-          Play hand
+          {hocaNeed !== null && selected.length !== hocaNeed ? `Pick ${hocaNeed}` : 'Play hand'}
         </button>
         <button type="button" className="btn btn-teal btn-lg act-discard" onClick={onDiscard} disabled={!canDiscard}>
           Discard

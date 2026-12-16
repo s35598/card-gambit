@@ -148,6 +148,8 @@ export interface RoundState {
    * Re-rolled at the start of each scoring hand; cleared when played/discarded.
    */
   faceDownIds: string[];
+  /** Gece Bekçisi: held cards chased off after the last hand (for the UI; missing in old saves). */
+  chasedIds?: string[];
   /** How many discard actions happened this blind (for no-discard achievements). */
   discardsUsed: number;
 }

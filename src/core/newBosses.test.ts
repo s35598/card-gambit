@@ -164,9 +164,7 @@ describe('Bingöl', () => {
   });
 
   it('re-rolls the lake suit after each continuing hand', () => {
-    const seed = ['BG0', 'BG1', 'BG2', 'BG3', 'BG4', 'BG5', 'BG6', 'BG7', 'BG8', 'BG9', 'BGA', 'BGB', 'BGC', 'BGD', 'BGE', 'BGF'].find(
-      (s) => bossForAnte(s, 2) === 'bingol',
-    );
+    const seed = Array.from({ length: 200 }, (_, i) => `BG${i}`).find((s) => bossForAnte(s, 2) === 'bingol');
     expect(seed).toBeTruthy();
     let g = newGame(seed!);
     g.ante = 2;

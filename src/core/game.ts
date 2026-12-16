@@ -5,6 +5,9 @@ import {
   hasInventoryCheck,
   lakeSuitForHand,
   type BlindInfo,
+  BEKCI_CHASED,
+  HOCA_CARDS,
+  rentRaise,
 } from './blinds';
 import { cardCode, RANKS, SUITS, type Card } from './cards';
 import { START_DECKS, startDeckOf, type StartDeckId } from './decks';
@@ -283,7 +286,21 @@ export function playBlockReason(state: GameState, ids: string[]): string | null 
   if (ids.length === 0) return 'Select 1 to 5 cards to play.';
   if (ids.length > MAX_PLAY) return `You can play at most ${MAX_PLAY} cards.`;
   if (round.handsLeft <= 0) return 'No hands left.';
+  if (round.blind.boss === 'hoca') {
+    const need = hocaRequiredCards(round.hand.length);
+    if (ids.length !== need) return `Matematik Hocası: play exactly ${need} cards.`;
+  }
   return null;
+}
+
+/** Matematik Hocası: cards every hand must use (5, or the whole hand when fewer are held). */
+export function hocaRequiredCards(handLength: number): number {
+  return Math.min(HOCA_CARDS, handLength);
+}
+
+/** Gece Bekçisi: pick up to `count` random held cards to chase off. */
+export function pickChasedIds(hand: string[], rng: Rng, count = BEKCI_CHASED): string[] {
+  return pickFaceDownIds(hand, rng, count);
 }
 
 export function discardBlockReason(state: GameState, ids: string[]): string | null {
@@ -346,6 +363,7 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
   if (block) fail(block);
   const state = clone(prev);
   const round = state.round!;
+  round.chasedIds = [];
 
   // Mid-run saves from before disabledWildUid existed still need a target.
   if (round.blind.boss === 'the_static' && state.wilds.length > 0) {
@@ -434,6 +452,19 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
     outcome = 'won';
     winRound(state, round, true);
   } else {
+    if (round.blind.boss === 'emlakci') {
+      // Kira Zammı: the landlord raises the rent after every hand that falls short.
+      round.blind.target += rentRaise(blindInfo(state.seed, state.ante, 'boss').target);
+    }
+    if (round.blind.boss === 'bekci' && round.hand.length > 0) {
+      // Düdük: the watchman chases off random held cards before the refill.
+      const whistle = new Rng(round.rngState);
+      const chased = new Set(pickChasedIds(round.hand, whistle));
+      round.rngState = whistle.state;
+      round.hand = round.hand.filter((id) => !chased.has(id));
+      round.faceDownIds = round.faceDownIds.filter((id) => !chased.has(id));
+      round.chasedIds = [...chased];
+    }
     drawUp(round);
     const outOfCards = round.hand.length === 0;
     if (round.handsLeft <= 0 || outOfCards) {

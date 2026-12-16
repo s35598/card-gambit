@@ -560,4 +560,10 @@ export const sfx = {
   thud: () => {
     gated('thud', () => thump(52, 0.24));
   },
+  /** Typewriter blip for boss dialogue; `pitch` gives each boss its own voice. */
+  talk: (pitch = 1) => {
+    gated('talk', () =>
+      tone({ freq: 260 * pitch + Math.random() * 40, duration: 0.035, volume: 0.045, type: 'square', filterFreq: 1800 }),
+    );
+  },
 };

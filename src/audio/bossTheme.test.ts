@@ -12,6 +12,11 @@ const THEMED_BOSSES: Array<{ id: BossId; theme: BossMusicThemeId }> = [
   { id: 'bingol', theme: 'boss_bingol' },
   { id: 'jojo', theme: 'boss_jojo' },
   { id: 'kopek', theme: 'boss_kopek' },
+  { id: 'emlakci', theme: 'boss_emlakci' },
+  { id: 'hoca', theme: 'boss_hoca' },
+  { id: 'bekci', theme: 'boss_bekci' },
+  { id: 'okey_dayi', theme: 'boss_okey_dayi' },
+  { id: 'kaynana', theme: 'boss_kaynana' },
 ];
 
 describe('bossMusicTheme selection', () => {
