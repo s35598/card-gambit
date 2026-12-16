@@ -35,6 +35,8 @@ import {
   TUTORIAL_TR,
 } from './tr/data';
 import { WILDS_TR } from './tr/wilds';
+import { EVENT_TR } from './tr/events';
+import { EVENTS, type EventId } from '../core/events';
 
 type Entry = { target: Record<string, unknown>; en: Record<string, unknown>; tr: () => Record<string, unknown> };
 
@@ -106,6 +108,7 @@ for (const id of Object.keys(SERVICES) as ServiceId[]) {
 }
 for (const a of ACHIEVEMENTS) register(a, () => ACHIEVEMENT_TR[a.id]);
 for (const s of TUTORIAL_STEPS) register(s, () => TUTORIAL_TR[s.id]);
+for (const id of Object.keys(EVENTS) as EventId[]) register(EVENTS[id], () => EVENT_TR[id]);
 
 function apply(lang: Lang): void {
   for (const e of entries) Object.assign(e.target, lang === 'tr' ? e.tr() : e.en);

@@ -1,0 +1,408 @@
+/* Casino events between blinds, with the bar-fight and street-race mini games. */
+
+.event-backdrop {
+  z-index: 210;
+}
+.event-panel {
+  width: min(640px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.event-scene {
+  margin: -4px -4px 2px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid rgba(217, 164, 65, 0.45);
+  aspect-ratio: 16 / 9;
+  max-height: 34dvh;
+  background: #0a2b2b;
+  display: grid;
+  place-items: center;
+}
+.event-scene-svg,
+.event-scene-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.event-kicker {
+  font-size: 9px;
+  color: var(--teal-bright);
+  letter-spacing: 1px;
+}
+.event-title {
+  margin: 0;
+  color: var(--gold-bright);
+  font-size: clamp(14px, 2.6vw, 20px);
+}
+.event-text {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.2;
+}
+.event-choices {
+  display: grid;
+  gap: 8px;
+}
+.event-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+}
+.event-choice-label {
+  font-size: clamp(9px, 1.7vw, 12px);
+}
+.event-choice-text {
+  font-family: var(--font-body);
+  font-size: 19px;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+.event-result {
+  font-size: 21px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  animation: pop-in 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.event-result.good {
+  background: rgba(43, 179, 163, 0.14);
+  border: 2px solid rgba(98, 240, 217, 0.4);
+}
+.event-result.bad {
+  background: rgba(163, 20, 44, 0.16);
+  border: 2px solid rgba(232, 51, 79, 0.45);
+}
+.event-money {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--money);
+}
+.event-result.bad .event-money {
+  color: var(--crimson-bright);
+}
+.event-continue {
+  align-self: flex-end;
+}
+
+/* ---- Fight ---- */
+.fight {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fight-bars {
+  display: flex;
+  justify-content: space-between;
+}
+.hp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hp.right {
+  flex-direction: row-reverse;
+}
+.hp-label {
+  font-size: 10px;
+}
+.hp-heart {
+  font-size: 22px;
+  color: #3b2a2e;
+}
+.hp-heart.on {
+  color: var(--crimson-bright);
+  text-shadow: 0 0 6px rgba(232, 51, 79, 0.6);
+}
+.fight-ring {
+  position: relative;
+  height: clamp(200px, 36dvh, 300px);
+  border-radius: 10px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 20%, rgba(255, 211, 107, 0.18), transparent 60%),
+    linear-gradient(180deg, #2a1a12 0%, #1a1d29 60%, #12141d 100%);
+  border: 3px solid #5c3a12;
+  display: grid;
+  place-items: end center;
+}
+.fight-foe {
+  width: min(70%, 280px);
+  aspect-ratio: 1;
+}
+.fight-foe svg,
+.fight-foe img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.fight-ring.phase-windup .fight-foe {
+  animation: fight-wind 0.12s steps(2) infinite;
+}
+.fight-ring.phase-punch .fight-foe {
+  transform: scale(1.12) translateY(4%);
+}
+.fight-ring.phase-hit .fight-foe {
+  animation: fight-hit 0.3s ease-out;
+}
+.fight-ring.phase-punch {
+  animation: fight-shake 0.25s ease-out;
+}
+@keyframes fight-wind {
+  50% { transform: translateX(-3px) rotate(-2deg); }
+}
+@keyframes fight-hit {
+  30% { transform: translateX(14px) rotate(6deg); filter: brightness(1.6); }
+}
+@keyframes fight-shake {
+  25% { transform: translate(-6px, 3px); }
+  50% { transform: translate(5px, -2px); }
+  75% { transform: translate(-2px, 1px); }
+}
+.fight-tell {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 44px;
+  color: var(--gold-bright);
+  text-shadow: 3px 3px 0 #b0222f;
+  animation: pop-in 0.15s ease-out;
+}
+.fight-open {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: var(--teal-bright);
+  background: rgba(3, 16, 18, 0.8);
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.fight-flash {
+  position: absolute;
+  top: 34%;
+  right: 8%;
+  font-size: clamp(14px, 3vw, 22px);
+  color: var(--cream);
+  text-shadow: 3px 3px 0 #b0222f;
+  animation: pop-in 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.fight-end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(20px, 5vw, 36px);
+  background: rgba(3, 16, 18, 0.45);
+}
+.fight-end.win {
+  color: var(--gold-bright);
+}
+.fight-end.lose {
+  color: var(--crimson-bright);
+}
+.fight-help,
+.race-help {
+  margin: 0;
+  font-size: 19px;
+  color: var(--cream-dim);
+}
+.fight-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.fight-btn {
+  padding: 16px 8px;
+  font-size: clamp(11px, 2vw, 14px);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* ---- Race ---- */
+.race {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.race-track {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 6px 0;
+  border-radius: 8px;
+  background: #23283a;
+  border: 3px solid #1a1d29;
+  overflow: hidden;
+}
+.race-lane {
+  position: relative;
+  height: clamp(34px, 7dvh, 50px);
+  background: repeating-linear-gradient(90deg, #2e3448 0 22px, #2a2f42 22px 44px);
+  border-bottom: 2px dashed rgba(243, 230, 200, 0.25);
+}
+.race-lane.mine {
+  background: repeating-linear-gradient(90deg, #3b3a2a 0 22px, #36352a 22px 44px);
+}
+.race-lane-n {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9px;
+  color: var(--cream-dim);
+  z-index: 1;
+}
+.race-car {
+  position: absolute;
+  top: 6%;
+  height: 88%;
+  aspect-ratio: 39 / 10;
+  margin-left: 16px;
+}
+.race-car svg,
+.race-car img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.race-puff {
+  position: absolute;
+  left: -10px;
+  top: 55%;
+  width: 10px;
+  height: 10px;
+  background: rgba(243, 230, 200, 0.7);
+  animation: race-puff 0.35s ease-out forwards;
+}
+@keyframes race-puff {
+  to { transform: translate(-16px, -6px) scale(1.8); opacity: 0; }
+}
+.race-finish {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 6%;
+  width: 8px;
+  background: repeating-linear-gradient(180deg, #fff6e0 0 6px, #1a1d29 6px 12px);
+}
+.race-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(28px, 6vw, 44px);
+  color: var(--gold-bright);
+  text-shadow: 3px 3px 0 #b0222f;
+  background: rgba(3, 16, 18, 0.35);
+}
+.race-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.race-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  background: rgba(3, 16, 18, 0.6);
+  border: 2px solid rgba(217, 164, 65, 0.3);
+  border-radius: 8px;
+  color: var(--cream);
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+.race-pick.on {
+  border-color: var(--gold-bright);
+  box-shadow: var(--glow-gold);
+}
+.race-pick-car {
+  width: 78px;
+  aspect-ratio: 39 / 10;
+}
+.race-pick-car svg,
+.race-pick-car img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+.race-pick-name {
+  font-size: 8px;
+  text-align: center;
+  line-height: 1.4;
+}
+.race-pick-pay {
+  font-size: 18px;
+  color: var(--money);
+}
+.race-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.race-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+.race-boost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 9px;
+}
+.race-boost-bar {
+  flex: 1;
+  height: 12px;
+  background: #1a1d29;
+  border: 2px solid rgba(243, 230, 200, 0.3);
+}
+.race-boost-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--crimson-bright));
+}
+.race-gas {
+  padding: 16px 22px;
+  font-size: 14px;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+@media (max-width: 560px) {
+  .event-text {
+    font-size: 19px;
+  }
+  .race-picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .race-car {
+    top: 20%;
+    height: 60%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fight-ring.phase-windup .fight-foe,
+  .fight-ring.phase-hit .fight-foe,
+  .fight-ring.phase-punch {
+    animation: none;
+  }
+}

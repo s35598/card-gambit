@@ -1,3 +1,5 @@
+import { eventChoices } from './events';
+import { chooseEvent, dismissEvent } from './game';
 import { describe, expect, it } from 'vitest';
 import { blindInfo, bossForAnte } from './blinds';
 import {
@@ -163,6 +165,10 @@ describe('run flow', () => {
       let s = newGame(seed);
       let guard = 0;
       while (s.phase !== 'game_over' && s.phase !== 'victory' && guard++ < 400) {
+        if (s.phase === 'blind_select' && s.event) {
+          const choices = eventChoices(s, s.event.id);
+          s = dismissEvent(chooseEvent(s, choices[choices.length - 1].id).state);
+        }
         if (s.phase === 'blind_select') s = startRound(s);
         else if (s.phase === 'round') s = playBest(s).state;
         else if (s.phase === 'cashout') s = cashOut(s);

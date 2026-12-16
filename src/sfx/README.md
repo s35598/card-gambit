@@ -56,5 +56,9 @@ Bu klasöre yuva adıyla bir ses dosyası koy (`.mp3`, `.ogg`, `.m4a` ya da `.wa
 | `side_win` | Yan oyunda kazanma |
 | `side_lose` | Yan oyunda kaybetme |
 | `jackpot` | Büyük ikramiye (üç 7 ya da tam 7 bahsi) |
+| `event_sting` | Kumarhane olayı açılır |
+| `punch` | Kavgada yumruk isabet eder |
+| `block` | Kavgada yumruk gardı vurur |
+| `engine` | Yarış arabası motoru (yarış boyunca tekrar eder) |
 
 Boss sinematik klipleri (gülme, yenilme) kendi kayıtlı seslerini `public/fx/` altından çalmaya devam eder.

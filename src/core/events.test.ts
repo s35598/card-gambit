@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { chooseEvent, dismissEvent, GameError, leaveShop, newGame, skipBlind, startRound, BASE_HANDS, BASE_DISCARDS } from './game';
+import {
+  EVENT_IDS,
+  eventChoices,
+  eventScale,
+  RACE_CARS,
+  raceFinish,
+  rollEvent,
+  type EventId,
+} from './events';
+import type { GameState } from './types';
+
+/** Blind select with this event waiting. */
+function withEvent(id: EventId, money = 20, ante = 2, seed = 'EVT-1'): GameState {
+  return { ...newGame(seed), ante, money, event: { id, result: null }, eventsSeen: [id] };
+}
+
+/** A shop right before leaving the given blind. */
+function shopAt(seed: string, blindIndex: number): GameState {
+  return { ...newGame(seed), phase: 'shop', blindIndex, shop: { items: [], rerolls: 0, anteSpecialIndex: null } };
+}
+
+describe('when events happen', () => {
+  it('always after a boss, sometimes after other blinds', () => {
+    let afterBoss = 0;
+    let afterSmall = 0;
+    for (let i = 0; i < 400; i++) {
+      if (leaveShop(shopAt(`EV-${i}`, 2)).event) afterBoss++;
+      if (leaveShop(shopAt(`EV-${i}`, 0)).event) afterSmall++;
+    }
+    expect(afterBoss).toBe(400);
+    expect(afterSmall).toBeGreaterThan(40);
+    expect(afterSmall).toBeLessThan(130);
+  });
+
+  it('does not repeat an event until all were seen', () => {
+    const base = newGame('EV-SEEN');
+    const seen = EVENT_IDS.filter((id) => id !== 'bartender');
+    expect(rollEvent({ ...base, eventsSeen: seen }, true)).toBe('bartender');
+  });
+
+  it('blocks the blind until the event is closed', () => {
+    const s = withEvent('lucky_table');
+    expect(() => startRound(s)).toThrow(GameError);
+    expect(() => skipBlind(s)).toThrow(GameError);
+    expect(() => dismissEvent(s)).toThrow(GameError);
+    const done = dismissEvent(chooseEvent(s, 'cash').state);
+    expect(done.event).toBeNull();
+    expect(startRound(done).phase).toBe('round');
+  });
+
+  it('every event offers a free way out', () => {
+    for (const id of EVENT_IDS) {
+      const s = withEvent(id, 0);
+      const free = eventChoices(s, id).filter((c) => !c.cost && !c.minigame);
+      expect(free.length, id).toBeGreaterThan(0);
+      const r = chooseEvent(s, free[free.length - 1].id);
+      expect(r.state.money).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe('event choices', () => {
+  it('lucky table gives an extra hand next blind, once', () => {
+    const s = dismissEvent(chooseEvent(withEvent('lucky_table'), 'extra_hand').state);
+    const round = startRound(s);
+    expect(round.round!.handsLeft).toBe(BASE_HANDS + 1);
+    expect(round.nextBlindMods).toBeNull();
+  });
+
+  it('losing a fight costs a discard next blind; winning pays', () => {
+    const lost = chooseEvent(withEvent('bar_fight', 10), 'fight', { won: false });
+    expect(lost.result.good).toBe(false);
+    expect(lost.state.money).toBe(8);
+    expect(startRound(dismissEvent(lost.state)).round!.discardsLeft).toBe(BASE_DISCARDS - 1);
+    const won = chooseEvent(withEvent('bar_fight', 10), 'fight', { won: true });
+    expect(won.state.money).toBe(10 + eventScale(2) + 1);
+  });
+
+  it('the coin flip is double or nothing on the stake', () => {
+    let wins = 0;
+    for (let i = 0; i < 300; i++) {
+      const r = chooseEvent(withEvent('stranger_bet', 20, 2, `FLIP-${i}`), 'accept');
+      expect(Math.abs(r.result.money)).toBe(eventScale(2));
+      if (r.result.money > 0) wins++;
+    }
+    expect(wins).toBeGreaterThan(110);
+    expect(wins).toBeLessThan(190);
+  });
+
+  it('costed choices need the money', () => {
+    expect(() => chooseEvent(withEvent('police_raid', 1), 'bribe')).toThrow(GameError);
+    expect(() => chooseEvent(withEvent('card_sharp', 2), 'deal')).toThrow(GameError);
+  });
+
+  it('the card sharp enhances a deck card unless caught', () => {
+    let enhanced = 0;
+    for (let i = 0; i < 50; i++) {
+      const s = withEvent('card_sharp', 20, 2, `SHARP-${i}`);
+      const r = chooseEvent(s, 'deal');
+      const before = s.deck.filter((c) => c.enhancement).length;
+      const after = r.state.deck.filter((c) => c.enhancement).length;
+      if (after > before) enhanced++;
+    }
+    expect(enhanced).toBeGreaterThan(30);
+  });
+
+  it('the bartender levels up a hand', () => {
+    const s = withEvent('bartender');
+    const r = chooseEvent(s, 'level');
+    const total = (g: GameState) => Object.values(g.handLevels).reduce((a, b) => a + b, 0);
+    expect(total(r.state)).toBe(total(s) + 1);
+  });
+
+  it('the race pays the car odds and loses money without boost on average', () => {
+    let net = 0;
+    let boosted = 0;
+    for (let i = 0; i < 1500; i++) {
+      const car = i % RACE_CARS.length;
+      const s = withEvent('street_race', 40, 2, `RACE-${i}`);
+      net += chooseEvent(s, 'race', { car, boost: 0 }).result.money;
+      boosted += chooseEvent(s, 'race', { car, boost: 1 }).result.money;
+    }
+    expect(net).toBeLessThan(0);
+    expect(boosted).toBeGreaterThan(net);
+    // Even a perfect boost stays close to break-even.
+    expect(boosted / (1500 * eventScale(2))).toBeLessThan(0.25);
+  });
+
+  it('race result is the same for the same seed, car and boost', () => {
+    const s = withEvent('street_race');
+    expect(raceFinish(s, 1, 0.5)).toEqual(raceFinish(s, 1, 0.5));
+  });
+});
