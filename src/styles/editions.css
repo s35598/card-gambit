@@ -1,0 +1,168 @@
+/* ===== Wild Card editions (Foil, Holographic, Polychrome, Negative) =====
+   Pixel-style shine: hard-edged diagonal bands instead of soft gradients,
+   stepped animation so it flickers like an old handheld screen. */
+
+.wc-ed .wc-frame {
+  --ed-edge: #9fe8ff;
+  box-shadow:
+    0 0 0 2px var(--ed-edge),
+    0 0 0 4px #1a1d29,
+    0 0 16px var(--ed-edge),
+    0 6px 14px rgba(0, 0, 0, 0.55);
+}
+.wc-ed-foil .wc-frame {
+  --ed-edge: #9fe8ff;
+}
+.wc-ed-holo .wc-frame {
+  --ed-edge: #ff7ab8;
+}
+.wc-ed-polychrome .wc-frame {
+  --ed-edge: #ffe27a;
+  animation: ed-poly-edge 2.4s steps(8) infinite;
+}
+.wc-ed-negative .wc-frame {
+  --ed-edge: #b7a6ff;
+}
+.wc-ed-negative .wc-img,
+.wc-ed-negative .wc-placeholder {
+  filter: invert(1) hue-rotate(180deg) saturate(1.2);
+}
+
+.wc-edition-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background-size: 300% 300%;
+  animation: ed-sweep 2.8s steps(14) infinite;
+}
+.wc-ed-foil .wc-edition-fx {
+  background-image: repeating-linear-gradient(
+    120deg,
+    transparent 0 10px,
+    rgba(159, 232, 255, 0.45) 10px 14px,
+    transparent 14px 22px,
+    rgba(255, 255, 255, 0.55) 22px 24px,
+    transparent 24px 40px
+  );
+  mix-blend-mode: screen;
+}
+.wc-ed-holo .wc-edition-fx {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 122, 184, 0.4) 0 6px,
+      rgba(98, 240, 217, 0.35) 6px 12px,
+      rgba(199, 125, 255, 0.35) 12px 18px,
+      transparent 18px 30px
+    );
+  mix-blend-mode: color-dodge;
+  opacity: 0.75;
+}
+.wc-ed-polychrome .wc-edition-fx {
+  background-image: repeating-linear-gradient(
+    100deg,
+    rgba(232, 51, 79, 0.45) 0 8px,
+    rgba(255, 210, 63, 0.45) 8px 16px,
+    rgba(79, 209, 120, 0.45) 16px 24px,
+    rgba(79, 141, 255, 0.45) 24px 32px,
+    rgba(199, 125, 255, 0.45) 32px 40px
+  );
+  mix-blend-mode: overlay;
+}
+.wc-ed-negative .wc-edition-fx {
+  background-image: repeating-linear-gradient(
+    120deg,
+    transparent 0 16px,
+    rgba(183, 166, 255, 0.35) 16px 20px,
+    transparent 20px 36px
+  );
+  mix-blend-mode: screen;
+}
+
+.wc-edition-badge {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 3;
+  font-size: calc(var(--wc-w, 74px) / 15);
+  padding: 2px 4px;
+  background: #1a1d29;
+  color: var(--ed-edge, #9fe8ff);
+  border: 1px solid var(--ed-edge, #9fe8ff);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.wc-ed-foil .wc-edition-badge {
+  --ed-edge: #9fe8ff;
+}
+.wc-ed-holo .wc-edition-badge {
+  --ed-edge: #ff7ab8;
+}
+.wc-ed-polychrome .wc-edition-badge {
+  --ed-edge: #ffe27a;
+}
+.wc-ed-negative .wc-edition-badge {
+  --ed-edge: #b7a6ff;
+}
+
+@keyframes ed-sweep {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 100% 100%;
+  }
+}
+@property --ed-edge {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #9fe8ff;
+}
+@keyframes ed-poly-edge {
+  0% {
+    --ed-edge: #e8334f;
+  }
+  25% {
+    --ed-edge: #ffd23f;
+  }
+  50% {
+    --ed-edge: #4fd178;
+  }
+  75% {
+    --ed-edge: #4f8dff;
+  }
+  100% {
+    --ed-edge: #c77dff;
+  }
+}
+
+/* ===== Card seals ===== */
+.pc-seal {
+  position: absolute;
+  right: 6%;
+  top: 38%;
+  width: 1.15em;
+  height: 1.15em;
+  z-index: 2;
+  filter: drop-shadow(1px 1px 0 rgba(26, 29, 41, 0.55));
+  pointer-events: none;
+}
+
+.cashout-seal {
+  margin: 0 0 8px;
+  color: #b8d4ff;
+  font-size: 0.95rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wc-edition-fx,
+  .wc-ed-polychrome .wc-frame {
+    animation: none;
+  }
+}

@@ -2,6 +2,7 @@ import { ENHANCEMENT_INFO, RANKS, SUITS, type Card, type Enhancement } from './c
 import { HAND_TYPES, type HandType } from './hands';
 import type { Rng } from './rng';
 import { playbookWeights, rarityWeights } from './shopOdds';
+import { rollTarot, tarotConsumable, type TarotId } from './tarot';
 import type { ConsumableId, PackFamily, PackId, PackOption, PackSize, WildId } from './types';
 import { WILD_LIST, type Rarity } from './wildcards';
 
@@ -58,6 +59,13 @@ const FAMILY: Record<
     colors: ['#5c3412', '#0f4a46'],
     blurb: 'Enhanced cards for your deck',
   },
+  arcana: {
+    baseName: 'Arcana Pack',
+    basePrice: 4,
+    glyph: '☾',
+    colors: ['#2a1a5e', '#5e0f3f'],
+    blurb: 'Tarot cards to use mid-round',
+  },
 };
 
 function makeId(family: PackFamily, size: PackSize): PackId {
@@ -81,7 +89,7 @@ function buildPack(family: PackFamily, size: PackSize): PackDef {
   };
 }
 
-export const PACK_LIST: readonly PackDef[] = (['joker', 'standard', 'playbook', 'enhancement'] as PackFamily[]).flatMap((family) =>
+export const PACK_LIST: readonly PackDef[] = (['joker', 'standard', 'playbook', 'enhancement', 'arcana'] as PackFamily[]).flatMap((family) =>
   (['normal', 'jumbo', 'mega'] as PackSize[]).map((size) => buildPack(family, size)),
 );
 
@@ -93,6 +101,7 @@ export const PACK_FAMILY_WEIGHTS: Record<PackFamily, number> = {
   standard: 25,
   playbook: 15,
   enhancement: 20,
+  arcana: 15,
 };
 
 /** Relative odds for pack size. */
@@ -164,6 +173,7 @@ export function generatePackOptions(rng: Rng, pack: PackDef, ctx: PackGenContext
   const takenWilds = new Set<WildId>();
   const takenHands = new Set<HandType>();
   const takenEnh = new Set<Enhancement>();
+  const takenTarots = new Set<TarotId>();
 
   for (let i = 0; i < pack.options; i++) {
     switch (pack.family) {
@@ -178,6 +188,12 @@ export function generatePackOptions(rng: Rng, pack: PackDef, ctx: PackGenContext
         const id = pickPlaybook(rng, ctx.typeCounts, takenHands);
         takenHands.add(id.slice('playbook:'.length) as HandType);
         options.push({ kind: 'consumable', id });
+        break;
+      }
+      case 'arcana': {
+        const id = rollTarot(rng, takenTarots);
+        takenTarots.add(id);
+        options.push({ kind: 'consumable', id: tarotConsumable(id) });
         break;
       }
       case 'standard': {

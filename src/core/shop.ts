@@ -1,9 +1,11 @@
-import type { Enhancement } from './cards';
+import type { Enhancement, Seal } from './cards';
 import { ENHANCEMENT_INFO } from './cards';
+import { editionPrice, rollEdition, SEAL_INFO } from './editions';
 import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { PACKS, rollPackId } from './packs';
 import { streamRng } from './rng';
 import { mostPlayedHand, playbookWeights, rarityWeights } from './shopOdds';
+import { rollTarot, tarotConsumable, tarotOf, tarotPrice } from './tarot';
 import type { ConsumableId, PackId, ServiceId, ShopItem, ShopState, WildId, WildInstance } from './types';
 import { sumModifier, WILD_LIST, type Rarity } from './wildcards';
 
@@ -17,6 +19,10 @@ export const PLAYBOOK_SLOT_CHANCE = 0.3;
 export const SPECIAL_PLAYBOOK_CHANCE = 0.4;
 /** At most this many Playbooks (featured one included) in a single shop. */
 export const MAX_SHOP_PLAYBOOKS = 1;
+/** Chance a regular goods slot that is not a Playbook rolls a Tarot card. */
+export const TAROT_SLOT_CHANCE = 0.3;
+/** At most this many Tarot cards in a single shop. */
+export const MAX_SHOP_TAROTS = 1;
 
 /** Playbooks get pricier as the run goes on: $5 at antes 1-3, $6 at 4-6, $7 at 7-9... */
 export function playbookPrice(ante: number): number {
@@ -34,8 +40,22 @@ export interface ServiceDef {
   /** How many cards the player picks from their deck. */
   picks: number;
   enhancement?: Enhancement;
+  seal?: Seal;
   glyph: string;
 }
+
+/** Chance a regular deck-service slot is swapped for a seal service. */
+export const SEAL_SERVICE_CHANCE = 0.15;
+
+const seal = (sl: Seal, price: number, glyph: string): ServiceDef => ({
+  id: `seal:${sl}` as ServiceId,
+  name: SEAL_INFO[sl].name,
+  text: `Put a ${SEAL_INFO[sl].name} on 1 card in your deck (replaces any seal it had).`,
+  price,
+  picks: 1,
+  seal: sl,
+  glyph,
+});
 
 const kit = (e: Enhancement, name: string, price: number, glyph: string): ServiceDef => ({
   id: `kit:${e}` as ServiceId,
@@ -70,24 +90,38 @@ export const SERVICES: Record<ServiceId, ServiceDef> = {
     picks: 1,
     glyph: '⎘',
   },
+  'seal:red': seal('red', 6, '●'),
+  'seal:gold': seal('gold', 5, '●'),
+  'seal:blue': seal('blue', 5, '●'),
 };
 
 export const MIN_DECK_SIZE = 20;
 
+/** The hand a Playbook levels up (only meaningful for `playbook:` ids). */
 export function playbookType(id: ConsumableId): HandType {
   return id.slice('playbook:'.length) as HandType;
 }
 
+export function isPlaybook(id: ConsumableId): id is `playbook:${HandType}` {
+  return id.startsWith('playbook:');
+}
+
 export function consumableName(id: ConsumableId): string {
+  const tarot = tarotOf(id);
+  if (tarot) return tarot.name;
   return `${HAND_INFO[playbookType(id)].name} Playbook`;
 }
 
 export function consumableText(id: ConsumableId): string {
+  const tarot = tarotOf(id);
+  if (tarot) return tarot.text;
   const info = HAND_INFO[playbookType(id)];
   return `Level up ${info.name}: [c:+${info.levelChips} Chips] and [m:+${info.levelMult} Mult].`;
 }
 
-const SERVICE_IDS = Object.keys(SERVICES) as ServiceId[];
+/** Regular service pool (seal services are rolled separately, see SEAL_SERVICE_CHANCE). */
+const SERVICE_IDS = (Object.keys(SERVICES) as ServiceId[]).filter((id) => !SERVICES[id].seal);
+const SEAL_IDS = (Object.keys(SERVICES) as ServiceId[]).filter((id) => !!SERVICES[id].seal);
 const KIT_IDS = SERVICE_IDS.filter((id) => id.startsWith('kit:'));
 
 export interface ShopGenOpts {
@@ -118,7 +152,7 @@ function isRareOrBetter(id: WildId): boolean {
   return !!def && (def.rarity === 'rare' || def.rarity === 'legendary');
 }
 
-function pickRareWildItem(rng: ReturnType<typeof streamRng>, ownedIds: Set<WildId>, taken: Set<string>): ShopItem | null {
+export function pickRareWildItem(rng: ReturnType<typeof streamRng>, ownedIds: Set<WildId>, taken: Set<string>): ShopItem | null {
   const pool = WILD_LIST.filter((w) => w.rarity === 'rare' && !ownedIds.has(w.id) && !taken.has(w.id));
   if (pool.length === 0) return null;
   const def = rng.pick(pool);
@@ -132,6 +166,10 @@ function pickPlaybookItem(rng: ReturnType<typeof streamRng>, ante: number, typeC
     HAND_TYPES.map((t) => weights[t]),
   );
   return { kind: 'consumable', id: `playbook:${type}`, price: playbookPrice(ante), sold: false };
+}
+
+function pickTarotItem(rng: ReturnType<typeof streamRng>, ante: number): ShopItem {
+  return { kind: 'consumable', id: tarotConsumable(rollTarot(rng)), price: tarotPrice(ante), sold: false };
 }
 
 function pickServiceItem(rng: ReturnType<typeof streamRng>, taken: Set<string>, kitsOnly = false): ShopItem {
@@ -207,19 +245,45 @@ export function generateShop(
   // Playbook counts toward the per-shop Playbook cap.
   const special = generateAnteSpecial(seed, ante, typeCounts);
   let playbooks = special.kind === 'consumable' ? 1 : 0;
+  let tarots = 0;
 
   for (let i = 0; i < 2; i++) {
-    // Always consume the roll so the slot layout stays stable per seed.
+    // Always consume both rolls so the slot layout stays stable per seed.
     const wantsPlaybook = rng.chance(PLAYBOOK_SLOT_CHANCE);
+    const wantsTarot = rng.chance(TAROT_SLOT_CHANCE);
     if (wantsPlaybook && playbooks < MAX_SHOP_PLAYBOOKS) {
       items.push(pickPlaybookItem(rng, ante, typeCounts));
       playbooks += 1;
+    } else if (wantsTarot && tarots < MAX_SHOP_TAROTS) {
+      items.push(pickTarotItem(rng, ante));
+      tarots += 1;
     } else items.push(pickServiceItem(rng, taken()));
   }
 
   // One or two booster packs.
   const packCount = rng.chance(0.35) ? 2 : 1;
   for (let i = 0; i < packCount; i++) items.push(pickPackItem(rng));
+
+  // Editions and seal services use their own streams so the base shop layout
+  // for a seed stays the same as before they existed.
+  const edRng = streamRng(seed, 'shop-edition', ante, blindIndex, rerolls);
+  for (const it of items) {
+    if (it.kind !== 'wild') continue;
+    const edition = rollEdition(edRng);
+    if (edition) {
+      it.edition = edition;
+      it.price += editionPrice(edition);
+    }
+  }
+  const sealRng = streamRng(seed, 'shop-seal', ante, blindIndex, rerolls);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.kind !== 'service') continue;
+    if (!sealRng.chance(SEAL_SERVICE_CHANCE)) continue;
+    const id = sealRng.pick(SEAL_IDS);
+    if (items.some((o) => o.id === id)) continue;
+    items[i] = { kind: 'service', id, price: SERVICES[id].price, sold: false };
+  }
 
   const anteSpecialIndex = items.length;
   items.push(special);
@@ -228,7 +292,9 @@ export function generateShop(
 }
 
 export function rerollCost(shop: ShopState, wilds: WildInstance[]): number {
-  return Math.max(1, BASE_REROLL + shop.rerolls - sumModifier(wilds, 'rerollDiscount'));
+  if ((shop.freeRerolls ?? 0) > 0) return 0;
+  const paid = shop.rerolls - (shop.freeRerollsUsed ?? 0);
+  return Math.max(1, BASE_REROLL + paid - sumModifier(wilds, 'rerollDiscount'));
 }
 
 export function packName(id: PackId): string {

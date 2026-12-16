@@ -6,6 +6,7 @@ import './styles/theme.css';
 import './styles/cards.css';
 import './styles/wild.css';
 import './styles/goods.css';
+import './styles/editions.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(
