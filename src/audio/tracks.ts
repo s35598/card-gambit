@@ -63,9 +63,9 @@ export const BOSS_THEME_TRACKS = Object.fromEntries(BOSS_SONGS.map((s) => [s.id,
 >;
 
 /** In-run tune for an ante (Endless keeps cycling). */
-export function playTrackForAnte(ante: number | undefined): PlayTrackId {
+export function playTrackForAnte(ante: number | undefined, playlist: readonly PlayTrackId[] = PLAY_PLAYLIST): PlayTrackId {
   const a = Math.max(1, Math.floor(ante ?? 1));
-  return PLAY_PLAYLIST[(a - 1) % PLAY_PLAYLIST.length];
+  return playlist[(a - 1) % playlist.length];
 }
 
 export function isTrackId(id: string): id is TrackId {

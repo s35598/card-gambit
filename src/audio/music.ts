@@ -6,7 +6,7 @@
 
 import { getAudioContext, isAudioUnlocked, onAudioUnlock } from './context';
 import { createLayerBus, scheduleTrackStep, type LayerBus } from './engine';
-import { MUSIC_FILES } from './musicFiles';
+import { MUSIC_FILES, filledFirst } from './musicFiles';
 import { collectUpcomingSteps, loopsCompleted, resetClock, type SequencerClock } from './scheduler';
 import { END_TRACKS, MENU_PLAYLIST, TRACKS, type TrackDef, type TrackId } from './tracks';
 
@@ -105,7 +105,7 @@ interface Layer {
   clock: SequencerClock;
   track: TrackDef;
   /** Set when this layer plays a pre-rendered file instead of the sequencer. */
-  file?: { source: AudioBufferSourceNode | null; failed: boolean };
+  file?: { buffer: AudioBuffer | null; sources: AudioBufferSourceNode[]; nextAt: number; failed: boolean };
 }
 
 let musicMaster: GainNode | null = null;
@@ -186,7 +186,7 @@ function makeLayer(ac: AudioContext, trackId: TrackId, filtered: boolean): Layer
   const layer: Layer = { trackId, bus, clock: resetClock(ac.currentTime), track };
   const path = MUSIC_FILES[trackId];
   if (path) {
-    layer.file = { source: null, failed: false };
+    layer.file = { buffer: null, sources: [], nextAt: 0, failed: false };
     void loadFile(ac, path).then((buffer) => {
       if (!layer.file) return;
       if (!buffer) {
@@ -195,22 +195,54 @@ function makeLayer(ac: AudioContext, trackId: TrackId, filtered: boolean): Layer
         layer.clock = resetClock(ac.currentTime);
         return;
       }
-      const src = ac.createBufferSource();
-      src.buffer = buffer;
-      src.loop = true;
-      src.connect(layer.bus.input);
-      src.start();
-      layer.file.source = src;
+      layer.file.buffer = buffer;
+      startFilePass(ac, layer, ac.currentTime + 0.02);
     });
   }
   return layer;
 }
 
+/**
+ * Songs from music tools usually end on a fade-out, so instead of a hard
+ * loop the next pass starts while the previous one is still fading.
+ */
+const FILE_OVERLAP_SEC = 2.5;
+
+function startFilePass(ac: AudioContext, layer: Layer, when: number) {
+  const file = layer.file;
+  if (!file?.buffer) return;
+  const src = ac.createBufferSource();
+  src.buffer = file.buffer;
+  src.connect(layer.bus.input);
+  src.start(when);
+  src.onended = () => {
+    file.sources = file.sources.filter((s) => s !== src);
+  };
+  file.sources.push(src);
+  const overlap = Math.min(FILE_OVERLAP_SEC, file.buffer.duration / 4);
+  file.nextAt = when + file.buffer.duration - overlap;
+}
+
+function tickFile(ac: AudioContext, layer: Layer) {
+  const file = layer.file;
+  if (!file?.buffer) return;
+  if (ac.currentTime + SCHEDULE_AHEAD < file.nextAt) return;
+  // On the menu, a finished file song hands over to the next menu song.
+  if (scene === 'menu' && layer === active && layer.track.group === 'menu' && filledFirst(MENU_PLAYLIST).length > 1) {
+    file.nextAt = Infinity;
+    crossfadeTo('menu', nextMenuTrack());
+    return;
+  }
+  startFilePass(ac, layer, Math.max(file.nextAt, ac.currentTime + 0.02));
+}
+
 function disposeLayer(layer: Layer) {
-  try {
-    layer.file?.source?.stop();
-  } catch {
-    // never started
+  for (const src of layer.file?.sources ?? []) {
+    try {
+      src.stop();
+    } catch {
+      // never started
+    }
   }
   layer.bus.dispose();
 }
@@ -218,7 +250,10 @@ function disposeLayer(layer: Layer) {
 /* ---------- Sequencing ---------- */
 
 function tickLayer(ac: AudioContext, layer: Layer) {
-  if (layer.file && !layer.file.failed) return;
+  if (layer.file && !layer.file.failed) {
+    tickFile(ac, layer);
+    return;
+  }
   const steps = collectUpcomingSteps(
     layer.clock,
     {
@@ -268,8 +303,9 @@ let preferredTrack: TrackId | null = null;
 let menuIndex = -1;
 
 function nextMenuTrack(): TrackId {
-  menuIndex = (menuIndex + 1) % MENU_PLAYLIST.length;
-  return MENU_PLAYLIST[menuIndex];
+  const list = filledFirst(MENU_PLAYLIST);
+  menuIndex = (menuIndex + 1) % list.length;
+  return list[menuIndex];
 }
 
 function sceneGroup(s: MusicScene): TrackDef['group'] | null {

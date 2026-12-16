@@ -40,7 +40,7 @@ describe('soundtrack registry', () => {
 
   it('cycles the in-run songs by ante, including Endless', () => {
     expect(playTrackForAnte(1)).toBe('play');
-    expect(new Set([1, 2, 3, 4].map(playTrackForAnte)).size).toBe(4);
+    expect(new Set([1, 2, 3, 4].map((a) => playTrackForAnte(a))).size).toBe(4);
     expect(playTrackForAnte(5)).toBe(playTrackForAnte(1));
     expect(playTrackForAnte(12)).toBe(playTrackForAnte(4));
     expect(playTrackForAnte(undefined)).toBe('play');
@@ -126,5 +126,20 @@ describe('music theory helpers', () => {
   it('maps A4 to 440 Hz', () => {
     expect(midiToFreq(69)).toBeCloseTo(440, 5);
     expect(midiToFreq(81) / midiToFreq(69)).toBeCloseTo(2, 5);
+  });
+});
+
+describe('file slots', () => {
+  it('rotates only through filled slots once any slot has a file', async () => {
+    const { filledFirst } = await import('./musicFiles');
+    expect(filledFirst(PLAY_PLAYLIST, {})).toEqual(PLAY_PLAYLIST);
+    expect(filledFirst(PLAY_PLAYLIST, { play: 'a.mp3', play_high_roller: 'b.mp3' })).toEqual(['play', 'play_high_roller']);
+    const list = filledFirst(PLAY_PLAYLIST, { play: 'a.mp3', play_lucky: 'b.mp3', play_high_roller: 'c.mp3' });
+    expect([1, 2, 3, 4].map((a) => playTrackForAnte(a, list))).toEqual(['play', 'play_lucky', 'play_high_roller', 'play']);
+  });
+
+  it('only bundles files whose names are real slots', async () => {
+    const { MUSIC_FILES } = await import('./musicFiles');
+    for (const id of Object.keys(MUSIC_FILES)) expect(TRACKS[id as TrackId], id).toBeTruthy();
   });
 });

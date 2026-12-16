@@ -18,3 +18,12 @@ const found = import.meta.glob('../music/*.{mp3,ogg,m4a,wav}', {
 export const MUSIC_FILES: Partial<Record<TrackId, string>> = Object.fromEntries(
   Object.entries(found).map(([path, url]) => [path.replace(/^.*\//, '').replace(/\.[^.]+$/, ''), url]),
 );
+
+/**
+ * When at least one slot of a playlist has a file, rotate only through the
+ * slots that do, so file songs and procedural songs don't alternate.
+ */
+export function filledFirst<T extends TrackId>(list: readonly T[], files: Partial<Record<TrackId, string>> = MUSIC_FILES): T[] {
+  const filled = list.filter((id) => !!files[id]);
+  return filled.length > 0 ? filled : [...list];
+}

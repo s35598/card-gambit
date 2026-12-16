@@ -5,12 +5,13 @@ Bu klasöre yuva adıyla bir ses dosyası koy (`.mp3`, `.ogg`, `.m4a` ya da `.wa
 Örnek: `src/music/menu.mp3`, `src/music/boss_doktor.mp3`
 
 İpuçları
-- Döngü başa sardığında kopukluk olmaması için parçanın sonu ile başı aynı tempoda ve tonda olsun. Sonda sessizlik ya da fade-out bırakma.
+- Parça bitmeden 2,5 saniye önce yeniden başlar, böylece sondaki fade-out yeni turun başıyla üst üste biner. Baştaki ve sondaki sessizliği kırp.
+- Bir listede (menü ya da oyun içi) en az bir yuvada dosya varsa, o liste sadece dosyası olan yuvalar arasında döner.
+- Ses seviyesini -14 LUFS civarına eşitle, örneğin: `ffmpeg -i in.mp3 -af loudnorm=I=-14:TP=-1.5 -b:a 128k out.mp3`
 - 1-2 dakika yeterli. 128-192 kbps MP3 iyi bir boyut/kalite dengesi.
 - Mağazada oyun içi parça kısık ve boğuk (low-pass) çalar, ayrı dosya gerekmez.
-- Ses seviyesini parçalar arasında yakın tut. Oyun yine de bir limiter'dan geçirir.
 
-## Menü (sırayla döner, her biri 2 tur çalınca sonrakine geçer)
+## Menü (sırayla döner: dosya parçası bir kez, prosedürel parça 2 tur çalınca sonrakine geçer)
 
 | Yuva | Not |
 | --- | --- |

@@ -3,7 +3,8 @@ import { bossMusicTheme } from '../core/blinds';
 import type { GameState } from '../core/types';
 import type { Route } from '../router';
 import { setMusicScene, type MusicScene } from './music';
-import { DEFAULT_BOSS_THEME, END_TRACKS, playTrackForAnte, type TrackId } from './tracks';
+import { filledFirst } from './musicFiles';
+import { DEFAULT_BOSS_THEME, END_TRACKS, PLAY_PLAYLIST, playTrackForAnte, type TrackId } from './tracks';
 
 /** Map app route + optional run phase to a music scene. */
 export function resolveMusicScene(route: Route, state: GameState | null): MusicScene {
@@ -27,7 +28,7 @@ export function resolveMusicTrack(route: Route, state: GameState | null): TrackI
   if (scene === 'none') return null;
   if (scene === 'menu') return null;
   if (scene === 'gameover' || scene === 'victory') return END_TRACKS[scene];
-  if (scene === 'play' || scene === 'shop') return playTrackForAnte(state?.ante);
+  if (scene === 'play' || scene === 'shop') return playTrackForAnte(state?.ante, filledFirst(PLAY_PLAYLIST));
   if (scene === 'boss') {
     const boss = state?.round?.blind.boss ?? null;
     return bossMusicTheme(boss) ?? DEFAULT_BOSS_THEME;
