@@ -6,7 +6,7 @@ export const FINAL_ANTE = 8;
 
 /**
  * Procedural BGM theme id for a boss blind (implemented in `src/audio`).
- * Bosses without `musicTheme` use the generic `boss` loop.
+ * Every boss has its own theme; `boss` is the fallback.
  */
 export type BossMusicThemeId =
   | 'boss'
@@ -22,7 +22,17 @@ export type BossMusicThemeId =
   | 'boss_hoca'
   | 'boss_bekci'
   | 'boss_okey_dayi'
-  | 'boss_kaynana';
+  | 'boss_kaynana'
+  | 'boss_miser'
+  | 'boss_blackout'
+  | 'boss_taxman'
+  | 'boss_squeeze'
+  | 'boss_monolith'
+  | 'boss_hourglass'
+  | 'boss_contrarian'
+  | 'boss_lowball'
+  | 'boss_shade'
+  | 'boss_house';
 
 export type BlindKind = 'small' | 'big' | 'boss';
 export const BLIND_KINDS: readonly BlindKind[] = ['small', 'big', 'boss'];
@@ -116,11 +126,11 @@ function portraitPack(key: string): Pick<BossDef, 'assetKey' | 'hasPortrait' | '
 }
 
 export const BOSSES: Record<BossId, BossDef> = {
-  the_miser: { id: 'the_miser', name: 'The Miser', rule: 'No discards this round.', targetMult: 2, color: '#8a6d2b', glyph: '¢' },
-  the_blackout: { id: 'the_blackout', name: 'The Blackout', rule: 'Face cards are debuffed.', targetMult: 2, color: '#3b3f5c', glyph: '◐' },
-  the_taxman: { id: 'the_taxman', name: 'The Taxman', rule: 'Lose $1 for every card you play.', targetMult: 2, color: '#6b8a2b', glyph: '%' },
-  the_squeeze: { id: 'the_squeeze', name: 'The Squeeze', rule: 'Hand size is reduced by 1.', targetMult: 2, color: '#8a2b5e', glyph: '⇲' },
-  the_monolith: { id: 'the_monolith', name: 'The Monolith', rule: 'An enormous blind: 3× the base score.', targetMult: 3, color: '#5c5c5c', glyph: '▮' },
+  the_miser: { id: 'the_miser', name: 'The Miser', rule: 'No discards this round.', targetMult: 2, color: '#8a6d2b', glyph: '¢', musicTheme: 'boss_miser' },
+  the_blackout: { id: 'the_blackout', name: 'The Blackout', rule: 'Face cards are debuffed.', targetMult: 2, color: '#3b3f5c', glyph: '◐', musicTheme: 'boss_blackout' },
+  the_taxman: { id: 'the_taxman', name: 'The Taxman', rule: 'Lose $1 for every card you play.', targetMult: 2, color: '#6b8a2b', glyph: '%', musicTheme: 'boss_taxman' },
+  the_squeeze: { id: 'the_squeeze', name: 'The Squeeze', rule: 'Hand size is reduced by 1.', targetMult: 2, color: '#8a2b5e', glyph: '⇲', musicTheme: 'boss_squeeze' },
+  the_monolith: { id: 'the_monolith', name: 'The Monolith', rule: 'An enormous blind: 3× the base score.', targetMult: 3, color: '#5c5c5c', glyph: '▮', musicTheme: 'boss_monolith' },
   the_static: {
     id: 'the_static',
     name: 'The Static',
@@ -130,10 +140,10 @@ export const BOSSES: Record<BossId, BossDef> = {
     glyph: '≋',
     musicTheme: 'boss_static',
   },
-  the_hourglass: { id: 'the_hourglass', name: 'The Hourglass', rule: 'Only 2 hands this round.', targetMult: 1.25, color: '#a3742c', glyph: '⧗' },
-  the_contrarian: { id: 'the_contrarian', name: 'The Contrarian', rule: 'Repeating a hand type this round scores nothing (×0 Mult).', targetMult: 2, color: '#6d2b8a', glyph: '≠' },
-  the_lowball: { id: 'the_lowball', name: 'The Lowball', rule: 'Base Chips and Mult of every hand are halved.', targetMult: 2, color: '#2b8a6d', glyph: '½' },
-  the_shade: { id: 'the_shade', name: 'The Shade', rule: 'All {suit} are debuffed.', targetMult: 2, color: '#1f2b3a', glyph: '◒' },
+  the_hourglass: { id: 'the_hourglass', name: 'The Hourglass', rule: 'Only 2 hands this round.', targetMult: 1.25, color: '#a3742c', glyph: '⧗', musicTheme: 'boss_hourglass' },
+  the_contrarian: { id: 'the_contrarian', name: 'The Contrarian', rule: 'Repeating a hand type this round scores nothing (×0 Mult).', targetMult: 2, color: '#6d2b8a', glyph: '≠', musicTheme: 'boss_contrarian' },
+  the_lowball: { id: 'the_lowball', name: 'The Lowball', rule: 'Base Chips and Mult of every hand are halved.', targetMult: 2, color: '#2b8a6d', glyph: '½', musicTheme: 'boss_lowball' },
+  the_shade: { id: 'the_shade', name: 'The Shade', rule: 'All {suit} are debuffed.', targetMult: 2, color: '#1f2b3a', glyph: '◒', musicTheme: 'boss_shade' },
   depo_canavari: {
     id: 'depo_canavari',
     name: 'Depo Canavarı',
@@ -273,6 +283,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     glyph: '♛',
     introClip: 'boss-intro',
     dramatic: true,
+    musicTheme: 'boss_house',
   },
 };
 
