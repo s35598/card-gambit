@@ -2366,3 +2366,51 @@
     animation: none;
   }
 }
+
+/* Player's turn in a boss exchange: face on the right, bubble tail flipped. */
+.boss-speech.is-player {
+  flex-direction: row-reverse;
+}
+.boss-speech.is-player .boss-speech-bubble::before {
+  left: auto;
+  right: -15px;
+  border-right: 0;
+  border-left: 12px solid #000;
+}
+.boss-speech.is-player .boss-speech-bubble::after {
+  left: auto;
+  right: -9px;
+  border-right: 0;
+  border-left: 9px solid var(--cream);
+}
+.boss-speech.is-player .boss-speech-name {
+  color: #8a5a10;
+}
+.boss-speech-next {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-size: 8px;
+  color: color-mix(in srgb, var(--boss) 85%, #000);
+  animation: boss-speech-blink 0.8s steps(2) infinite;
+}
+.boss-speech-count {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 2px 6px;
+  font-size: 8px;
+  color: var(--cream);
+  background: color-mix(in srgb, var(--boss) 85%, #000);
+  border: 2px solid #000;
+}
+@keyframes boss-speech-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-speech-next {
+    animation: none;
+  }
+}

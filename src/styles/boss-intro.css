@@ -537,3 +537,21 @@
     animation: none;
   }
 }
+
+/* Guest / player lines share the visual's grid cell; the boss underneath stays mounted (its clip keeps playing). */
+.boss-intro-visual > * {
+  grid-area: 1 / 1;
+}
+.boss-intro-visual.has-guest > :not(.boss-intro-guest) {
+  visibility: hidden;
+}
+.boss-intro-player .face-frame {
+  width: min(200px, 42vw, 30vh);
+  height: min(200px, 42vw, 30vh);
+}
+.boss-intro-bubble-speaker.is-player {
+  background: #e2aa34;
+}
+.boss-intro-face.boss-intro-player:not(.face-full) {
+  transform: none;
+}

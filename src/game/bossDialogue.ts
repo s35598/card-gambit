@@ -8,9 +8,22 @@
  */
 import type { BossId } from '../core/blinds';
 import { streamRng } from '../core/rng';
+import { BOSS_BANTER, PLAYER_BRAGS, PLAYER_GLOATS, PLAYER_RETORTS } from './bossBanter';
+
+/** Who says a line: a boss, or the player's own character. */
+export type Speaker = BossId | 'player';
 
 /** An intro line: spoken by the boss, or by a guest (`speaker`) who drops in. */
-export type IntroLine = string | { speaker: BossId; text: string };
+export type IntroLine = string | { speaker: Speaker; text: string };
+
+/** One turn of a mid-fight exchange. */
+export interface SpeechTurn {
+  speaker: Speaker;
+  text: string;
+}
+
+/** The player's typewriter voice (between the deep and the squeaky bosses). */
+export const PLAYER_VOICE = 1.2;
 
 export interface BossDialogue {
   /** Alternative intro scripts; each is 2–3 lines shown one after another. */
@@ -310,7 +323,8 @@ const BOSS_VOICE: Partial<Record<BossId, number>> = {
   the_house: 0.6,
 };
 
-export function bossVoice(boss: BossId | null | undefined): number {
+export function bossVoice(boss: Speaker | null | undefined): number {
+  if (boss === 'player') return PLAYER_VOICE;
   return (boss && BOSS_VOICE[boss]) || 1;
 }
 
@@ -325,7 +339,7 @@ export function introText(line: IntroLine): string {
 }
 
 /** Who says an intro line (the boss unless a guest speaks). */
-export function introSpeaker(line: IntroLine, boss: BossId): BossId {
+export function introSpeaker(line: IntroLine, boss: BossId): Speaker {
   return typeof line === 'string' ? boss : line.speaker;
 }
 
@@ -333,7 +347,52 @@ export function introSpeaker(line: IntroLine, boss: BossId): BossId {
 export function pickBossIntro(boss: BossId, seed: string, ante: number): IntroLine[] {
   const d = bossDialogue(boss);
   if (!d || d.intro.length === 0) return [];
-  return streamRng(seed, 'boss-dialogue', ante).pick(d.intro);
+  // The script where the player answers back is twice as likely as each solo one.
+  const talkBack = BOSS_BANTER[boss]?.intro;
+  const pool = talkBack ? [...d.intro, talkBack, talkBack] : d.intro;
+  return streamRng(seed, 'boss-dialogue', ante).pick(pool);
+}
+
+/** After a weak hand: the boss jabs, the player answers. */
+export function pickBanter(boss: BossId, seed: string, ante: number, n = 0): SpeechTurn[] {
+  const rng = streamRng(seed, 'boss-banter', ante, n);
+  const own = BOSS_BANTER[boss]?.banter;
+  if (own?.length) {
+    const [jab, answer] = rng.pick(own);
+    return [
+      { speaker: boss, text: jab },
+      { speaker: 'player', text: answer },
+    ];
+  }
+  const jab = pickBossLine(boss, 'taunt', seed, ante, n);
+  return jab ? [{ speaker: boss, text: jab }, { speaker: 'player', text: rng.pick(PLAYER_RETORTS) }] : [];
+}
+
+/** After a strong hand: the player brags, the boss flinches. */
+export function pickHurt(boss: BossId, seed: string, ante: number, n = 0): SpeechTurn[] {
+  if (!bossDialogue(boss)) return [];
+  const rng = streamRng(seed, 'boss-hurt', ante, n);
+  const own = BOSS_BANTER[boss]?.hurt;
+  if (own?.length) {
+    const [brag, reaction] = rng.pick(own);
+    return [
+      { speaker: 'player', text: brag },
+      { speaker: boss, text: reaction },
+    ];
+  }
+  return [{ speaker: 'player', text: rng.pick(PLAYER_BRAGS) }];
+}
+
+/** The boss falls: its defeat line, then the player's last word. */
+export function pickDefeat(boss: BossId, seed: string, ante: number): SpeechTurn[] {
+  const line = pickBossLine(boss, 'defeat', seed, ante);
+  if (!line) return [];
+  const gloats = BOSS_BANTER[boss]?.gloat ?? PLAYER_GLOATS;
+  const gloat = streamRng(seed, 'boss-gloat', ante).pick(gloats);
+  return [
+    { speaker: boss, text: line },
+    { speaker: 'player', text: gloat },
+  ];
 }
 
 export type BossLineKind = 'taunt' | 'defeat' | 'victory';

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom';
 import { playBossIntroStinger } from '../audio/bossIntroStinger';
 import { sfx } from '../audio/sfx';
-import { BOSSES, bossAssetKey, bossIntroConfig, bossRuleText, type BlindInfo } from '../core/blinds';
+import { BOSSES, bossAssetKey, bossIntroConfig, bossRuleText, type BlindInfo, type BossId } from '../core/blinds';
 import { prefersReducedMotion } from '../fx/fx';
 import { FacePortrait } from '../ui/FacePortrait';
 import {
@@ -61,7 +61,11 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
   const line = lineIdx >= 0 ? lines[lineIdx] : '';
   /** A guest (e.g. Pornolef on Avdol's intro) can take over the bubble and portrait for a line. */
   const speaker = lineIdx >= 0 && script[lineIdx] ? introSpeaker(script[lineIdx], bossId) : bossId;
-  const guest = speaker !== bossId ? BOSSES[speaker] : null;
+  const playerTalks = speaker === 'player';
+  const guest = speaker !== bossId && speaker !== 'player' ? BOSSES[speaker] : null;
+  /** The boss answers a guest boss's shout with a grin (Avdol's "YES I AM!"). */
+  const prev = lineIdx > 0 ? script[lineIdx - 1] : undefined;
+  const answersGuest = !!prev && typeof prev !== 'string' && prev.speaker !== 'player';
   const voice = bossVoice(speaker);
   const lineLen = Array.from(line).length;
   const lineDone = typed >= lineLen;
@@ -190,7 +194,7 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
       <div className="boss-intro-pulse" aria-hidden />
 
       <div className="boss-intro-stage">
-        <div className={`boss-intro-visual ${showPortrait ? 'in' : ''}`}>
+        <div className={`boss-intro-visual ${showPortrait ? 'in' : ''} ${playerTalks || guest ? 'has-guest' : ''}`}>
           {showClip ? (
             <video
               ref={videoRef}
@@ -204,18 +208,10 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
               <source src={`${import.meta.env.BASE_URL}fx/${cfg.introClip}.webm`} type="video/webm" />
               <source src={`${import.meta.env.BASE_URL}fx/${cfg.introClip}.mp4`} type="video/mp4" />
             </video>
-          ) : guest ? (
-            <FacePortrait
-              kind="boss"
-              mood="shocked"
-              assetKey={bossAssetKey(speaker)}
-              full={!!guest.fullPortrait}
-              className="boss-intro-face boss-intro-guest"
-            />
           ) : cfg.portrait || cfg.hasPortrait ? (
             <FacePortrait
               kind="boss"
-              mood={lineIdx > 0 && script.some((l) => typeof l !== 'string') ? 'laughing' : (cfg.portrait ?? 'menacing')}
+              mood={answersGuest ? 'laughing' : (cfg.portrait ?? 'menacing')}
               assetKey={cfg.assetKey ?? 'boss'}
               full={!!cfg.fullPortrait}
               className="boss-intro-face"
@@ -225,6 +221,18 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
               {cfg.glyph}
             </div>
           )}
+          {/* The player or a guest boss takes the stage for their line; the boss's clip keeps running underneath. */}
+          {playerTalks ? (
+            <FacePortrait kind="player" mood="happy" className="boss-intro-face boss-intro-guest boss-intro-player" />
+          ) : guest ? (
+            <FacePortrait
+              kind="boss"
+              mood="shocked"
+              assetKey={bossAssetKey(speaker as BossId)}
+              full={!!guest.fullPortrait}
+              className="boss-intro-face boss-intro-guest"
+            />
+          ) : null}
         </div>
 
         {lines.length > 0 && (
@@ -232,9 +240,13 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
             className={`boss-intro-bubble ${lineIdx >= 0 ? 'in' : ''}`}
             role="status"
             aria-live="polite"
-            aria-label={lineIdx >= 0 ? `${guest?.name ?? def.name}: ${line}` : undefined}
+            aria-label={lineIdx >= 0 ? `${playerTalks ? t('You') : (guest?.name ?? def.name)}: ${line}` : undefined}
           >
-            {guest && <span className="boss-intro-bubble-speaker pixel">{guest.name}</span>}
+            {(guest || playerTalks) && (
+              <span className={`boss-intro-bubble-speaker pixel ${playerTalks ? 'is-player' : ''}`}>
+                {playerTalks ? t('You') : guest!.name}
+              </span>
+            )}
             <span className="boss-intro-bubble-text" aria-hidden>
               {Array.from(line).slice(0, typed).join('')}
               <span className="boss-intro-bubble-ghost">{Array.from(line).slice(typed).join('')}</span>

@@ -392,7 +392,7 @@ export const CHIP_RECIPES: Record<SfxSlot, (p: ChipParams) => ChipSound> = {
   talk: ({ pitch = 1, random = Math.random }) => {
     const offsets = [0, 2, 4, 7];
     const midi = 62 + 12 * Math.log2(Math.max(0.25, pitch)) + offsets[Math.floor(random() * offsets.length) % offsets.length];
-    return { gain: 0.3, notes: [{ wave: 'pulse25', midi, t: 0, d: 0.032, v: 0.6 }] };
+    return { gain: 0.42, notes: [{ wave: 'pulse25', midi, t: 0, d: 0.05, v: 0.8 }] };
   },
 };
 

@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { BOSSES, type BossId } from '../core/blinds';
-import { BOSS_DIALOGUE, bossDialogue, bossVoice, introSpeaker, introText, pickBossIntro, pickBossLine, typedChars } from './bossDialogue';
+import {
+  BOSS_DIALOGUE,
+  bossDialogue,
+  bossVoice,
+  introSpeaker,
+  introText,
+  pickBanter,
+  pickBossIntro,
+  pickBossLine,
+  pickDefeat,
+  pickHurt,
+  PLAYER_VOICE,
+  typedChars,
+} from './bossDialogue';
+import { BOSS_BANTER } from './bossBanter';
 
 const portraitBosses = (Object.keys(BOSSES) as BossId[]).filter((id) => BOSSES[id].hasPortrait);
 
@@ -41,8 +55,9 @@ describe('boss dialogue', () => {
   it('is deterministic per seed + ante', () => {
     expect(pickBossIntro('kenji', 'SEED1', 3)).toEqual(pickBossIntro('kenji', 'SEED1', 3));
     expect(pickBossLine('jojo', 'defeat', 'SEED1', 4)).toBe(pickBossLine('jojo', 'defeat', 'SEED1', 4));
-    const intros = new Set(Array.from({ length: 30 }, (_, i) => pickBossIntro('kopek', `S${i}`, 3).join('|')));
-    expect(intros.size).toBe(BOSS_DIALOGUE.kopek!.intro.length);
+    const intros = new Set(Array.from({ length: 60 }, (_, i) => JSON.stringify(pickBossIntro('kopek', `S${i}`, 3))));
+    // Its own scripts plus the one where the player talks back.
+    expect(intros.size).toBe(BOSS_DIALOGUE.kopek!.intro.length + 1);
   });
 
   it("opens Avdol's intro with Pornolef calling his name", () => {
@@ -53,6 +68,31 @@ describe('boss dialogue', () => {
       expect(introSpeaker(script[1], 'avdol')).toBe('avdol');
       expect(introText(script[1])).toBe('YES I AM!');
     }
+  });
+
+  it('every talking boss trades lines with the player', () => {
+    for (const id of portraitBosses) {
+      const b = BOSS_BANTER[id];
+      expect(b, id).toBeTruthy();
+      expect(b!.intro.some((l) => typeof l !== 'string' && l.speaker === 'player'), id).toBe(true);
+      expect(b!.intro.length).toBeLessThanOrEqual(4);
+      expect(b!.banter.length).toBeGreaterThanOrEqual(3);
+      expect(b!.hurt.length).toBeGreaterThanOrEqual(2);
+      expect(b!.gloat.length).toBeGreaterThan(0);
+      for (const line of [...b!.intro.map(introText), ...b!.banter.flat(), ...b!.hurt.flat(), ...b!.gloat]) {
+        expect(line.length, line).toBeLessThanOrEqual(64);
+        expect(line.trim()).toBe(line);
+      }
+    }
+  });
+
+  it('builds two-sided exchanges', () => {
+    expect(pickBanter('mei', 'S', 1).map((t) => t.speaker)).toEqual(['mei', 'player']);
+    expect(pickHurt('mei', 'S', 1).map((t) => t.speaker)).toEqual(['player', 'mei']);
+    expect(pickDefeat('mei', 'S', 1).map((t) => t.speaker)).toEqual(['mei', 'player']);
+    expect(pickBanter('the_miser', 'S', 1)).toEqual([]);
+    expect(pickHurt('the_miser', 'S', 1)).toEqual([]);
+    expect(bossVoice('player')).toBe(PLAYER_VOICE);
   });
 
   it('gattozu0 calls the player a gooner', () => {

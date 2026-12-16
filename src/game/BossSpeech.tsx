@@ -2,60 +2,119 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { BOSSES, bossAssetKey, type BossId, type BossPortraitMood } from '../core/blinds';
 import { FacePortrait } from '../ui/FacePortrait';
 import { sfx } from '../audio/sfx';
-import { bossVoice, typedChars } from './bossDialogue';
+import { bossVoice, typedChars, type SpeechTurn } from './bossDialogue';
+import type { PlayerFaceMood } from './faceMood';
+import { t } from '../i18n/lang';
 
 export interface BossLine {
   boss: BossId;
-  text: string;
+  /** The exchange, shown one turn at a time (boss and player can alternate). */
+  turns: SpeechTurn[];
+  /** Boss portrait mood while the boss speaks. */
   mood: BossPortraitMood;
-  /** Changes for every new line so the bubble re-types. */
+  /** Player portrait mood while the player speaks. */
+  playerMood?: PlayerFaceMood;
+  /** Changes for every new exchange so the bubble re-types. */
   token: number;
 }
 
-/** How long a mid-fight line stays up (ms at 1×). */
-export const BOSS_LINE_MS = 3600;
+/** Typewriter speed (ms per character at 1×). */
+const TYPE_MS = 30;
 
 /**
- * Small speech bubble with the boss portrait, floating over the table for a
- * taunt or the "you beat me" line. Never blocks input; click to dismiss.
+ * Speech bubble floating over the table for a mid-fight exchange. It stays
+ * until clicked: a click finishes the line, the next click shows the next
+ * turn, and after the last turn it closes. Never blocks the cards below.
  */
 export function BossSpeech({ line, speed, onDone }: { line: BossLine; speed: number; onDone: () => void }) {
+  const [idx, setIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
+  const [skipped, setSkipped] = useState(false);
+  const [token, setToken] = useState(line.token);
+  // New exchange: start over (state reset during render, no effect needed).
+  if (token !== line.token) {
+    setToken(line.token);
+    setIdx(0);
+    setElapsed(0);
+    setSkipped(false);
+  }
+
+  const turn = line.turns[Math.min(idx, line.turns.length - 1)];
+  const chars = Array.from(turn?.text ?? '');
+  const shown = skipped ? chars.length : typedChars(turn?.text ?? '', elapsed, TYPE_MS);
+  const lineDone = shown >= chars.length;
+  const last = idx >= line.turns.length - 1;
+
+  useEffect(() => {
+    if (lineDone) return;
+    const start = performance.now() - elapsed / Math.max(1, speed);
+    const tick = window.setInterval(() => setElapsed((performance.now() - start) * Math.max(1, speed)), TYPE_MS);
+    return () => window.clearInterval(tick);
+    // elapsed is only the resume point.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, token, speed, lineDone]);
+
+  // Typewriter blip on every other visible letter, in the speaker's voice.
+  useEffect(() => {
+    if (!turn || skipped) return;
+    if (shown > 0 && shown < chars.length && shown % 2 === 0 && /\S/.test(chars[shown - 1])) sfx.talk(bossVoice(turn.speaker));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
+
+  if (!turn) return null;
   const def = BOSSES[line.boss];
+  const isPlayer = turn.speaker === 'player';
+  const speakerDef = isPlayer ? null : BOSSES[turn.speaker as BossId];
+  const name = isPlayer ? t('You') : (speakerDef?.name ?? def.name);
 
-  useEffect(() => {
-    const start = performance.now();
-    const tick = window.setInterval(() => setElapsed((performance.now() - start) * Math.max(1, speed)), 30);
-    const done = window.setTimeout(onDone, BOSS_LINE_MS / Math.max(1, speed));
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(done);
-    };
-  }, [line.token, speed, onDone]);
+  const advance = () => {
+    if (!lineDone) {
+      setSkipped(true);
+      return;
+    }
+    if (last) {
+      onDone();
+      return;
+    }
+    setIdx(idx + 1);
+    setElapsed(0);
+    setSkipped(false);
+  };
 
-  const chars = Array.from(line.text);
-  const shown = typedChars(line.text, elapsed);
-
-  // Typewriter blip on every other visible letter, in this boss's voice.
-  useEffect(() => {
-    const letters = Array.from(line.text);
-    if (shown > 0 && shown < letters.length && shown % 2 === 0 && /\S/.test(letters[shown - 1])) sfx.talk(bossVoice(line.boss));
-  }, [shown, line.text, line.boss]);
   return (
     <button
       type="button"
-      className="boss-speech"
-      style={{ '--boss': def.color } as CSSProperties}
-      onClick={onDone}
-      aria-label={`${def.name}: ${line.text}`}
+      className={`boss-speech ${isPlayer ? 'is-player' : ''}`}
+      style={{ '--boss': (speakerDef ?? def).color } as CSSProperties}
+      onClick={advance}
+      aria-label={`${name}: ${turn.text}`}
     >
-      <FacePortrait kind="boss" mood={line.mood} assetKey={bossAssetKey(line.boss)} className="boss-speech-face" />
+      {isPlayer ? (
+        <FacePortrait kind="player" mood={line.playerMood ?? 'happy'} className="boss-speech-face" />
+      ) : (
+        <FacePortrait
+          kind="boss"
+          mood={turn.speaker === line.boss ? line.mood : 'menacing'}
+          assetKey={bossAssetKey(turn.speaker as BossId)}
+          className="boss-speech-face"
+        />
+      )}
       <span className="boss-speech-bubble">
-        <span className="boss-speech-name pixel">{def.name}</span>
+        <span className="boss-speech-name pixel">{name}</span>
         <span className="boss-speech-text" aria-hidden>
           {chars.slice(0, shown).join('')}
           <span className="boss-speech-ghost">{chars.slice(shown).join('')}</span>
         </span>
+        {lineDone && (
+          <span className="boss-speech-next pixel" aria-hidden>
+            {last ? '✕' : '▼'}
+          </span>
+        )}
+        {line.turns.length > 1 && (
+          <span className="boss-speech-count pixel" aria-hidden>
+            {idx + 1}/{line.turns.length}
+          </span>
+        )}
       </span>
     </button>
   );
