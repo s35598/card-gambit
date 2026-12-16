@@ -1,0 +1,350 @@
+/* Back-room side games: dice table and slot machine (shop). */
+
+.side-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.side-open-die {
+  display: inline-block;
+  width: 1.6em;
+  height: 1.6em;
+  flex-shrink: 0;
+}
+.side-open-die svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.side-open.ready .side-open-die {
+  animation: side-wobble 2.4s ease-in-out infinite;
+}
+@keyframes side-wobble {
+  0%, 80%, 100% { transform: rotate(0); }
+  85% { transform: rotate(-14deg); }
+  90% { transform: rotate(12deg); }
+  95% { transform: rotate(-6deg); }
+}
+
+.side-games {
+  width: min(680px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.side-games h2 {
+  color: var(--gold-bright);
+  font-size: clamp(13px, 2.4vw, 18px);
+}
+.side-sub {
+  margin: 0;
+  font-size: 19px;
+}
+
+.side-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.side-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 8px;
+  font-size: clamp(8px, 1.6vw, 11px);
+  color: var(--cream-dim);
+  background: rgba(3, 16, 18, 0.6);
+  border: 2px solid rgba(217, 164, 65, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.side-tab.on {
+  color: var(--gold-bright);
+  border-color: var(--gold);
+  background: rgba(217, 164, 65, 0.12);
+  box-shadow: var(--glow-gold);
+}
+.side-tab:disabled {
+  cursor: default;
+}
+.side-tab-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.side-tab-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.side-stake {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 20px;
+}
+.side-stake-label {
+  color: var(--cream-dim);
+}
+.side-stake-value {
+  min-width: 3.4em;
+  text-align: center;
+  color: var(--money);
+  font-size: 14px;
+}
+.side-stake-cap {
+  margin-left: auto;
+  font-size: 18px;
+}
+
+.side-board {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---- Dice ---- */
+.dice-felt {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  padding: 22px 12px;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(98, 240, 217, 0.12), transparent 70%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.08) 0 2px, transparent 2px 6px),
+    var(--felt-2);
+  border: 3px solid #5c3a12;
+  box-shadow: inset 0 0 0 3px #3b250b, inset 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.die {
+  width: clamp(64px, 14vw, 92px);
+  aspect-ratio: 1;
+  filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.45));
+}
+.die svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+.dice-felt.rolling .die {
+  animation: die-tumble 0.18s steps(2) infinite;
+}
+@keyframes die-tumble {
+  0% { transform: translate(-3px, -6px) rotate(-12deg); }
+  50% { transform: translate(3px, 2px) rotate(10deg); }
+  100% { transform: translate(-1px, -2px) rotate(-4deg); }
+}
+.dice-bets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.dice-bet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+}
+.dice-bet .pixel {
+  font-size: clamp(8px, 1.6vw, 11px);
+}
+.dice-bet-odds {
+  font-family: var(--font-body);
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.dice-bet.picked {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+/* ---- Slots ---- */
+.slot-board {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+.slot-machine {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px 14px 8px 8px;
+  background: linear-gradient(180deg, #b0222f, #7a1220);
+  border: 3px solid #1a1d29;
+  box-shadow: inset 0 3px 0 #e0485a, inset 0 -4px 0 #4f0b14, 4px 5px 0 rgba(0, 0, 0, 0.45);
+}
+.slot-marquee {
+  text-align: center;
+  font-size: clamp(9px, 1.8vw, 12px);
+  color: var(--gold-bright);
+  background: #1a1d29;
+  border-radius: 6px;
+  padding: 7px 4px;
+  text-shadow: 0 0 6px rgba(255, 211, 107, 0.6);
+}
+.slot-marquee span {
+  color: #f7d575;
+}
+.slot-machine.spinning .slot-marquee span,
+.slot-machine.won .slot-marquee span {
+  animation: marquee-blink 0.3s steps(1) infinite;
+}
+@keyframes marquee-blink {
+  50% { color: #e0485a; }
+}
+.slot-window {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px;
+  background: #1a1d29;
+  border-radius: 6px;
+}
+.slot-reel {
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #c9bfa2 0%, #fff6e0 30%, #fff6e0 70%, #c9bfa2 100%);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.slot-reel svg {
+  width: 78%;
+  height: auto;
+  display: block;
+}
+.slot-reel.spin svg {
+  animation: reel-blur 0.07s linear infinite;
+  filter: blur(0.6px);
+}
+@keyframes reel-blur {
+  from { transform: translateY(-30%); }
+  to { transform: translateY(30%); }
+}
+.slot-reel.stopped svg {
+  animation: reel-land 0.18s ease-out;
+}
+@keyframes reel-land {
+  0% { transform: translateY(-18%); }
+  70% { transform: translateY(6%); }
+  100% { transform: translateY(0); }
+}
+.slot-machine.won .slot-window {
+  box-shadow: 0 0 0 2px var(--gold-bright), var(--glow-gold);
+}
+.slot-pull {
+  font-size: clamp(9px, 1.7vw, 12px);
+}
+.slot-pays {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  background: rgba(3, 16, 18, 0.6);
+  border: 2px solid rgba(217, 164, 65, 0.3);
+  border-radius: 8px;
+}
+.slot-pays-title {
+  font-size: 9px;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+.slot-pay-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 20px;
+}
+.slot-pay-icons {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+.slot-pay-icons svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+.slot-any {
+  width: 22px;
+  text-align: center;
+  color: var(--cream-dim);
+}
+.slot-pay-x {
+  color: var(--money);
+}
+
+/* ---- Result ---- */
+.side-result {
+  min-height: 2.6em;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: clamp(9px, 1.7vw, 12px);
+  line-height: 1.5;
+  color: var(--cream-dim);
+  padding: 6px;
+  border-radius: 8px;
+}
+.side-result.win {
+  color: var(--gold-bright);
+  background: rgba(217, 164, 65, 0.14);
+  animation: pop-in 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.side-result.lose {
+  color: var(--crimson-bright);
+  background: rgba(163, 20, 44, 0.16);
+  animation: side-shake 0.3s ease-out;
+}
+.side-result.push {
+  color: var(--teal-bright);
+}
+@keyframes side-shake {
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+@media (max-width: 560px) {
+  .side-games {
+    gap: 8px;
+  }
+  .slot-board {
+    grid-template-columns: 1fr;
+  }
+  .slot-pays {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 12px;
+  }
+  .slot-pays-title {
+    grid-column: 1 / -1;
+  }
+  .slot-machine {
+    max-width: 320px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .dice-bet-odds {
+    font-size: 16px;
+  }
+  .side-stake-cap {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-felt.rolling .die,
+  .slot-reel.spin svg,
+  .side-open.ready .side-open-die {
+    animation: none;
+  }
+}

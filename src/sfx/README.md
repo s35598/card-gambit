@@ -50,5 +50,11 @@ Bu klasöre yuva adıyla bir ses dosyası koy (`.mp3`, `.ogg`, `.m4a` ya da `.wa
 | `boss_angry` | Boss sinirlenir, homurdanır |
 | `boss_shock` | Boss şaşırır, irkilir |
 | `boss_defeat` | Boss yenilince inler |
+| `dice_roll` | Arka odada zar atılması |
+| `slot_spin` | Slot makinesi kolunun çekilmesi, makaraların dönmesi |
+| `reel_stop` | Her makaranın durması (üç kez) |
+| `side_win` | Yan oyunda kazanma |
+| `side_lose` | Yan oyunda kaybetme |
+| `jackpot` | Büyük ikramiye (üç 7 ya da tam 7 bahsi) |
 
 Boss sinematik klipleri (gülme, yenilme) kendi kayıtlı seslerini `public/fx/` altından çalmaya devam eder.

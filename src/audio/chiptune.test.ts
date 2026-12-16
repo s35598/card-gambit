@@ -16,7 +16,7 @@ describe('chiptune SFX recipes', () => {
       expect(sound.notes.length).toBeGreaterThan(0);
       expect(sound.gain).toBeGreaterThan(0);
       expect(sound.gain).toBeLessThanOrEqual(0.5);
-      const long = ['big_win', 'win', 'lose', 'game_over', 'achievement', 'tarot', 'pack_open'].includes(slot);
+      const long = ['big_win', 'win', 'lose', 'game_over', 'achievement', 'tarot', 'pack_open', 'jackpot'].includes(slot);
       expect(chipLength(sound)).toBeLessThanOrEqual(long ? 1.6 : 0.6);
       for (const n of sound.notes) {
         expect(n.t).toBeGreaterThanOrEqual(0);

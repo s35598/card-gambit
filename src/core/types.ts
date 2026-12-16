@@ -1,3 +1,4 @@
+import type { SideGameOutcome } from './sideGames';
 import type { BossId, BlindInfo } from './blinds';
 import type { Card, Enhancement, Suit } from './cards';
 import type { StartDeckId } from './decks';
@@ -138,6 +139,10 @@ export interface ShopState {
   freeRerolls?: number;
   /** Free rerolls already used (they do not raise the reroll price). */
   freeRerollsUsed?: number;
+  /** Side games played in this shop visit (missing in old saves = none). */
+  sidePlays?: number;
+  /** Result of the last side game in this shop, shown in the back room. */
+  sideGame?: SideGameOutcome | null;
 }
 
 export interface RoundState {
@@ -192,6 +197,10 @@ export interface RunStats {
   blindsSkipped?: number;
   /** Tarot cards used (missing in old saves). */
   tarotsUsed?: number;
+  /** Side games (dice, slots) played (missing in old saves). */
+  sideGamesPlayed?: number;
+  /** Money won minus money lost on side games. */
+  sideGameNet?: number;
 }
 
 export type Phase = 'blind_select' | 'round' | 'cashout' | 'shop' | 'game_over' | 'victory';

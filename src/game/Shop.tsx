@@ -17,6 +17,8 @@ import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import { sortDeck } from './Modals';
 import { PackOpen } from './PackOpen';
+import { DieFace, SideGamesModal, type PlaySideGame } from './SideGames';
+import { sidePlaysLeft } from '../core/sideGames';
 import { fmtInt } from './format';
 import { blindDisplayName } from '../core/blinds';
 import { t } from '../i18n/lang';
@@ -31,11 +33,15 @@ interface ShopActions {
   /** Sell owned cards from inside the pack screen when the slots are full. */
   sellWild?: (uid: string) => void;
   sellConsumable?: (index: number) => void;
+  /** Back-room side games (dice, slots). */
+  playSide?: PlaySideGame;
 }
 
 export function Shop({ state, actions }: { state: GameState; actions: ShopActions }) {
   const shop = state.shop!;
   const [picking, setPicking] = useState<number | null>(null);
+  const [backRoom, setBackRoom] = useState(false);
+  const sideLeft = sidePlaysLeft(state);
   const cost = rerollCost(shop, state.wilds);
   const next = nextBlind(state);
   const nextLabel = next.kind === 'small' ? `Ante ${next.ante}` : blindDisplayName(next);
@@ -57,6 +63,20 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
       <div className="shop-head">
         <h2 className="screen-title">{t('The Shop')}</h2>
         <div className="shop-head-actions">
+          {actions.playSide && (
+            <button
+              type="button"
+              className={`btn btn-gold side-open ${sideLeft > 0 ? 'ready' : ''}`}
+              onClick={() => setBackRoom(true)}
+              disabled={packOpen}
+              title={t('Dice and slots: one game per shop')}
+            >
+              <span className="side-open-die" aria-hidden>
+                <DieFace value={sideLeft > 0 ? 6 : 1} />
+              </span>
+              {t('Back Room')}
+            </button>
+          )}
           <button type="button" className="btn btn-teal" onClick={actions.reroll} disabled={packOpen || state.money < cost}>
             {cost === 0 ? t('Free reroll ({n})', { n: shop.freeRerolls ?? 0 }) : t('Reroll ${n}', { n: cost })}
           </button>
@@ -181,6 +201,10 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
             setPicking(null);
           }}
         />
+      )}
+
+      {backRoom && actions.playSide && (
+        <SideGamesModal state={state} onPlay={actions.playSide} onClose={() => setBackRoom(false)} />
       )}
 
       {state.packOffer && (
