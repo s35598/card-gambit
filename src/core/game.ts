@@ -294,12 +294,16 @@ export function sortHand(prev: GameState, by: 'rank' | 'suit'): GameState {
   if (!prev.round) return prev;
   const map = cardMap(prev);
   const suitOrder = { S: 0, H: 1, C: 2, D: 3 };
-  const order = [...prev.round.hand].sort((a, b) => {
+  // Face-down cards keep their slots: sorting them would leak their rank or suit.
+  const hidden = new Set(prev.round.faceDownIds ?? []);
+  const visible = prev.round.hand.filter((id) => !hidden.has(id)).sort((a, b) => {
     const ca = map.get(a)!;
     const cb = map.get(b)!;
     if (by === 'rank') return cb.rank - ca.rank || suitOrder[ca.suit] - suitOrder[cb.suit];
     return suitOrder[ca.suit] - suitOrder[cb.suit] || cb.rank - ca.rank;
   });
+  let next = 0;
+  const order = prev.round.hand.map((id) => (hidden.has(id) ? id : visible[next++]));
   return reorderHand(prev, order);
 }
 
@@ -581,10 +585,11 @@ function isFirstShop(state: GameState): boolean {
   return state.ante === 1 && state.blindIndex === 0;
 }
 
-function makeShop(state: GameState, rerolls: number) {
+function makeShop(state: GameState, rerolls: number, keepPacks?: ShopItem[]) {
   const guaranteeRare = startDeckOf(state).rareFirstShop && isFirstShop(state) && rerolls === 0;
   return generateShop(state.seed, state.ante, state.blindIndex, rerolls, state.wilds, state.stats.typeCounts, {
     guaranteeRare,
+    keepPacks,
   });
 }
 
@@ -677,7 +682,8 @@ export function rerollShop(prev: GameState): GameState {
   state.money -= cost;
   const old = prev.shop;
   const free = old.freeRerolls ?? 0;
-  state.shop = makeShop(state, old.rerolls + 1);
+  const packs = old.items.filter((it) => it.kind === 'pack' && !it.tag);
+  state.shop = makeShop(state, old.rerolls + 1, packs);
   state.shop.freeRerolls = Math.max(0, free - 1);
   state.shop.freeRerollsUsed = (old.freeRerollsUsed ?? 0) + (free > 0 ? 1 : 0);
   // Rerolling restocks the shelves, not the back room.
