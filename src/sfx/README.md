@@ -8,7 +8,7 @@ Bu klasöre yuva adıyla bir ses dosyası koy (`.mp3`, `.ogg`, `.m4a` ya da `.wa
 - Kısa tut: çoğu ses 0,05 ile 0,4 saniye. Fanfarlar (`big_win`, `win`, `lose`, `game_over`) en fazla 1-2 saniye.
 - Başta sessizlik bırakma, ses tıklamayla aynı anda başlamalı. Sonda kısa bir sönme yeterli.
 - Seviyeyi kısık tut (yaklaşık -12 dB tepe). Oyun SFX ses ayarından ve bir limiter'dan geçirir, müziğin altında kalmalı.
-- `chips`, `mult` ve `talk` dosyaları oyunda farklı perdelerde çalınır (sayım sırasında yükselir, her boss ayrı sesle konuşur). Bu yüzden tek, nötr bir nota yeterli.
+- `chips`, `mult`, `talk` ve boss tepki (`boss_laugh`, `boss_angry`, `boss_shock`, `boss_defeat`) dosyaları oyunda farklı perdelerde çalınır (sayım sırasında yükselir, her boss ayrı sesle konuşur). Bu yüzden tek, nötr bir nota yeterli.
 - `deal` bir elde art arda 8 kez çalar, çok kısa olsun.
 
 | Yuva | Ne zaman çalar |
@@ -46,5 +46,9 @@ Bu klasöre yuva adıyla bir ses dosyası koy (`.mp3`, `.ogg`, `.m4a` ya da `.wa
 | `boss_slam` | Boss giriş ekranında ismin çarpması |
 | `boss_letter` | Boss isminin her harfi |
 | `talk` | Boss diyaloğunda harf sesi |
+| `boss_laugh` | Boss güler (her boss kendi tonu ve tınısıyla) |
+| `boss_angry` | Boss sinirlenir, homurdanır |
+| `boss_shock` | Boss şaşırır, irkilir |
+| `boss_defeat` | Boss yenilince inler |
 
 Boss sinematik klipleri (gülme, yenilme) kendi kayıtlı seslerini `public/fx/` altından çalmaya devam eder.

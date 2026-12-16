@@ -43,7 +43,7 @@ import type { GameState, ScoreEvent, ScoreResult } from '../core/types';
 import { WILD_LIST } from '../core/wildcards';
 import { BossIntroScreen } from './BossIntroScreen';
 import { BossSpeech, type BossLine } from './BossSpeech';
-import { bossDialogue, pickBanter, pickDefeat, pickHurt } from './bossDialogue';
+import { bossDialogue, pickBanter, pickDefeat, pickHurt, pickLastHand } from './bossDialogue';
 import { BlindSelect, CashoutScreen, EndScreen } from './screens';
 import { HandArea } from './HandArea';
 import { OddsLab } from './OddsLab';
@@ -148,6 +148,8 @@ export default function GamePage() {
   const bossTaunts = useRef(0);
   /** Strong-hand exchanges this boss round (capped so they stay special). */
   const bossHurts = useRef(0);
+  /** The boss already piled on about the player's last hand this round. */
+  const bossLastHand = useRef(false);
   const [bossLine, setBossLine] = useState<BossLine | null>(null);
   const clearBossLine = useCallback(() => setBossLine(null), []);
   const busy = anim !== null;
@@ -382,6 +384,11 @@ export default function GamePage() {
         } else if (talks && target > 0 && result.total / target >= BOSS_HURT_SHARE && bossHurts.current < BOSS_HURTS_PER_ROUND) {
           const turns = pickHurt(bossId, state.seed, state.ante, bossHurts.current++);
           if (turns.length) setBossLine({ boss: bossId, turns, mood: 'shocked', playerMood: 'ecstatic', token: Date.now() });
+        } else if (talks && !bossLastHand.current && report.state.round?.handsLeft === 1) {
+          // Down to the final hand: the boss smells blood, the player stands firm.
+          bossLastHand.current = true;
+          const turns = pickLastHand(bossId, state.seed, state.ante);
+          if (turns.length) setBossLine({ boss: bossId, turns, mood: 'smug', playerMood: 'nervous', token: Date.now() });
         }
       } else if (bossDef.laughClip) {
         // The boss ends the run: laugh over the summary (its line is on the end screen).
@@ -484,6 +491,7 @@ export default function GamePage() {
         bossLaughCooldown.current = 0;
         bossTaunts.current = 0;
         bossHurts.current = 0;
+        bossLastHand.current = false;
         reactFace({ type: 'boss_intro' });
       } else {
         resetFaces();

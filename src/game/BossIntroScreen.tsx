@@ -13,7 +13,7 @@ import {
   scaleIntroMs,
 } from './bossIntro';
 import { fmtInt } from './format';
-import { bossVoice, introSpeaker, introText, pickBossIntro, typedChars } from './bossDialogue';
+import { bossTimbre, bossVoice, introSpeaker, introText, pickBossIntro, typedChars } from './bossDialogue';
 import '../styles/boss-intro.css';
 import { t } from '../i18n/lang';
 
@@ -91,6 +91,14 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
     }
     if (talkDone) fight();
   };
+
+  // A laugh as the boss opens its mouth; a guest bursting in (Pornolef) gasps instead.
+  useEffect(() => {
+    if (lineIdx < 0 || playerTalks) return;
+    if (guest) sfx.bossVoice('shock', voice, bossTimbre(speaker));
+    else if (lineIdx === 0 || answersGuest) sfx.bossVoice('laugh', voice, bossTimbre(speaker));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineIdx]);
 
   // Typewriter for the current line.
   useEffect(() => {
