@@ -59,15 +59,15 @@ export const BOSS_BANTER_MORE: Partial<Record<BossId, BossBanterMore>> = {
     ],
   },
   ev_genci: {
-    intro: ['Kanka benim odama girme.', P('Kartlarım girdi bile.'), 'Ya ayakkabını çıkar bari.'],
+    intro: ['Gencim benim odama girme.', P('Kartlarım girdi bile.'), 'Ya ayakkabını çıkar bari.'],
     banter: [
-      ['Kanka bu el annem gibi oynuyor.', 'Annene selam söyle kanka.'],
+      ['Gencim bu el annem gibi oynuyor.', 'Annene selam söyle gencim.'],
       ['Wifi şifresini vermem.', 'Ben 4G ile kazanırım.'],
     ],
-    hurt: [['Kanka bulaşıklar sende.', 'Ya hayır ya, her seferinde ben!']],
+    hurt: [['Gencim bulaşıklar sende.', 'Ya hayır ya, her seferinde ben!']],
     lastHand: [
-      ['Son el kanka, sonra uyuyorum.', 'Uyumadan kaybını izle.'],
-      ['Kanka bitti bu iş.', 'Bitmeden bitti deme kanka.'],
+      ['Son el gencim, sonra uyuyorum.', 'Uyumadan kaybını izle.'],
+      ['Gencim bitti bu iş.', 'Bitmeden bitti deme gencim.'],
     ],
   },
   bingol: {

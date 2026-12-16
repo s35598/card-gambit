@@ -231,7 +231,8 @@ export const BOSSES: Record<BossId, BossDef> = {
     targetMult: 2,
     color: '#6b4a3a',
     glyph: '⌂',
-    ...cinematicPack('evgenci'),
+    // Eren's 7-expression Gemini portrait (2026-12-16) replaces the old clips.
+    ...facePack('evgenci'),
     musicTheme: 'boss_ev_genci',
   },
   bingol: {
