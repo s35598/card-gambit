@@ -32,6 +32,22 @@ export interface SequencerConfig {
   bars: number;
   /** How far ahead of the playhead to schedule, in seconds. */
   scheduleAhead: number;
+  /** Bar the loop returns to (bars before it are a one-time intro). */
+  loopStartBar?: number;
+}
+
+/** Map an ever-growing step counter onto the pattern, honouring a one-time intro. */
+export function loopStepIndex(counter: number, total: number, loopStart = 0): number {
+  if (counter < total) return ((counter % total) + total) % total;
+  const body = Math.max(1, total - loopStart);
+  return loopStart + ((counter - total) % body);
+}
+
+/** How many times the loop body has completed after `counter` steps. */
+export function loopsCompleted(counter: number, total: number, loopStart = 0): number {
+  if (counter < total) return 0;
+  const body = Math.max(1, total - loopStart);
+  return 1 + Math.floor((counter - total) / body);
 }
 
 export function stepDuration(bpm: number, stepsPerBar: number): number {
@@ -55,7 +71,7 @@ export function collectUpcomingSteps(clock: SequencerClock, config: SequencerCon
   const out: ScheduleStep[] = [];
 
   while (clock.nextNoteTime < horizon) {
-    const step = ((clock.currentStep % total) + total) % total;
+    const step = loopStepIndex(clock.currentStep, total, (config.loopStartBar ?? 0) * config.stepsPerBar);
     const bar = Math.floor(step / config.stepsPerBar);
     const beat = step % config.stepsPerBar;
     out.push({ time: clock.nextNoteTime, step, bar, beat });

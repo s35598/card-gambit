@@ -1,95 +1,130 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS_THEME_TRACKS } from './bossTracks';
-import { BOSS_TRACK, MENU_TRACK, PLAY_TRACK, TRACKS, midiToFreq } from './tracks';
+import { BOSSES, type BossId } from '../core/blinds';
+import { midiToFreq } from './engine';
 import { loopSteps } from './scheduler';
+import { compileSong, melodySteps, parseChord, MODES, isDrum, type SongSpec } from './song';
+import { BOSS_SONGS } from './songs/bosses';
+import { MAIN_SONGS } from './songs/main';
+import { BOSS_THEME_TRACKS, MENU_PLAYLIST, PLAY_PLAYLIST, TRACKS, playTrackForAnte, type TrackId } from './tracks';
 
-describe('track definitions', () => {
-  const core = [MENU_TRACK, PLAY_TRACK, BOSS_TRACK];
-  const bossThemes = Object.values(BOSS_THEME_TRACKS);
-  const all = [...core, ...bossThemes];
+const ALL = Object.values(TRACKS);
 
-  it('exposes menu, play, generic boss, and every per-boss theme', () => {
-    expect(TRACKS.menu).toBe(MENU_TRACK);
-    expect(TRACKS.play).toBe(PLAY_TRACK);
-    expect(TRACKS.boss).toBe(BOSS_TRACK);
-    for (const [id, track] of Object.entries(BOSS_THEME_TRACKS)) {
-      expect(TRACKS[id as keyof typeof TRACKS]).toBe(track);
-    }
-    expect(Object.keys(TRACKS).sort()).toEqual(
-      ['boss', 'boss_bingol', 'boss_depo', 'boss_doktor', 'boss_ev_genci', 'boss_jojo', 'boss_kopek', 'boss_mega_depo', 'boss_static', 'boss_emlakci', 'boss_hoca', 'boss_bekci', 'boss_okey_dayi', 'boss_kaynana', 'menu', 'play'].sort(),
-    );
+describe('soundtrack registry', () => {
+  it('has three menu songs, four in-run songs and both end songs', () => {
+    expect(MENU_PLAYLIST).toHaveLength(3);
+    expect(PLAY_PLAYLIST).toHaveLength(4);
+    for (const id of [...MENU_PLAYLIST]) expect(TRACKS[id].group).toBe('menu');
+    for (const id of [...PLAY_PLAYLIST]) expect(TRACKS[id].group).toBe('play');
+    expect(TRACKS.gameover.group).toBe('end');
+    expect(TRACKS.victory.group).toBe('end');
   });
 
-  it('keeps loops in the 16–32 bar range', () => {
-    for (const t of all) {
-      expect(t.bars).toBeGreaterThanOrEqual(16);
-      expect(t.bars).toBeLessThanOrEqual(32);
-    }
+  it('gives every boss its own theme', () => {
+    const themes = (Object.keys(BOSSES) as BossId[]).map((id) => BOSSES[id].musicTheme);
+    expect(themes.every(Boolean)).toBe(true);
+    expect(new Set(themes).size).toBe(themes.length);
+    for (const t of themes) expect(TRACKS[t as TrackId].group).toBe('boss');
+    expect(Object.keys(BOSS_THEME_TRACKS)).toHaveLength(themes.length + 1); // + generic fallback
   });
 
-  it('keeps play BPM in the 100–115 band', () => {
-    expect(PLAY_TRACK.bpm).toBeGreaterThanOrEqual(100);
-    expect(PLAY_TRACK.bpm).toBeLessThanOrEqual(115);
-  });
-
-  it('includes square, triangle, pulse, and noise voices', () => {
-    for (const t of all) {
-      const kinds = new Set(t.voices.map((v) => v.kind));
-      expect(kinds.has('square')).toBe(true);
-      expect(kinds.has('triangle')).toBe(true);
-      expect(kinds.has('pulse')).toBe(true);
-      expect(kinds.has('noise')).toBe(true);
-    }
-  });
-
-  it('aligns every voice length to the loop step count', () => {
-    for (const t of all) {
-      const len = loopSteps(t.bars, t.stepsPerBar);
-      for (const v of t.voices) {
-        expect(v.notes.length).toBe(len);
-      }
-    }
-  });
-
-  it('has A/B variation (first half differs from second)', () => {
-    for (const t of all) {
-      const melodic = t.voices.filter((v) => v.kind !== 'noise');
-      expect(melodic.length).toBeGreaterThan(0);
-      const hasAB = melodic.some((v) => {
-        const half = Math.floor(v.notes.length / 2);
-        return v.notes.slice(0, half).join(',') !== v.notes.slice(half).join(',');
-      });
-      expect(hasAB, `${t.id} should vary between loop halves`).toBe(true);
-    }
-  });
-
-  it('keeps per-boss themes recognisably distinct in tempo', () => {
-    const bpms = bossThemes.map((t) => t.bpm);
-    expect(new Set(bpms).size).toBe(bossThemes.length);
-    // Spot-check character tempos from the design brief
+  it('keeps boss themes distinct in tempo and character', () => {
+    const bosses = Object.values(BOSS_THEME_TRACKS);
+    expect(new Set(bosses.map((t) => t.bpm)).size).toBe(bosses.length);
     expect(TRACKS.boss_doktor.bpm).toBeLessThan(80);
     expect(TRACKS.boss_ev_genci.bpm).toBeLessThan(90);
     expect(TRACKS.boss_jojo.bpm).toBeGreaterThan(120);
     expect(TRACKS.boss_kopek.bpm).toBeGreaterThan(130);
     expect(TRACKS.boss_mega_depo.bpm).toBeGreaterThan(TRACKS.boss_depo.bpm);
+    expect(TRACKS.boss_house.bpm).toBeGreaterThanOrEqual(140);
   });
 
-  it('keeps boss-theme voice gains in the same ballpark as generic boss', () => {
-    for (const t of bossThemes) {
-      for (const v of t.voices) {
-        expect(v.gain).toBeGreaterThan(0);
-        expect(v.gain).toBeLessThanOrEqual(0.35);
-      }
-    }
+  it('cycles the in-run songs by ante, including Endless', () => {
+    expect(playTrackForAnte(1)).toBe('play');
+    expect(new Set([1, 2, 3, 4].map(playTrackForAnte)).size).toBe(4);
+    expect(playTrackForAnte(5)).toBe(playTrackForAnte(1));
+    expect(playTrackForAnte(12)).toBe(playTrackForAnte(4));
+    expect(playTrackForAnte(undefined)).toBe('play');
   });
 });
 
-describe('midiToFreq', () => {
-  it('maps A4 to 440', () => {
-    expect(midiToFreq(69)).toBeCloseTo(440, 5);
+describe('song definitions', () => {
+  const specs: SongSpec[] = [...MAIN_SONGS, ...BOSS_SONGS];
+
+  it('compiles every song with melodies that fill their bars exactly', () => {
+    for (const spec of specs) {
+      for (const [name, sec] of Object.entries(spec.sections)) {
+        if (!sec.melody) continue;
+        const bars = sec.chords.split(/\s+/).filter((b) => b && b !== '|').length;
+        expect(melodySteps(sec.melody), `${spec.id}/${name}`).toBe(bars * 16);
+      }
+      expect(() => compileSong(spec)).not.toThrow();
+    }
   });
 
-  it('is exponential in semitones', () => {
+  it('keeps loops between 8 and 48 bars with the loop start inside', () => {
+    for (const t of ALL) {
+      expect(t.bars).toBeGreaterThanOrEqual(8);
+      expect(t.bars).toBeLessThanOrEqual(48);
+      expect(t.loopStartBar).toBeGreaterThanOrEqual(0);
+      expect(t.loopStartBar).toBeLessThan(t.bars);
+      expect(t.steps).toHaveLength(loopSteps(t.bars, t.stepsPerBar));
+    }
+  });
+
+  it('has a lead melody, bass and (except end songs) drums in every song', () => {
+    for (const t of ALL) {
+      const names = t.voices.map((v) => v.name);
+      expect(names, t.id).toContain('lead');
+      expect(names, t.id).toContain('bass');
+      if (t.group !== 'end' || t.id === 'victory') expect(t.voices.some((v) => isDrum(v.sound)), t.id).toBe(true);
+    }
+  });
+
+  it('keeps melodic notes in an audible range and voice gains sane', () => {
+    for (const t of ALL) {
+      for (const v of t.voices) {
+        expect(v.gain).toBeGreaterThan(0);
+        expect(v.gain).toBeLessThanOrEqual(1);
+        if (isDrum(v.sound)) continue;
+        for (const e of v.events) {
+          expect(e.midi, `${t.id}/${v.name}`).toBeGreaterThanOrEqual(20);
+          expect(e.midi, `${t.id}/${v.name}`).toBeLessThanOrEqual(100);
+        }
+      }
+    }
+  });
+
+  it('gives every in-run and boss melody an A/B contrast', () => {
+    for (const spec of specs) {
+      if (spec.group === 'end') continue;
+      expect(spec.sections.A?.melody).toBeTruthy();
+      expect(spec.sections.B?.melody).toBeTruthy();
+      expect(spec.sections.A.melody).not.toBe(spec.sections.B.melody);
+    }
+  });
+
+  it('uses distinct hooks: no two songs share the same A melody', () => {
+    const hooks = specs.map((s) => s.sections.A?.melody?.replace(/\s+/g, ' ').trim());
+    expect(new Set(hooks).size).toBe(hooks.length);
+  });
+});
+
+describe('music theory helpers', () => {
+  it('builds diatonic and altered chords', () => {
+    expect(parseChord('1', MODES.major)).toEqual([0, 4, 7]);
+    expect(parseChord('6', MODES.major)).toEqual([9, 12, 16]);
+    expect(parseChord('5M', MODES.minor)).toEqual([7, 11, 14]);
+    expect(parseChord('57', MODES.major)).toEqual([7, 11, 14, 17]);
+    expect(parseChord('b7', MODES.minor)).toEqual([9, 13, 16]);
+    expect(parseChord('2', MODES.harmonic)).toEqual([2, 5, 8]);
+  });
+
+  it('counts melody steps (8ths, holds, 16th pairs)', () => {
+    expect(melodySteps('1 - . 3/4')).toBe(8);
+  });
+
+  it('maps A4 to 440 Hz', () => {
+    expect(midiToFreq(69)).toBeCloseTo(440, 5);
     expect(midiToFreq(81) / midiToFreq(69)).toBeCloseTo(2, 5);
   });
 });

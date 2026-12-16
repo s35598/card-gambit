@@ -139,12 +139,16 @@ describe('music scene resolution', () => {
         round: { blind: { boss: 'the_house' } },
       } as never),
     ).toBe('boss');
+    expect(resolveMusicScene('play', { phase: 'game_over', round: null } as never)).toBe('gameover');
+    expect(resolveMusicScene('play', { phase: 'victory', round: null } as never)).toBe('victory');
+    expect(resolveMusicTrack('menu', null)).toBeNull();
+    expect(resolveMusicTrack('play', { phase: 'shop', round: null, ante: 2 } as never)).toBe('play_lucky');
     expect(
       resolveMusicTrack('play', {
         phase: 'round',
         round: { blind: { boss: 'the_house' } },
       } as never),
-    ).toBe('boss');
+    ).toBe('boss_house');
     expect(
       resolveMusicTrack('play', {
         phase: 'round',

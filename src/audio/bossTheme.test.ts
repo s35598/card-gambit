@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOSSES, bossMusicTheme, type BossId, type BossMusicThemeId } from '../core/blinds';
 import { resolveMusicScene, resolveMusicTrack } from './MusicController';
-import { DEFAULT_BOSS_THEME, TRACKS, type TrackId } from './tracks';
+import { TRACKS, type TrackId } from './tracks';
 
 const THEMED_BOSSES: Array<{ id: BossId; theme: BossMusicThemeId }> = [
   { id: 'the_static', theme: 'boss_static' },
@@ -17,6 +17,16 @@ const THEMED_BOSSES: Array<{ id: BossId; theme: BossMusicThemeId }> = [
   { id: 'bekci', theme: 'boss_bekci' },
   { id: 'okey_dayi', theme: 'boss_okey_dayi' },
   { id: 'kaynana', theme: 'boss_kaynana' },
+  { id: 'the_miser', theme: 'boss_miser' },
+  { id: 'the_blackout', theme: 'boss_blackout' },
+  { id: 'the_taxman', theme: 'boss_taxman' },
+  { id: 'the_squeeze', theme: 'boss_squeeze' },
+  { id: 'the_monolith', theme: 'boss_monolith' },
+  { id: 'the_hourglass', theme: 'boss_hourglass' },
+  { id: 'the_contrarian', theme: 'boss_contrarian' },
+  { id: 'the_lowball', theme: 'boss_lowball' },
+  { id: 'the_shade', theme: 'boss_shade' },
+  { id: 'the_house', theme: 'boss_house' },
 ];
 
 describe('bossMusicTheme selection', () => {
@@ -27,23 +37,8 @@ describe('bossMusicTheme selection', () => {
     }
   });
 
-  it('defaults bosses without musicTheme to the generic boss loop', () => {
-    const defaults: BossId[] = [
-      'the_miser',
-      'the_blackout',
-      'the_taxman',
-      'the_squeeze',
-      'the_monolith',
-      'the_hourglass',
-      'the_contrarian',
-      'the_lowball',
-      'the_shade',
-      'the_house',
-    ];
-    for (const id of defaults) {
-      expect(BOSSES[id].musicTheme).toBeUndefined();
-      expect(bossMusicTheme(id)).toBe(DEFAULT_BOSS_THEME);
-    }
+  it('covers every boss in the game', () => {
+    expect(THEMED_BOSSES.map((b) => b.id).sort()).toEqual((Object.keys(BOSSES) as BossId[]).sort());
   });
 
   it('returns the generic theme for null / undefined', () => {
@@ -88,14 +83,6 @@ describe('resolveMusicTrack for boss blinds', () => {
       expect(resolveMusicScene('play', state)).toBe('boss');
       expect(resolveMusicTrack('play', state)).toBe(theme);
     }
-  });
-
-  it('uses generic boss music for bosses without a theme', () => {
-    const state = {
-      phase: 'round',
-      round: { blind: { boss: 'the_house' } },
-    } as never;
-    expect(resolveMusicTrack('play', state)).toBe('boss');
   });
 
   it('returns to play music after the boss blind (cashout / shop)', () => {
