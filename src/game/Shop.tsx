@@ -47,6 +47,9 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   const nextLabel = next.kind === 'small' ? `Ante ${next.ante}` : blindDisplayName(next);
   const packOpen = !!state.packOffer;
   const { gridRef, more, scrollMore } = useMoreBelow(shop.items.length);
+  // Wide screens lay each section out as its own column (see .by-section in game.css).
+  const sections = SHOP_SECTIONS.filter((sec) => shop.items.some((it) => sectionOf(it) === sec.id));
+  const secCol = (sec: ShopSection) => sections.findIndex((s) => s.id === sec) + 1;
 
   const tryBuy = (index: number) => {
     const item = shop.items[index];
@@ -86,15 +89,23 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         </div>
       </div>
 
-      <div className="shop-grid" ref={gridRef}>
-        {SHOP_SECTIONS.filter((sec) => shop.items.some((it) => sectionOf(it) === sec.id)).map((sec) => (
+      <div
+        className="shop-grid by-section"
+        ref={gridRef}
+        style={{ '--shop-sections': sections.length } as CSSProperties}
+      >
+        {sections.map((sec) => (
           <div
             key={`sec-${sec.id}`}
             className={`shop-section-head sec-${sec.id}`}
-            style={{ order: sectionOrder(sec.id, -1) }}
+            style={{ order: sectionOrder(sec.id, -1), '--sec-col': secCol(sec.id) } as CSSProperties}
           >
-            <span className="shop-section-name pixel">{t(sec.name)}</span>
-            <span className="shop-section-hint">{t(sec.hint)}</span>
+            <span className="shop-section-name pixel" title={t(sec.name)}>
+              {t(sec.name)}
+            </span>
+            <span className="shop-section-hint" title={t(sec.hint)}>
+              {t(sec.hint)}
+            </span>
           </div>
         ))}
         {shop.items.map((item, i) => {
@@ -106,7 +117,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
               key={`${item.kind}-${item.id}-${i}`}
               className={`shop-item panel shop-${item.kind} ${item.sold ? 'sold' : ''} ${featured ? 'ante-special' : ''}`}
               data-shop-index={i}
-              style={{ '--i': i, order: sectionOrder(sectionOf(item), i) } as CSSProperties}
+              style={{ '--i': i, order: sectionOrder(sectionOf(item), i), '--sec-col': secCol(sectionOf(item)) } as CSSProperties}
             >
               {featured && !item.sold && <div className="ante-special-badge pixel">{t('Ante Special')}</div>}
               {item.tag && !item.sold && (

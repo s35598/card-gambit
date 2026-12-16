@@ -1526,6 +1526,43 @@
   }
 }
 
+/* Wide screens: one column per section (Wild Cards | goods | packs) so the
+   shop uses the full width and fits without scrolling. Rows are shared, so
+   the section headers line up and items stack under their own header. */
+@media (min-width: 1360px) {
+  .shop-grid.by-section {
+    grid-template-columns: repeat(var(--shop-sections, 3), minmax(0, 1fr));
+    grid-auto-flow: row dense;
+    row-gap: clamp(4px, 0.7dvh, 8px);
+    padding-top: 4px;
+  }
+  .shop-grid.by-section > .shop-item,
+  .shop-grid.by-section > .shop-section-head {
+    grid-column: var(--sec-col, auto);
+  }
+  .shop-grid.by-section > .shop-section-head {
+    margin: 0;
+    align-self: end;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  /* One header line per column: long text trails off instead of wrapping
+     or spilling into the next column. The hint gives way before the name. */
+  .shop-grid.by-section .shop-section-name,
+  .shop-grid.by-section .shop-section-hint {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shop-grid.by-section .shop-section-name {
+    flex-shrink: 1;
+  }
+  .shop-grid.by-section .shop-section-hint {
+    flex-shrink: 1000;
+  }
+}
+
 /* Shrink owned-card trays while shopping so the grid keeps the viewport. */
 .game:has(.screen.shop) {
   --wc-w: clamp(40px, 9dvh, 84px);
