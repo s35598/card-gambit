@@ -1,4 +1,5 @@
 import { isStartDeckId, type StartDeckId } from '../core/decks';
+import { isDifficultyId, type DifficultyId } from '../core/difficulty';
 import { SAVE_VERSION } from '../core/game';
 import type { GameState } from '../core/types';
 
@@ -82,12 +83,13 @@ const PENDING_SEED_KEY = 'card-gambit:pending-seed';
 export interface PendingRun {
   seed: string;
   deck: StartDeckId;
+  difficulty?: DifficultyId;
 }
 
 /** The menu hands a requested seed (and starting deck) to the game page through sessionStorage. */
-export function setPendingSeed(seed: string, deck: StartDeckId = 'standard'): void {
+export function setPendingSeed(seed: string, deck: StartDeckId = 'standard', difficulty: DifficultyId = 'normal'): void {
   try {
-    sessionStorage.setItem(PENDING_SEED_KEY, JSON.stringify({ seed, deck }));
+    sessionStorage.setItem(PENDING_SEED_KEY, JSON.stringify({ seed, deck, difficulty }));
   } catch {
     // ignore
   }
@@ -99,13 +101,17 @@ export function parsePendingRun(raw: string | null): PendingRun | null {
   try {
     const value = JSON.parse(raw) as Partial<PendingRun> | unknown;
     if (value && typeof value === 'object' && typeof (value as PendingRun).seed === 'string') {
-      const { seed, deck } = value as PendingRun;
-      return { seed, deck: isStartDeckId(deck) ? deck : 'standard' };
+      const { seed, deck, difficulty } = value as PendingRun;
+      return {
+        seed,
+        deck: isStartDeckId(deck) ? deck : 'standard',
+        difficulty: isDifficultyId(difficulty) ? difficulty : 'normal',
+      };
     }
   } catch {
     // Not JSON: a bare seed from an older build.
   }
-  return { seed: raw, deck: 'standard' };
+  return { seed: raw, deck: 'standard', difficulty: 'normal' };
 }
 
 export function takePendingSeed(): PendingRun | null {
