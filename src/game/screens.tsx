@@ -16,6 +16,7 @@ import { TagBadge } from '../ui/TagBadge';
 import { WildCardView } from '../ui/WildCardView';
 import { fmtInt } from './format';
 import { pickBossLine } from './bossDialogue';
+import { dialogueMemory } from './dialogueMemory';
 
 export function BlindSelect({ state, onStart, onSkip }: { state: GameState; onStart: () => void; onSkip: () => void }) {
   const blinds = upcomingBlinds(state);
@@ -151,7 +152,8 @@ interface EndScreenProps {
 export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenProps) {
   const won = state.phase === 'victory';
   const lostTo = !won ? state.round?.blind.boss : null;
-  const quoteText = lostTo ? pickBossLine(lostTo, 'victory', state.seed, state.ante) : null;
+  // Picked once per end screen, so a re-render doesn't swap the quote.
+  const [quoteText] = useState(() => (lostTo ? pickBossLine(lostTo, 'victory', state.seed, state.ante, 0, dialogueMemory) : null));
   const bossQuote = lostTo && quoteText ? { boss: lostTo, text: quoteText } : null;
   const [copied, setCopied] = useState(false);
   const counts = Object.entries(state.stats.typeCounts) as [HandType, number][];

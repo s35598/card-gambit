@@ -133,13 +133,13 @@ export const BOSS_BANTER_MORE: Partial<Record<BossId, BossBanterMore>> = {
   gattozu: {
     intro: ['Kanka yine mi sen?', P('Yine ben. Yine kazanacağım.'), 'You are gooner kanka.'],
     banter: [
-      ['Kanka sen hep böyle mi oynarsın?', 'Sadece sana özel kanka.'],
+      ['Gooner sen hep böyle mi oynarsın?', 'Sadece sana özel kanka.'],
       ['Gooner gooner gooner.', 'Bir daha de, kulağım duymadı.'],
     ],
-    hurt: [['Gooner bu eli yapabilir mi?', 'Kanka bu hile ya!']],
+    hurt: [['Gooner bu eli yapabilir mi?', 'Kanka bu hile ya! Gooner hilesi!']],
     lastHand: [
       ['Son el kanka, you are gooner.', 'Son el kanka, sen de gidiyorsun.'],
-      ['Hahaha, bitti kanka.', 'Gülmeyi bırak, izle.'],
+      ['Hahaha, bitti gooner.', 'Gülmeyi bırak, izle.'],
     ],
   },
   finn: {

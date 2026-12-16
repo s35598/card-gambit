@@ -14,6 +14,7 @@ import {
 } from './bossIntro';
 import { fmtInt } from './format';
 import { bossTimbre, bossVoice, introSpeaker, introText, pickBossIntro, typedChars } from './bossDialogue';
+import { dialogueMemory } from './dialogueMemory';
 import '../styles/boss-intro.css';
 import { t } from '../i18n/lang';
 
@@ -52,7 +53,7 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
   const fought = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const script = useMemo(() => pickBossIntro(bossId, seed, blind.ante), [bossId, seed, blind.ante]);
+  const script = useMemo(() => pickBossIntro(bossId, seed, blind.ante, dialogueMemory), [bossId, seed, blind.ante]);
   const lines = useMemo(() => script.map(introText), [script]);
   const hasLines = lines.length > 0;
   /** Index of the line in the bubble; -1 until the dialogue starts. */

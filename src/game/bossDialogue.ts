@@ -8,9 +8,11 @@
  */
 import type { BossId, BossPortraitMood } from '../core/blinds';
 import type { ChipWave } from '../audio/chiptune';
-import { streamRng } from '../core/rng';
+import { streamRng, type Rng } from '../core/rng';
 import { BOSS_BANTER, PLAYER_BRAGS, PLAYER_GLOATS, PLAYER_RETORTS } from './bossBanter';
 import { BOSS_BANTER_MORE } from './bossBanterMore';
+import { BOSS_TALK_EXTRA } from './bossTalkExtra';
+import { lineKey, type LineMemory } from './dialogueMemory';
 
 /** Who says a line: a boss, or the player's own character. */
 export type Speaker = BossId | 'player';
@@ -126,7 +128,7 @@ export const BOSS_DIALOGUE: Partial<Record<BossId, BossDialogue>> = {
       ['Elindeki o As var ya...', 'Benim oldu bile. You are gooner kanka.'],
     ],
     taunt: ['You are gooner.', 'Bu ne kanka, you are gooner.', 'Hahaha, gooner.'],
-    defeat: ['Tamam tamam, cebimi boşalttım.', 'Bu seferlik yakaladın beni.'],
+    defeat: ['Tamam tamam, cebimi boşalttım. Yine de gooner sensin.', 'Bu seferlik yakaladın beni, gooner.'],
     victory: ['Dedim sana. You are gooner.', 'You are gooner. Kartların da bende kaldı.'],
   },
   finn: {
@@ -396,38 +398,96 @@ export function introSpeaker(line: IntroLine, boss: BossId): Speaker {
   return typeof line === 'string' ? boss : line.speaker;
 }
 
-/** Intro script for this fight (stable for seed + ante). */
-export function pickBossIntro(boss: BossId, seed: string, ante: number): IntroLine[] {
+/**
+ * Pick from `pool`. Without `memo` this is a plain seeded pick (same seed +
+ * ante → same line). With `memo`, lines shown lately in `bucket` are skipped
+ * until the whole pool has been used, oldest coming back first.
+ */
+function pickFresh<T>(rng: Rng, pool: readonly T[], bucket: string, keyOf: (item: T) => string, memo?: LineMemory): T {
+  if (!memo) return rng.pick(pool);
+  const unique = [...new Map(pool.map((item) => [keyOf(item), item])).values()];
+  const order = rng.shuffle(unique);
+  const recent = memo.recent(bucket);
+  const fresh = order.find((item) => !recent.includes(keyOf(item)));
+  const chosen = fresh ?? [...order].sort((a, b) => recent.indexOf(keyOf(a)) - recent.indexOf(keyOf(b)))[0];
+  memo.remember(bucket, keyOf(chosen), unique.length - 1);
+  return chosen;
+}
+
+const scriptKey = (script: readonly IntroLine[]): string => lineKey(script.map(introText).join('|'));
+const pairKey = (pair: readonly [string, string]): string => lineKey(pair.join('|'));
+
+/**
+ * A line some characters always open with, before whatever script follows
+ * (Ev Genci's inside joke).
+ */
+export const INTRO_OPENER: Partial<Record<BossId, IntroLine>> = {
+  ev_genci: 'PİŞŞT...BENİ SİK',
+};
+
+/** Every intro script a boss can open with. */
+export function introPool(boss: BossId): IntroLine[][] {
   const d = bossDialogue(boss);
   if (!d || d.intro.length === 0) return [];
   // Scripts where the player answers back are twice as likely as each solo one.
-  const talkBack = [BOSS_BANTER[boss]?.intro, BOSS_BANTER_MORE[boss]?.intro].filter((s): s is IntroLine[] => !!s?.length);
-  const pool = [...d.intro, ...talkBack, ...talkBack];
-  return streamRng(seed, 'boss-dialogue', ante).pick(pool);
+  const talkBack = [BOSS_BANTER[boss]?.intro, BOSS_BANTER_MORE[boss]?.intro, ...(BOSS_TALK_EXTRA[boss]?.intro ?? [])].filter(
+    (s): s is IntroLine[] => !!s?.length,
+  );
+  return [...d.intro, ...talkBack, ...talkBack];
+}
+
+/** Intro script for this fight (stable for seed + ante unless `memo` is given). */
+export function pickBossIntro(boss: BossId, seed: string, ante: number, memo?: LineMemory): IntroLine[] {
+  const pool = introPool(boss);
+  if (!pool.length) return [];
+  const script = pickFresh(streamRng(seed, 'boss-dialogue', ante), pool, `${boss}:intro`, scriptKey, memo);
+  const opener = INTRO_OPENER[boss];
+  return opener ? [opener, ...script] : script;
+}
+
+/** All [boss jab, player answer] pairs a boss trades after a weak hand. */
+export function banterPool(boss: BossId): [string, string][] {
+  return [...(BOSS_BANTER[boss]?.banter ?? []), ...(BOSS_BANTER_MORE[boss]?.banter ?? []), ...(BOSS_TALK_EXTRA[boss]?.banter ?? [])];
+}
+
+/** All [player brag, boss reaction] pairs after a strong hand. */
+export function hurtPool(boss: BossId): [string, string][] {
+  return [...(BOSS_BANTER[boss]?.hurt ?? []), ...(BOSS_BANTER_MORE[boss]?.hurt ?? []), ...(BOSS_TALK_EXTRA[boss]?.hurt ?? [])];
+}
+
+/** All [boss pressure, player answer] pairs on the last hand. */
+export function lastHandPool(boss: BossId): [string, string][] {
+  return [...(BOSS_BANTER_MORE[boss]?.lastHand ?? []), ...(BOSS_TALK_EXTRA[boss]?.lastHand ?? [])];
+}
+
+/** The player's last words over this boss. */
+export function gloatPool(boss: BossId): string[] {
+  const own = [...(BOSS_BANTER[boss]?.gloat ?? []), ...(BOSS_TALK_EXTRA[boss]?.gloat ?? [])];
+  return own.length ? own : PLAYER_GLOATS;
 }
 
 /** After a weak hand: the boss jabs, the player answers. */
-export function pickBanter(boss: BossId, seed: string, ante: number, n = 0): SpeechTurn[] {
+export function pickBanter(boss: BossId, seed: string, ante: number, n = 0, memo?: LineMemory): SpeechTurn[] {
   const rng = streamRng(seed, 'boss-banter', ante, n);
-  const own = [...(BOSS_BANTER[boss]?.banter ?? []), ...(BOSS_BANTER_MORE[boss]?.banter ?? [])];
+  const own = banterPool(boss);
   if (own.length) {
-    const [jab, answer] = rng.pick(own);
+    const [jab, answer] = pickFresh(rng, own, `${boss}:banter`, pairKey, memo);
     return [
       { speaker: boss, text: jab },
       { speaker: 'player', text: answer },
     ];
   }
-  const jab = pickBossLine(boss, 'taunt', seed, ante, n);
+  const jab = pickBossLine(boss, 'taunt', seed, ante, n, memo);
   return jab ? [{ speaker: boss, text: jab }, { speaker: 'player', text: rng.pick(PLAYER_RETORTS) }] : [];
 }
 
 /** After a strong hand: the player brags, the boss flinches. */
-export function pickHurt(boss: BossId, seed: string, ante: number, n = 0): SpeechTurn[] {
+export function pickHurt(boss: BossId, seed: string, ante: number, n = 0, memo?: LineMemory): SpeechTurn[] {
   if (!bossDialogue(boss)) return [];
   const rng = streamRng(seed, 'boss-hurt', ante, n);
-  const own = [...(BOSS_BANTER[boss]?.hurt ?? []), ...(BOSS_BANTER_MORE[boss]?.hurt ?? [])];
+  const own = hurtPool(boss);
   if (own.length) {
-    const [brag, reaction] = rng.pick(own);
+    const [brag, reaction] = pickFresh(rng, own, `${boss}:hurt`, pairKey, memo);
     return [
       { speaker: 'player', text: brag },
       { speaker: boss, text: reaction },
@@ -437,11 +497,10 @@ export function pickHurt(boss: BossId, seed: string, ante: number, n = 0): Speec
 }
 
 /** The boss falls: its defeat line, then the player's last word. */
-export function pickDefeat(boss: BossId, seed: string, ante: number): SpeechTurn[] {
-  const line = pickBossLine(boss, 'defeat', seed, ante);
+export function pickDefeat(boss: BossId, seed: string, ante: number, memo?: LineMemory): SpeechTurn[] {
+  const line = pickBossLine(boss, 'defeat', seed, ante, 0, memo);
   if (!line) return [];
-  const gloats = BOSS_BANTER[boss]?.gloat ?? PLAYER_GLOATS;
-  const gloat = streamRng(seed, 'boss-gloat', ante).pick(gloats);
+  const gloat = pickFresh(streamRng(seed, 'boss-gloat', ante), gloatPool(boss), `${boss}:gloat`, lineKey, memo);
   return [
     { speaker: boss, text: line },
     { speaker: 'player', text: gloat },
@@ -449,10 +508,10 @@ export function pickDefeat(boss: BossId, seed: string, ante: number): SpeechTurn
 }
 
 /** Player down to the last hand: the boss piles on, the player stands firm. */
-export function pickLastHand(boss: BossId, seed: string, ante: number): SpeechTurn[] {
-  const pool = BOSS_BANTER_MORE[boss]?.lastHand;
-  if (!pool?.length) return [];
-  const [push, answer] = streamRng(seed, 'boss-last-hand', ante).pick(pool);
+export function pickLastHand(boss: BossId, seed: string, ante: number, memo?: LineMemory): SpeechTurn[] {
+  const pool = lastHandPool(boss);
+  if (!pool.length) return [];
+  const [push, answer] = pickFresh(streamRng(seed, 'boss-last-hand', ante), pool, `${boss}:lastHand`, pairKey, memo);
   return [
     { speaker: boss, text: push },
     { speaker: 'player', text: answer },
@@ -461,12 +520,25 @@ export function pickLastHand(boss: BossId, seed: string, ante: number): SpeechTu
 
 export type BossLineKind = 'taunt' | 'defeat' | 'victory';
 
-/** One line of the given kind; `n` lets repeated taunts in a fight differ. */
-export function pickBossLine(boss: BossId, kind: BossLineKind, seed: string, ante: number, n = 0): string | null {
+/** Every line of one kind a boss can say. */
+export function linePool(boss: BossId, kind: BossLineKind): string[] {
   const d = bossDialogue(boss);
-  const pool = d?.[kind];
-  if (!pool || pool.length === 0) return null;
-  return streamRng(seed, `boss-${kind}`, ante, n).pick(pool);
+  if (!d) return [];
+  return [...d[kind], ...(BOSS_TALK_EXTRA[boss]?.[kind] ?? [])];
+}
+
+/** One line of the given kind; `n` lets repeated taunts in a fight differ. */
+export function pickBossLine(
+  boss: BossId,
+  kind: BossLineKind,
+  seed: string,
+  ante: number,
+  n = 0,
+  memo?: LineMemory,
+): string | null {
+  const pool = linePool(boss, kind);
+  if (pool.length === 0) return null;
+  return pickFresh(streamRng(seed, `boss-${kind}`, ante, n), pool, `${boss}:${kind}`, lineKey, memo);
 }
 
 /** Typewriter: how many characters are visible after `elapsedMs`. */
