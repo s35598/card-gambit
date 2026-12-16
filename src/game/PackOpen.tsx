@@ -1,10 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { cardChips, cardLabel, ENHANCEMENT_INFO } from '../core/cards';
 import { PACKS } from '../core/packs';
-import { consumableName, consumableText, playbookType } from '../core/shop';
+import { consumableName, consumableText } from '../core/shop';
 import type { GameState, PackOption } from '../core/types';
 import { WILDS } from '../core/wildcards';
-import { EnhancementCard, PackCard, PlaybookCard } from '../ui/GoodsCards';
+import { ConsumableCard, EnhancementCard, PackCard } from '../ui/GoodsCards';
 import { PlayingCard } from '../ui/PlayingCard';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
@@ -56,10 +56,7 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
                   title={block ?? undefined}
                   onClick={() => onPick(i)}
                 >
-                  <OptionFace
-                    opt={opt}
-                    level={opt.kind === 'consumable' ? state.handLevels[playbookType(opt.id)] : 1}
-                  />
+                  <OptionFace opt={opt} handLevels={state.handLevels} />
                   {opt.kind !== 'wild' && <span className="pack-option-label">{optionCaption(opt)}</span>}
                   {opt.kind === 'wild' && (
                     <span className={`pack-option-label shop-item-kind r-${WILDS[opt.id].rarity}`}>
@@ -85,9 +82,9 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
   );
 }
 
-function OptionFace({ opt, level }: { opt: PackOption; level: number }) {
+function OptionFace({ opt, handLevels }: { opt: PackOption; handLevels: Record<string, number> }) {
   if (opt.kind === 'wild') return <WildCardView def={WILDS[opt.id]} edition={opt.edition} tilt={false} />;
-  if (opt.kind === 'consumable') return <PlaybookCard id={opt.id} level={level} tip />;
+  if (opt.kind === 'consumable') return <ConsumableCard id={opt.id} handLevels={handLevels} tip />;
   if (opt.kind === 'playing') return <PlayingCard card={opt.card} tilt={false} info />;
   return <EnhancementCard enhancement={opt.enhancement} />;
 }

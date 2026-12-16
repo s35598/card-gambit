@@ -13,11 +13,14 @@ import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { Rng, streamRng } from './rng';
 import { scoreHand, shortHandsActive } from './scoring';
 import { generatePackOptions, PACKS } from './packs';
-import { generateShop, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from './shop';
+import { generateShop, isPlaybook, MIN_DECK_SIZE, pickRareWildItem, playbookType, rerollCost, SERVICES } from './shop';
+import { blindTag, FREE_REROLLS, scholarHand, TAGS, WINDFALL_MONEY, type TagDef, type TagId } from './tags';
+import { PURSE_MAX, tarotOf, transformCards, type TarotDef } from './tarot';
 import type {
   CashoutLine,
   ConsumableId,
   GameState,
+  ShopItem,
   PackOffer,
   RoundState,
   ScoreContext,
@@ -199,6 +202,11 @@ export function startRound(prev: GameState): GameState {
 
   let hands = BASE_HANDS + sumModifier(wilds, 'hands');
   if (blind.boss === 'the_hourglass') hands = Math.min(hands, 2);
+  const overtime = (state.tags ?? []).indexOf('overtime');
+  if (overtime >= 0) {
+    hands += 1;
+    state.tags!.splice(overtime, 1);
+  }
   let discards = BASE_DISCARDS + sumModifier(wilds, 'discards') + startDeckOf(state).discardBonus;
   if (blind.boss === 'the_miser') discards = 0;
   let handSize = BASE_HAND_SIZE + sumModifier(wilds, 'handSize');
@@ -585,6 +593,7 @@ export function cashOut(prev: GameState): GameState {
   state.phase = 'shop';
   state.packOffer = null;
   state.shop = makeShop(state, 0);
+  applyShopTags(state);
   return state;
 }
 
@@ -595,6 +604,7 @@ export function continueEndless(prev: GameState): GameState {
   state.phase = 'shop';
   state.packOffer = null;
   state.shop = makeShop(state, 0);
+  applyShopTags(state);
   return state;
 }
 
@@ -605,7 +615,13 @@ export function rerollShop(prev: GameState): GameState {
   if (prev.money < cost) fail(`Rerolling costs $${cost}.`);
   const state = clone(prev);
   state.money -= cost;
-  state.shop = makeShop(state, prev.shop.rerolls + 1);
+  const old = prev.shop;
+  const free = old.freeRerolls ?? 0;
+  state.shop = makeShop(state, old.rerolls + 1);
+  state.shop.freeRerolls = Math.max(0, free - 1);
+  state.shop.freeRerollsUsed = (old.freeRerollsUsed ?? 0) + (free > 0 ? 1 : 0);
+  // Tag rewards stay on the shelf until bought.
+  for (const item of old.items) if (item.tag && !item.sold) state.shop.items.push({ ...item });
   return state;
 }
 
@@ -619,7 +635,7 @@ export function buyBlockReason(state: GameState, index: number): string | null {
     return `You can hold ${MAX_WILDS} Wild Cards. Sell one first.`;
   }
   if (item.kind === 'consumable' && state.consumables.length >= MAX_CONSUMABLES) {
-    return `You can hold ${MAX_CONSUMABLES} Playbooks. Use or sell one first.`;
+    return `You can hold ${MAX_CONSUMABLES} Playbooks or Tarots. Use or sell one first.`;
   }
   if (item.kind === 'service' && item.id === 'shredder' && state.deck.length <= MIN_DECK_SIZE) {
     return `Your deck cannot go below ${MIN_DECK_SIZE} cards.`;
@@ -691,7 +707,7 @@ export function packPickBlockReason(state: GameState, optionIndex: number): stri
     return `You can hold ${MAX_WILDS} Wild Cards.`;
   }
   if (opt.kind === 'consumable' && state.consumables.length >= MAX_CONSUMABLES) {
-    return `You can hold ${MAX_CONSUMABLES} Playbooks.`;
+    return `You can hold ${MAX_CONSUMABLES} Playbooks or Tarots.`;
   }
   return null;
 }
@@ -775,21 +791,180 @@ export function moveWild(prev: GameState, from: number, to: number): GameState {
 }
 
 export function sellConsumable(prev: GameState, index: number): GameState {
-  if (!prev.consumables[index]) fail('No such Playbook.');
+  if (!prev.consumables[index]) fail('No such card.');
   const state = clone(prev);
   state.consumables.splice(index, 1);
   state.money += 1;
   return state;
 }
 
-export function applyConsumable(prev: GameState, index: number): { state: GameState; type: HandType } {
+export interface ConsumableReport {
+  state: GameState;
+  /** Playbooks: the hand that levelled up. */
+  type: HandType | null;
+  /** Tarots: the card that was used. */
+  tarot: TarotDef | null;
+  /** Short summary for a toast. */
+  message: string;
+  /** Hand cards destroyed (The Pyre). */
+  destroyed: string[];
+}
+
+/** Why a tarot cannot be used right now with these selected hand cards, or null. */
+export function tarotBlockReason(state: GameState, index: number, cardIds: string[] = []): string | null {
+  const id = state.consumables[index];
+  const def = id ? tarotOf(id) : null;
+  if (!def) return 'No such Tarot.';
+  if (state.phase === 'game_over' || state.phase === 'victory') return 'The run is over.';
+  const round = state.round;
+  if (def.timing === 'round' && (state.phase !== 'round' || !round)) return 'Use it during a blind.';
+  if (def.maxCards === 0) return null;
+  const unique = new Set(cardIds);
+  if (unique.size !== cardIds.length) return 'Duplicate card selection.';
+  if (cardIds.length < def.minCards || cardIds.length > def.maxCards) {
+    if (def.minCards === def.maxCards) return `Select exactly ${def.minCards} card${def.minCards > 1 ? 's' : ''} in hand.`;
+    return def.minCards <= 1
+      ? `Select up to ${def.maxCards} cards in hand.`
+      : `Select ${def.minCards} to ${def.maxCards} cards in hand.`;
+  }
+  for (const cid of cardIds) {
+    if (!round!.hand.includes(cid)) return 'That card is not in your hand.';
+    if (round!.faceDownIds.includes(cid)) return 'Face-down cards cannot be targeted.';
+  }
+  if (def.id === 'the_pyre' && state.deck.length - cardIds.length < MIN_DECK_SIZE) {
+    return `Your deck cannot go below ${MIN_DECK_SIZE} cards.`;
+  }
+  return null;
+}
+
+function runTarot(state: GameState, def: TarotDef, cardIds: string[]): { message: string; destroyed: string[] } {
+  state.stats.tarotsUsed = (state.stats.tarotsUsed ?? 0) + 1;
+  const round = state.round;
+  if (def.id === 'the_purse') {
+    const gain = Math.min(PURSE_MAX, Math.max(0, state.money));
+    state.money += gain;
+    state.stats.moneyEarned += gain;
+    return { message: `The Purse paid $${gain}.`, destroyed: [] };
+  }
+  if (def.id === 'the_well') {
+    round!.discardsLeft += 1;
+    return { message: 'The Well: +1 discard this blind.', destroyed: [] };
+  }
+  // Card targets, kept in hand order (leftmost first).
+  const wanted = new Set(cardIds);
+  const ordered = round!.hand.filter((cid) => wanted.has(cid));
+  if (def.id === 'the_pyre') {
+    state.deck = state.deck.filter((c) => !wanted.has(c.id));
+    round!.hand = round!.hand.filter((cid) => !wanted.has(cid));
+    round!.drawPile = round!.drawPile.filter((cid) => !wanted.has(cid));
+    return { message: `The Pyre burned ${ordered.length} card${ordered.length > 1 ? 's' : ''}.`, destroyed: ordered };
+  }
+  const map = cardMap(state);
+  const note = transformCards(
+    def,
+    ordered.map((cid) => map.get(cid)!),
+  );
+  return { message: `${def.name}: ${note}.`, destroyed: [] };
+}
+
+/** Use a Playbook (any time) or a Tarot (`cardIds` = selected hand cards, when it targets cards). */
+export function applyConsumable(prev: GameState, index: number, cardIds: string[] = []): ConsumableReport {
   const id = prev.consumables[index];
-  if (!id) fail('No such Playbook.');
+  if (!id) fail('No such card.');
+  if (!isPlaybook(id)) {
+    const block = tarotBlockReason(prev, index, cardIds);
+    if (block) fail(block);
+    const def = tarotOf(id)!;
+    const state = clone(prev);
+    state.consumables.splice(index, 1);
+    const { message, destroyed } = runTarot(state, def, def.maxCards === 0 ? [] : cardIds);
+    return { state, type: null, tarot: def, message, destroyed };
+  }
   const state = clone(prev);
   state.consumables.splice(index, 1);
   const type = playbookType(id);
   state.handLevels[type] += 1;
-  return { state, type };
+  return { state, type, tarot: null, message: '', destroyed: [] };
+}
+
+/* ---------------- Blind skipping and tags ---------------- */
+
+/** The tag the current blind would give if skipped, or null if it cannot be skipped. */
+export function skipTag(state: GameState): TagId | null {
+  if (state.phase !== 'blind_select' || state.blindIndex > 1 || state.retryBlind) return null;
+  return blindTag(state.seed, state.ante, state.blindIndex);
+}
+
+export function skipBlockReason(state: GameState): string | null {
+  if (state.phase !== 'blind_select') return 'Not choosing a blind right now.';
+  if (state.blindIndex > 1) return 'The boss blind cannot be skipped.';
+  if (state.retryBlind) return 'This blind cannot be skipped.';
+  return null;
+}
+
+export interface SkipReport {
+  state: GameState;
+  tag: TagDef;
+  /** One-line result for a toast. */
+  message: string;
+}
+
+/**
+ * Skip the Small or Big Blind: no reward, no cash-out and no shop, but the
+ * blind's tag. Moves straight on to the next blind of the ante.
+ */
+export function skipBlind(prev: GameState): SkipReport {
+  const block = skipBlockReason(prev);
+  if (block) fail(block);
+  const state = clone(prev);
+  const tag = TAGS[blindTag(state.seed, state.ante, state.blindIndex)];
+  let message = `${tag.name} saved for later.`;
+  if (tag.id === 'windfall') {
+    state.money += WINDFALL_MONEY;
+    state.stats.moneyEarned += WINDFALL_MONEY;
+    message = `Windfall: +$${WINDFALL_MONEY}!`;
+  } else if (tag.id === 'scholar') {
+    const type = scholarHand(state.stats.typeCounts);
+    state.handLevels[type] += 1;
+    message = `Scholar: ${HAND_INFO[type].name} is now Lv.${state.handLevels[type]}.`;
+  } else {
+    state.tags = [...(state.tags ?? []), tag.id];
+  }
+  state.stats.blindsSkipped = (state.stats.blindsSkipped ?? 0) + 1;
+  state.skippedBlinds = [...(state.skippedBlinds ?? []), state.blindIndex];
+  state.blindIndex += 1;
+  state.notice = null;
+  return { state, tag, message };
+}
+
+/** Pay out every pending shop tag into the shop that just opened. */
+function applyShopTags(state: GameState): void {
+  const shop = state.shop;
+  const pending = state.tags ?? [];
+  if (!shop || pending.length === 0) return;
+  const keep: TagId[] = [];
+  let sale = false;
+  for (const id of pending) {
+    if (TAGS[id].timing !== 'shop') {
+      keep.push(id);
+      continue;
+    }
+    if (id === 'sale') sale = true;
+    else if (id === 'free_rerolls') shop.freeRerolls = (shop.freeRerolls ?? 0) + FREE_REROLLS;
+    else if (id === 'joker_pack') shop.items.push(tagItem({ kind: 'pack', id: 'joker_jumbo', price: 0, sold: false }, id));
+    else if (id === 'arcana_pack') shop.items.push(tagItem({ kind: 'pack', id: 'arcana_mega', price: 0, sold: false }, id));
+    else if (id === 'rare_wild') {
+      const rng = streamRng(state.seed, 'tag-rare', state.ante, state.blindIndex, shop.items.length);
+      const rare = pickRareWildItem(rng, new Set(state.wilds.map((w) => w.id)), new Set(shop.items.map((it) => it.id)));
+      if (rare) shop.items.push(tagItem({ ...rare, price: Math.ceil(rare.price / 2) }, id));
+    }
+  }
+  if (sale) for (const item of shop.items) item.price = Math.ceil(item.price / 2);
+  state.tags = keep;
+}
+
+function tagItem(item: ShopItem, tag: TagId): ShopItem {
+  return { ...item, tag };
 }
 
 export function leaveShop(prev: GameState): GameState {
@@ -807,6 +982,7 @@ export function leaveShop(prev: GameState): GameState {
   if (state.blindIndex > 2) {
     state.blindIndex = 0;
     state.ante += 1;
+    state.skippedBlinds = [];
   }
   state.phase = 'blind_select';
   return state;

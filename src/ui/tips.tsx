@@ -4,6 +4,8 @@ import { cardChips, ENHANCEMENT_INFO, isFace, rankName, SUIT_NAME, SUIT_SYMBOL, 
 import { handBase, HAND_INFO } from '../core/hands';
 import { PACKS } from '../core/packs';
 import { consumableText, playbookType, SERVICES } from '../core/shop';
+import { tarotSelectHint, type TarotDef } from '../core/tarot';
+import { TAGS, type TagId } from '../core/tags';
 import type { ConsumableId, PackId, ServiceId, WildEdition, WildInstance } from '../core/types';
 import { wildSellValue, type WildDef } from '../core/wildcards';
 import { RichText } from './RichText';
@@ -135,6 +137,35 @@ export function PlaybookTip({ id, level }: { id: ConsumableId; level: number }) 
       <div className="tip-line tip-level">
         Lv.{level} <RichText text={`[c:${now.chips}] × [m:${now.mult}]`} /> → Lv.{level + 1}{' '}
         <RichText text={`[c:${next.chips}] × [m:${next.mult}]`} />
+      </div>
+    </TipShell>
+  );
+}
+
+export function TarotTip({ def }: { def: TarotDef }) {
+  const hint = tarotSelectHint(def);
+  return (
+    <TipShell
+      title={def.name}
+      kind={`Tarot ${def.numeral} · one use`}
+      kindClass="k-tarot"
+      foot={<span>{def.timing === 'round' ? 'Use during a blind' : 'Use any time'} · sells for $1</span>}
+    >
+      <div className="tip-line tip-rule">
+        <RichText text={def.text} />
+      </div>
+      {hint && <div className="tip-line tip-status">{hint}, then press Use.</div>}
+    </TipShell>
+  );
+}
+
+export function TagTip({ id }: { id: TagId }) {
+  const tag = TAGS[id];
+  const when = tag.timing === 'now' ? 'Pays out right away' : tag.timing === 'shop' ? 'Waits for your next shop' : 'Waits for your next blind';
+  return (
+    <TipShell title={tag.name} kind="Skip tag" kindClass="k-tag" foot={<span>{when}</span>}>
+      <div className="tip-line tip-rule">
+        <RichText text={tag.text} />
       </div>
     </TipShell>
   );

@@ -2,6 +2,8 @@ import type { BossId, BlindInfo } from './blinds';
 import type { Card, Enhancement, Suit } from './cards';
 import type { StartDeckId } from './decks';
 import type { HandType } from './hands';
+import type { TagId } from './tags';
+import type { TarotId } from './tarot';
 
 export type WildId =
   | 'velvet_oracle'
@@ -80,7 +82,8 @@ export interface WildInstance {
   edition?: WildEdition;
 }
 
-export type ConsumableId = `playbook:${HandType}`;
+/** Playbooks level up a hand; tarots are one-shot cards used mid-round. Both share the consumable slots. */
+export type ConsumableId = `playbook:${HandType}` | `tarot:${TarotId}`;
 
 export type ServiceId =
   | 'kit:etched'
@@ -95,7 +98,7 @@ export type ServiceId =
   | 'seal:gold'
   | 'seal:blue';
 
-export type PackFamily = 'joker' | 'standard' | 'playbook' | 'enhancement';
+export type PackFamily = 'joker' | 'standard' | 'playbook' | 'enhancement' | 'arcana';
 export type PackSize = 'normal' | 'jumbo' | 'mega';
 export type PackId = `${PackFamily}_${PackSize}`;
 
@@ -116,17 +119,25 @@ export interface PackOffer {
   taken: number[];
 }
 
-export type ShopItem =
+export type ShopItem = (
   | { kind: 'wild'; id: WildId; price: number; sold: boolean; featured?: boolean; edition?: WildEdition }
   | { kind: 'consumable'; id: ConsumableId; price: number; sold: boolean; featured?: boolean }
   | { kind: 'service'; id: ServiceId; price: number; sold: boolean; featured?: boolean }
-  | { kind: 'pack'; id: PackId; price: number; sold: boolean; featured?: boolean };
+  | { kind: 'pack'; id: PackId; price: number; sold: boolean; featured?: boolean }
+) & {
+  /** Added by a skip tag; kept on the shelf when the shop is rerolled. */
+  tag?: TagId;
+};
 
 export interface ShopState {
   items: ShopItem[];
   rerolls: number;
   /** One featured ante special (index into items), or null if none. */
   anteSpecialIndex: number | null;
+  /** Reroll Tag: rerolls left that cost nothing. */
+  freeRerolls?: number;
+  /** Free rerolls already used (they do not raise the reroll price). */
+  freeRerollsUsed?: number;
 }
 
 export interface RoundState {
@@ -175,6 +186,10 @@ export interface RunStats {
   roundsWon: number;
   wildsBought: number;
   packsOpened: number;
+  /** Small / Big Blinds skipped for a tag (missing in old saves). */
+  blindsSkipped?: number;
+  /** Tarot cards used (missing in old saves). */
+  tarotsUsed?: number;
 }
 
 export type Phase = 'blind_select' | 'round' | 'cashout' | 'shop' | 'game_over' | 'victory';
@@ -209,6 +224,10 @@ export interface GameState {
    * fought again after the shop. Only used for the run-winning final boss.
    */
   retryBlind?: boolean;
+  /** Skip tags waiting for the next shop or blind (missing in old saves = none). */
+  tags?: TagId[];
+  /** Blind indices skipped in the current ante (for the blind select screen). */
+  skippedBlinds?: number[];
   /** Blue Seal reward line for the cash-out screen (cleared on cash out). */
   sealNote?: string | null;
 }

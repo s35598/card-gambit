@@ -5,10 +5,13 @@ import { handBase } from '../core/hands';
 import { wildTrigger } from '../ui/tips';
 import { buyBlockReason, nextBlind, packPickBlockReason } from '../core/game';
 import { PACKS } from '../core/packs';
-import { consumableName, consumableText, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
+import { consumableName, consumableText, isPlaybook, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
+import { TAGS } from '../core/tags';
+import { tarotOf } from '../core/tarot';
 import type { ConsumableId, GameState, PackFamily, PackId, ServiceId } from '../core/types';
 import { WILDS } from '../core/wildcards';
-import { PackCard, PlaybookCard, ServiceCard } from '../ui/GoodsCards';
+import { ConsumableCard, PackCard, ServiceCard } from '../ui/GoodsCards';
+import { TagBadge } from '../ui/TagBadge';
 import { PlayingCard } from '../ui/PlayingCard';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
@@ -48,7 +51,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         <h2 className="screen-title">The Shop</h2>
         <div className="shop-head-actions">
           <button type="button" className="btn btn-teal" onClick={actions.reroll} disabled={packOpen || state.money < cost}>
-            Reroll ${cost}
+            {cost === 0 ? `Free reroll (${shop.freeRerolls})` : `Reroll $${cost}`}
           </button>
           <button type="button" className="btn btn-crimson" onClick={actions.leave} disabled={packOpen}>
             Next: {nextLabel} →
@@ -68,6 +71,11 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
               style={{ '--i': i } as CSSProperties}
             >
               {featured && !item.sold && <div className="ante-special-badge pixel">Ante Special</div>}
+              {item.tag && !item.sold && (
+                <div className="shop-tag-badge pixel">
+                  <TagBadge id={item.tag} size={24} tip={false} /> <span className="shop-tag-name">{TAGS[item.tag].name}</span>
+                </div>
+              )}
               {item.kind === 'wild' ? (
                 <>
                   <WildCardView def={WILDS[item.id]} price={item.price} featured={featured} edition={item.edition} />
@@ -87,14 +95,24 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                 </>
               ) : item.kind === 'consumable' ? (
                 <>
-                  <PlaybookCard id={item.id} level={state.handLevels[playbookType(item.id)]} price={item.price} featured={featured} tip />
-                  <ShopInfo
-                    name={consumableName(item.id)}
-                    kind="Playbook · hand upgrade"
-                    kindClass="k-playbook"
-                    text={consumableText(item.id)}
-                    note={<PlaybookLevelLine id={item.id} level={state.handLevels[playbookType(item.id)]} />}
-                  />
+                  <ConsumableCard id={item.id} handLevels={state.handLevels} price={item.price} featured={featured} tip />
+                  {isPlaybook(item.id) ? (
+                    <ShopInfo
+                      name={consumableName(item.id)}
+                      kind="Playbook · hand upgrade"
+                      kindClass="k-playbook"
+                      text={consumableText(item.id)}
+                      note={<PlaybookLevelLine id={item.id} level={state.handLevels[playbookType(item.id)]} />}
+                    />
+                  ) : (
+                    <ShopInfo
+                      name={consumableName(item.id)}
+                      kind={`Tarot ${tarotOf(item.id)?.numeral ?? ''} · one use`}
+                      kindClass="k-tarot"
+                      text={consumableText(item.id)}
+                      note={tarotOf(item.id)?.timing === 'round' ? 'Use during a blind' : 'Use any time'}
+                    />
+                  )}
                 </>
               ) : item.kind === 'pack' ? (
                 <>
@@ -205,6 +223,7 @@ const PACK_CONTENTS: Record<PackFamily, string> = {
   standard: 'playing cards to add to your deck',
   playbook: 'Playbooks that level up a poker hand',
   enhancement: 'enhanced playing cards ([k:Etched], [k:Charged], [k:Crystal] …) for your deck',
+  arcana: 'Tarot cards you use during a blind',
 };
 
 function packContents(id: PackId): string {
