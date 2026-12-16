@@ -12,7 +12,7 @@ Bu klasöre aşağıdaki adlarla bir görsel koy (`.png`, `.jpg` ya da `.webp`).
 | `bar_fight` | Bar kavgası: iri adam yumruklarını sıkıyor, kalabalık |
 | `street_race` | Sokak yarışı: arka sokakta 4 araba, bayrak |
 | `drunk_tycoon` | Sarhoş zengin: cüzdanı açık, gülen yaşlı adam |
-| `card_sharp` | Kart hilecisi: tek elle kart karan sessiz kadın |
+| `card_sharp` | Kart hilecisi: tek elle kart karan bıyıklı adam |
 | `bartender` | Barmenin ikramı: bara kadeh kaydıran barmen |
 
 ## Kavga rakibi (kare, ör. 640x640, arka plan şeffaf olursa daha iyi)

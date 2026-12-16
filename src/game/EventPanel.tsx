@@ -371,7 +371,7 @@ function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input:
         {RACE_CARS.map((c, i) => (
           <div key={c.id} className={`race-lane ${car === i ? 'mine' : ''}`}>
             <span className="race-lane-n pixel">{i + 1}</span>
-            <div className="race-car" style={{ left: `calc(${progress[i] * 100}% * 0.84)` }}>
+            <div className="race-car" style={{ left: `calc(${progress[i]} * (94% - 16px))`, transform: `translateX(-${progress[i] * 100}%)` }}>
               <CarSprite color={c.id} />
               {car === i && stage === 'run' && taps > 0 && <span className="race-puff" key={taps} />}
             </div>

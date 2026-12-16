@@ -28,7 +28,7 @@ export const EVENT_TR: Record<EventId, { title: string; text: string }> = {
   },
   card_sharp: {
     title: 'Kart Hilecisi',
-    text: 'Sessiz bir kadın tek eliyle kart karıyor. "Biraz paraya kartlarından birini… özel yapabilirim. Kimse fark etmez."',
+    text: 'Kalın bıyıklı, sessiz bir adam tek eliyle kart karıyor. "Biraz paraya kartlarından birini… özel yapabilirim. Kimse fark etmez."',
   },
   bartender: {
     title: 'Müessesenin İkramı',
@@ -95,7 +95,7 @@ export const EVENTS_UI: Record<string, string> = {
   'He stuffs ${n} into your pocket and wanders off singing.': 'Cebine ${n} tıkıştırıp şarkı söyleyerek uzaklaşıyor.',
   'Wait… that was YOUR wallet he was waving. -${n}.': 'Bir dakika… salladığı SENİN cüzdanındı. -${n}.',
   'He pats your empty pockets and laughs. Nothing lost.': 'Boş ceplerine vurup gülüyor. Kayıp yok.',
-  'Security spots her. She bolts — with your ${n}.': 'Güvenlik onu fark etti. ${n} paranla birlikte kaçtı.',
+  'Security spots him. He bolts — with your ${n}.': 'Güvenlik onu fark etti. ${n} paranla birlikte kaçtı.',
   'Done. Your {card} is now [k:{enh}].': 'Tamam. {card} artık [k:{enh}].',
   '{hand} is now Lv.{n}.': '{hand} artık Sv.{n}.',
   'Smooth. He slips you ${n} under the glass.': 'Ustaca. Kadehin altından sana ${n} kaydırıyor.',

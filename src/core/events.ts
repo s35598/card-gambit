@@ -138,7 +138,7 @@ export const EVENTS: Record<EventId, EventDef> = {
   card_sharp: {
     id: 'card_sharp',
     title: 'The Card Sharp',
-    text: 'A quiet woman shuffles one-handed. "For a little cash I can make one of your cards… special. Nobody will notice."',
+    text: 'A quiet man with a thick mustache shuffles one-handed. "For a little cash I can make one of your cards… special. Nobody will notice."',
     glyph: '♠',
   },
   bartender: {
@@ -386,7 +386,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
       const cost = sharpCost(state.ante);
       pay(-cost);
       if (rng.chance(0.2)) {
-        text = t('Security spots her. She bolts — with your ${n}.', { n: cost });
+        text = t('Security spots him. He bolts — with your ${n}.', { n: cost });
         good = false;
       } else {
         const plain = state.deck.filter((c) => !c.enhancement);
