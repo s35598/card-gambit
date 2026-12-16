@@ -94,7 +94,7 @@ describe('bossIntroConfig', () => {
   });
 
   it('gives the special bosses the dramatic intro too', () => {
-    for (const id of ['henrik', 'toni', 'pornolef', 'avdol'] as const) expect(bossIntroConfig(id).dramatic, id).toBe(true);
+    for (const id of ['henrik', 'toni', 'pornolef', 'avdol', 'cowboy'] as const) expect(bossIntroConfig(id).dramatic, id).toBe(true);
     expect(bossIntroConfig('mei').dramatic).toBe(false);
   });
 

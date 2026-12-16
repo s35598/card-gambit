@@ -156,6 +156,7 @@ export const BOSS_TR: Record<BossId, { name?: string; title?: string; rule: stri
   toni: { title: 'Yaralı Yüz', rule: 'Haraç: her el $2 alır. Paran yoksa o elin Çarpanı yarıya iner.' },
   pornolef: { title: 'Gümüş Şövalye', rule: 'Kılıç Ustalığı: her el, oynadığın kartlardan rastgele biri kesilir ve puan vermez.' },
   avdol: { title: 'Ateşin Falcısı', rule: 'Kehanet: her elden önce bir el türü söyler. O eli oynarsan puan sıfır (×0 Çarpan).' },
+  cowboy: { title: 'Kanun Kaçağı', rule: 'Ölü Göz: her el, oynadığın en yüksek iki kart vurulur ve puan vermez.' },
   the_house: { title: 'Kumarhanenin Sahibi', rule: 'Final boss: oynadığın her el, el boyutunu 1 küçültür.' },
 };
 

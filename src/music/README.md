@@ -67,6 +67,7 @@ Bu klasöre yuva adıyla bir ses dosyası koy (`.mp3`, `.ogg`, `.m4a` ya da `.wa
 | `boss_toni` | Toni Yarabant (özel) |
 | `boss_pornolef` | Pornolef (özel) |
 | `boss_avdol` | Muhammad Avdol (özel) |
+| `boss_cowboy` | Cowboy, Kanun Kaçağı (özel) |
 | `boss_house` | Victor Graves, final bossu (Ante 8) |
 
 ## Örnek istem (Gemini ya da başka bir müzik aracı)

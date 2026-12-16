@@ -375,6 +375,19 @@ export const BOSS_BANTER: Partial<Record<BossId, BossBanter>> = {
     ],
     gloat: ['Kehanetini ben yazdım.', 'NO YOU ARE NOT.'],
   },
+  cowboy: {
+    intro: ['Masada silahsız adam görmek ne güzel.', P('Benim silahım kartlarım.'), 'O zaman ikisini şimdiden vurdum.'],
+    banter: [
+      ['Bu elle kasabadan bile çıkamazsın.', 'Atım hazır, merak etme.'],
+      ['Ölü göz hiç ıskalamaz.', 'Bugün ıskalamayı öğrenirsin.'],
+      ['Öksürüğüm bile senden güçlü.', 'Bir doktora görün, kovboy.'],
+    ],
+    hurt: [
+      ['Bu el kasabayı yerinden oynatır.', 'Pekâlâ... bunu beklemiyordum.'],
+      ['Silahını kılıfına koy, kovboy.', 'Kahretsin! Nereden çıktı bu?'],
+    ],
+    gloat: ['Şapkanı ben taşırım artık.', 'Atına iyi bak, kovboy.'],
+  },
   the_house: {
     intro: ['Kumarhaneme hoş geldin.', P('Kısa süreliğine. Sonra benim olacak.'), 'Kasa her zaman kazanır.'],
     banter: [

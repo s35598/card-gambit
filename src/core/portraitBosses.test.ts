@@ -8,13 +8,14 @@ import {
   PROPHECY_TYPES,
   REGULAR_BOSSES,
   TONI_FEE,
+  COWBOY_SHOTS,
   type BossId,
 } from './blinds';
 import type { Card } from './cards';
 import { newGame, scoreContext } from './game';
 import { HAND_TYPES, type HandType } from './hands';
 import { Rng } from './rng';
-import { isDebuffed, scoreHand } from './scoring';
+import { cowboyShotCards, isDebuffed, scoreHand } from './scoring';
 import type { ScoreContext } from './types';
 
 const PORTRAIT_BOSSES: BossId[] = [
@@ -38,8 +39,9 @@ const PORTRAIT_BOSSES: BossId[] = [
   'toni',
   'pornolef',
   'avdol',
+  'cowboy',
 ];
-const SPECIAL: BossId[] = ['henrik', 'toni', 'pornolef', 'avdol'];
+const SPECIAL: BossId[] = ['henrik', 'toni', 'pornolef', 'avdol', 'cowboy'];
 
 function card(
   id: string,
@@ -170,6 +172,20 @@ describe("Eren's portrait bosses: rules", () => {
     ];
     const r = scoreHand(ctx('pornolef'), played, [], new Rng(7));
     expect(r.events.filter((e) => e.label === 'Sliced!')).toHaveLength(1);
+  });
+
+  it('Cowboy shoots the two highest-ranked played cards', () => {
+    const played = [card('a', 5), card('k', 13, 'H'), card('q', 12, 'C'), card('k2', 13, 'D'), card('b', 5, 'H')];
+    const shot = cowboyShotCards(played).map((c) => c.id);
+    expect(shot).toEqual(['k', 'k2']);
+    const r = scoreHand(ctx('cowboy'), played, [], new Rng(1));
+    const hits = r.events.filter((e) => e.label === 'Shot!');
+    expect(hits.length).toBeLessThanOrEqual(COWBOY_SHOTS);
+    const twoPair = [card('a', 5), card('b', 5, 'H'), card('c', 9), card('d', 9, 'H'), card('e', 2)];
+    const plain = scoreHand(ctx('mei'), twoPair, [], new Rng(1));
+    const shotTwoPair = scoreHand(ctx('cowboy'), twoPair, [], new Rng(1));
+    expect(shotTwoPair.events.filter((e) => e.label === 'Shot!')).toHaveLength(2);
+    expect(shotTwoPair.total).toBeLessThan(plain.total);
   });
 
   it('Muhammad Avdol zeroes the foreseen hand type only', () => {

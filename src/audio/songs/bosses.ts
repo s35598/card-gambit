@@ -447,4 +447,5 @@ BOSS_SONGS.push(
   variant('boss_mega_depo', 'boss_toni', 'Little Empire', -2, 122, 'harmonic'),
   variant('boss_jojo', 'boss_pornolef', 'Silver Blade', 3, 150),
   variant('boss_bingol', 'boss_avdol', 'Red Prophecy', -4, 134, 'phrygian'),
+  variant('boss_wade', 'boss_cowboy', 'Dead Eye', -2, 76, 'minor'),
 );

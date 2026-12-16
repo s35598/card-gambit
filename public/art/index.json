@@ -341,6 +341,132 @@
     "w": 64,
     "h": 64
   },
+  "faces/cowboy-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "991e689af0",
+    "w": 64,
+    "h": 64
+  },
+  "faces/cowboy-angry-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "943092ff68",
+    "w": 128,
+    "h": 128
+  },
+  "faces/cowboy-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "6e2206d505",
+    "w": 64,
+    "h": 64
+  },
+  "faces/cowboy-defeated-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "01b89f4cdc",
+    "w": 128,
+    "h": 128
+  },
+  "faces/cowboy-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "977ddbd933",
+    "w": 64,
+    "h": 64
+  },
+  "faces/cowboy-laughing-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "ed19c1fb31",
+    "w": 128,
+    "h": 128
+  },
+  "faces/cowboy-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "976f0d10bf",
+    "w": 64,
+    "h": 64
+  },
+  "faces/cowboy-menacing-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "7b65244258",
+    "w": 128,
+    "h": 128
+  },
+  "faces/cowboy-nervous": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "b61cb70e78",
+    "w": 64,
+    "h": 64
+  },
+  "faces/cowboy-nervous-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "3bcaf63a20",
+    "w": 128,
+    "h": 128
+  },
+  "faces/cowboy-shocked": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "56025cb7f0",
+    "w": 64,
+    "h": 64
+  },
+  "faces/cowboy-shocked-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "f83013dee1",
+    "w": 128,
+    "h": 128
+  },
+  "faces/cowboy-smug": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "b35d23741b",
+    "w": 64,
+    "h": 64
+  },
+  "faces/cowboy-smug-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "7917c62809",
+    "w": 128,
+    "h": 128
+  },
   "faces/emil-angry": {
     "files": [
       "webp",
