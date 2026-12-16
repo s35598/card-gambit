@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
-import { SUIT_NAME } from '../core/cards';
+import { BOSSES, blindInfo, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { cardLabel, SUIT_NAME } from '../core/cards';
 import { isDailySeed } from '../core/daily';
 import { startDeckOf } from '../core/decks';
 import { currentBlind, nextBlind } from '../core/game';
@@ -62,6 +62,11 @@ export function Sidebar({
   const progress = Math.min(1, score / blind.target);
   const showBlind = state.phase === 'round' || state.phase === 'cashout' || state.phase === 'game_over';
   const showBossPortrait = !!(boss?.hasPortrait && showBlind && state.phase !== 'shop');
+  const cards = new Map(state.deck.map((c) => [c.id, c]));
+  const chased =
+    round?.blind.boss === 'bekci' ? (round.chasedIds ?? []).map((id) => cards.get(id)).filter((c) => !!c) : [];
+  const rentUp =
+    round?.blind.boss === 'emlakci' ? round.blind.target - blindInfo(state.seed, state.ante, 'boss').target : 0;
   const freeDiscard = !!(boss?.inventoryCheck && round?.freeDiscardAvailable);
   const lakeSuit = round?.blind.boss === 'bingol' ? round.blind.shadeSuit : undefined;
   const shelvedWild =
@@ -89,6 +94,10 @@ export function Sidebar({
             </div>
           )}
           {freeDiscard && <div className="sb-free-discard pixel">Free discard ready</div>}
+          {chased.length > 0 && (
+            <div className="sb-shelved pixel">Chased off: {chased.map((c) => cardLabel(c)).join(' ')}</div>
+          )}
+          {rentUp > 0 && <div className="sb-shelved pixel">Rent raised +{fmtInt(rentUp)}</div>}
           <div className="sb-target">
             <span className="t-muted">Score at least</span>
             <span className="sb-target-num pixel">{fmtInt(blind.target)}</span>

@@ -16,7 +16,7 @@ describe('track definitions', () => {
       expect(TRACKS[id as keyof typeof TRACKS]).toBe(track);
     }
     expect(Object.keys(TRACKS).sort()).toEqual(
-      ['boss', 'boss_bingol', 'boss_depo', 'boss_doktor', 'boss_ev_genci', 'boss_jojo', 'boss_kopek', 'boss_mega_depo', 'boss_static', 'menu', 'play'].sort(),
+      ['boss', 'boss_bingol', 'boss_depo', 'boss_doktor', 'boss_ev_genci', 'boss_jojo', 'boss_kopek', 'boss_mega_depo', 'boss_static', 'boss_emlakci', 'boss_hoca', 'boss_bekci', 'boss_okey_dayi', 'boss_kaynana', 'menu', 'play'].sort(),
     );
   });
 

@@ -552,6 +552,348 @@ const KOPEK_TRACK: TrackDef = {
   ],
 };
 
+/* ---------- Emlakçı: smug lounge-office shuffle ~116 BPM (major 7ths, cash-register hats) ---------- */
+
+const EMLAKCI_BARS = 16;
+const EMLAKCI_STEPS = EMLAKCI_BARS * 16;
+
+const emlakciBassA = tile(
+  [
+    midi(41), null, null, midi(41), null, null, midi(48), null,
+    midi(43), null, null, midi(43), null, null, midi(50), null,
+  ],
+  8 * 16,
+);
+const emlakciBassB = tile(
+  [
+    midi(46), null, null, midi(46), null, null, midi(53), null,
+    midi(45), null, null, midi(45), null, midi(43), null, midi(40),
+  ],
+  8 * 16,
+);
+const emlakciLeadA = tile(
+  [
+    midi(72), null, midi(69), null, null, midi(64), null, null,
+    midi(65), null, null, midi(69), null, null, null, null,
+    midi(74), null, midi(71), null, null, midi(67), null, null,
+    midi(69), null, midi(67), null, midi(65), null, null, null,
+  ],
+  8 * 16,
+);
+const emlakciLeadB = tile(
+  [
+    midi(77), null, midi(74), null, null, midi(70), null, null,
+    midi(69), null, null, midi(72), null, null, midi(74), null,
+    midi(76), null, null, midi(72), null, midi(69), null, null,
+    midi(67), null, midi(64), null, midi(65), null, null, null,
+  ],
+  8 * 16,
+);
+
+const EMLAKCI_TRACK: TrackDef = {
+  id: 'boss_emlakci',
+  bpm: 116,
+  stepsPerBar: 16,
+  bars: EMLAKCI_BARS,
+  voices: [
+    { kind: 'triangle', gain: 0.25, notes: [...emlakciBassA, ...emlakciBassB] },
+    { kind: 'square', gain: 0.1, notes: [...emlakciLeadA, ...emlakciLeadB] },
+    {
+      kind: 'pulse',
+      gain: 0.08,
+      duty: 0.25,
+      // Fmaj7 / Gm7 comping stabs on the off-beats
+      notes: [
+        ...tile([null, null, midi(57), null, null, null, midi(64), null, null, null, midi(58), null, null, null, midi(65), null], 8 * 16),
+        ...tile([null, null, midi(62), null, null, null, midi(65), null, null, null, midi(60), null, null, null, midi(64), null], 8 * 16),
+      ],
+    },
+    {
+      kind: 'noise',
+      gain: 0.13,
+      // "ka-ching" double hat at the end of every bar
+      notes: tile(
+        [midi(1), null, midi(2), null, null, null, midi(2), null, midi(1), null, midi(2), null, null, midi(2), midi(2), midi(2)],
+        EMLAKCI_STEPS,
+      ),
+    },
+  ],
+};
+
+/* ---------- Matematik Hocası: strict ticking-clock march ~104 BPM ---------- */
+
+const HOCA_BARS = 16;
+const HOCA_STEPS = HOCA_BARS * 16;
+
+const hocaBassA = tile(
+  [
+    midi(38), null, null, null, midi(45), null, null, null,
+    midi(38), null, null, null, midi(45), null, midi(44), null,
+  ],
+  8 * 16,
+);
+const hocaBassB = tile(
+  [
+    midi(43), null, null, null, midi(50), null, null, null,
+    midi(45), null, null, null, midi(45), null, midi(37), null,
+  ],
+  8 * 16,
+);
+// Staccato "counting" figure: 1-2-3-4-5 up the scale, then a stern drop.
+const hocaLeadA = tile(
+  [
+    midi(62), null, midi(64), null, midi(65), null, midi(67), null,
+    midi(69), null, null, null, midi(62), null, null, null,
+    midi(65), null, midi(64), null, midi(62), null, midi(61), null,
+    midi(62), null, null, null, null, null, midi(57), null,
+  ],
+  8 * 16,
+);
+const hocaLeadB = tile(
+  [
+    midi(67), null, midi(69), null, midi(70), null, midi(72), null,
+    midi(74), null, null, null, midi(69), null, null, null,
+    midi(70), null, midi(69), null, midi(67), null, midi(65), null,
+    midi(64), null, midi(61), null, midi(62), null, null, null,
+  ],
+  8 * 16,
+);
+
+const HOCA_TRACK: TrackDef = {
+  id: 'boss_hoca',
+  bpm: 104,
+  stepsPerBar: 16,
+  bars: HOCA_BARS,
+  voices: [
+    { kind: 'triangle', gain: 0.25, notes: [...hocaBassA, ...hocaBassB] },
+    { kind: 'square', gain: 0.11, notes: [...hocaLeadA, ...hocaLeadB] },
+    {
+      kind: 'pulse',
+      gain: 0.07,
+      duty: 0.125,
+      // Clock tick-tock
+      notes: tile([midi(86), null, null, null, midi(81), null, null, null], HOCA_STEPS),
+    },
+    {
+      kind: 'noise',
+      gain: 0.15,
+      notes: tile(
+        [midi(1), null, null, null, midi(2), null, null, null, midi(1), null, midi(1), null, midi(2), null, null, null],
+        HOCA_STEPS,
+      ),
+    },
+  ],
+};
+
+/* ---------- Gece Bekçisi: sparse night patrol ~70 BPM, whistle calls ---------- */
+
+const BEKCI_BARS = 16;
+const BEKCI_STEPS = BEKCI_BARS * 16;
+
+const bekciBassA = tile(
+  [
+    midi(33), null, null, null, null, null, null, null,
+    midi(33), null, null, null, midi(36), null, null, null,
+    midi(31), null, null, null, null, null, null, null,
+    midi(31), null, null, null, midi(28), null, null, null,
+  ],
+  8 * 16,
+);
+const bekciBassB = tile(
+  [
+    midi(29), null, null, null, null, null, null, null,
+    midi(29), null, null, null, midi(31), null, null, null,
+    midi(32), null, null, null, null, null, null, null,
+    midi(33), null, null, null, null, null, midi(28), null,
+  ],
+  8 * 16,
+);
+// Two-note whistle (long-short) answered by a creeping minor line.
+const bekciLeadA = tile(
+  [
+    midi(81), null, null, null, midi(81), null, null, null,
+    null, null, null, null, null, null, null, null,
+    midi(57), null, null, midi(60), null, null, midi(59), null,
+    null, null, midi(57), null, null, null, null, null,
+  ],
+  8 * 16,
+);
+const bekciLeadB = tile(
+  [
+    midi(84), null, null, null, midi(81), null, null, null,
+    null, null, null, null, null, null, null, null,
+    midi(60), null, null, midi(64), null, null, midi(63), null,
+    null, null, midi(59), null, null, midi(57), null, null,
+  ],
+  8 * 16,
+);
+
+const BEKCI_TRACK: TrackDef = {
+  id: 'boss_bekci',
+  bpm: 70,
+  stepsPerBar: 16,
+  bars: BEKCI_BARS,
+  voices: [
+    { kind: 'triangle', gain: 0.27, notes: [...bekciBassA, ...bekciBassB] },
+    { kind: 'square', gain: 0.09, notes: [...bekciLeadA, ...bekciLeadB] },
+    {
+      kind: 'pulse',
+      gain: 0.07,
+      duty: 0.5,
+      notes: tile(
+        [midi(45), null, null, midi(48), null, null, midi(52), null, null, null, null, null, midi(51), null, null, null],
+        BEKCI_STEPS,
+      ),
+    },
+    {
+      kind: 'noise',
+      gain: 0.12,
+      // Footsteps: slow, uneven
+      notes: tile(
+        [midi(1), null, null, null, null, null, null, null, midi(1), null, null, null, null, null, midi(2), null],
+        BEKCI_STEPS,
+      ),
+    },
+  ],
+};
+
+/* ---------- Okey Dayı: kahvehane Hicaz groove ~132 BPM (2+2+2+2 with a limp) ---------- */
+
+const OKEY_BARS = 16;
+const OKEY_STEPS = OKEY_BARS * 16;
+
+// D Hicaz: D Eb F# G A Bb C D
+const okeyBassA = tile(
+  [
+    midi(38), null, null, midi(38), null, null, midi(45), null,
+    midi(38), null, null, midi(43), null, null, midi(45), null,
+  ],
+  8 * 16,
+);
+const okeyBassB = tile(
+  [
+    midi(43), null, null, midi(43), null, null, midi(50), null,
+    midi(45), null, null, midi(46), null, midi(45), midi(39), null,
+  ],
+  8 * 16,
+);
+const okeyLeadA = tile(
+  [
+    midi(62), null, midi(63), null, midi(66), null, null, midi(67),
+    midi(69), null, null, null, midi(67), null, midi(66), null,
+    midi(63), null, null, midi(66), null, midi(63), null, null,
+    midi(62), null, null, null, null, null, null, null,
+  ],
+  8 * 16,
+);
+const okeyLeadB = tile(
+  [
+    midi(69), null, midi(70), null, midi(72), null, null, midi(70),
+    midi(69), null, null, midi(67), null, null, midi(66), null,
+    midi(67), null, midi(66), null, midi(63), null, null, midi(66),
+    midi(62), null, null, null, midi(63), null, midi(62), null,
+  ],
+  8 * 16,
+);
+
+const OKEY_TRACK: TrackDef = {
+  id: 'boss_okey_dayi',
+  bpm: 132,
+  stepsPerBar: 16,
+  bars: OKEY_BARS,
+  voices: [
+    { kind: 'triangle', gain: 0.24, notes: [...okeyBassA, ...okeyBassB] },
+    { kind: 'pulse', gain: 0.1, duty: 0.25, notes: [...okeyLeadA, ...okeyLeadB] },
+    {
+      kind: 'square',
+      gain: 0.06,
+      // Tile-clack drone on the tonic and fifth
+      notes: tile([midi(50), null, null, midi(57), null, null, midi(50), null, null, null, midi(57), null, null, midi(50), null, null], OKEY_STEPS),
+    },
+    {
+      kind: 'noise',
+      gain: 0.15,
+      // Darbuka-ish: düm . tek . düm düm tek .
+      notes: tile(
+        [midi(1), null, null, midi(2), null, null, midi(1), null, midi(1), null, midi(2), null, null, midi(2), midi(2), null],
+        OKEY_STEPS,
+      ),
+    },
+  ],
+};
+
+/* ---------- Kaynana: soap-opera melodrama ~96 BPM (harmonic minor stabs) ---------- */
+
+const KAYNANA_BARS = 16;
+const KAYNANA_STEPS = KAYNANA_BARS * 16;
+
+const kaynanaBassA = tile(
+  [
+    midi(40), null, null, null, null, null, midi(40), null,
+    midi(36), null, null, null, null, null, midi(36), null,
+    midi(33), null, null, null, null, null, midi(33), null,
+    midi(35), null, null, null, midi(35), null, midi(35), null,
+  ],
+  8 * 16,
+);
+const kaynanaBassB = tile(
+  [
+    midi(45), null, null, null, null, null, midi(45), null,
+    midi(41), null, null, null, null, null, midi(41), null,
+    midi(40), null, null, null, null, null, midi(43), null,
+    midi(47), null, null, null, midi(47), null, midi(35), null,
+  ],
+  8 * 16,
+);
+const kaynanaLeadA = tile(
+  [
+    midi(76), null, null, null, midi(75), null, midi(76), null,
+    midi(72), null, null, null, null, null, midi(71), null,
+    midi(69), null, null, midi(71), null, null, midi(72), null,
+    midi(71), null, null, null, midi(68), null, null, null,
+  ],
+  8 * 16,
+);
+const kaynanaLeadB = tile(
+  [
+    midi(81), null, null, null, midi(79), null, midi(77), null,
+    midi(76), null, null, null, null, null, midi(72), null,
+    midi(74), null, null, midi(72), null, null, midi(71), null,
+    midi(68), null, midi(71), null, midi(76), null, null, null,
+  ],
+  8 * 16,
+);
+
+const KAYNANA_TRACK: TrackDef = {
+  id: 'boss_kaynana',
+  bpm: 96,
+  stepsPerBar: 16,
+  bars: KAYNANA_BARS,
+  voices: [
+    { kind: 'triangle', gain: 0.26, notes: [...kaynanaBassA, ...kaynanaBassB] },
+    { kind: 'square', gain: 0.11, notes: [...kaynanaLeadA, ...kaynanaLeadB] },
+    {
+      kind: 'pulse',
+      gain: 0.08,
+      duty: 0.375,
+      // Tremolo string stand-in: repeated chord tones
+      notes: tile(
+        [midi(64), midi(64), midi(67), midi(67), midi(71), midi(71), midi(67), midi(67), midi(60), midi(60), midi(64), midi(64), midi(68), midi(68), midi(64), midi(64)],
+        KAYNANA_STEPS,
+      ),
+    },
+    {
+      kind: 'noise',
+      gain: 0.13,
+      // Dramatic timpani-style hits
+      notes: tile(
+        [midi(1), null, null, null, null, null, null, null, midi(1), null, null, null, midi(1), null, midi(1), midi(2)],
+        KAYNANA_STEPS,
+      ),
+    },
+  ],
+};
+
 export const BOSS_THEME_TRACKS: Record<NamedBossTheme, TrackDef> = {
   boss_static: STATIC_TRACK,
   boss_depo: DEPO_TRACK,
@@ -561,4 +903,9 @@ export const BOSS_THEME_TRACKS: Record<NamedBossTheme, TrackDef> = {
   boss_bingol: BINGOL_TRACK,
   boss_jojo: JOJO_TRACK,
   boss_kopek: KOPEK_TRACK,
+  boss_emlakci: EMLAKCI_TRACK,
+  boss_hoca: HOCA_TRACK,
+  boss_bekci: BEKCI_TRACK,
+  boss_okey_dayi: OKEY_TRACK,
+  boss_kaynana: KAYNANA_TRACK,
 };

@@ -13,20 +13,28 @@ import {
   scaleIntroMs,
 } from './bossIntro';
 import { fmtInt } from './format';
+import { bossVoice, pickBossIntro, typedChars } from './bossDialogue';
 import '../styles/boss-intro.css';
 
 interface BossIntroScreenProps {
   blind: BlindInfo;
+  /** Run seed: picks the dialogue script (same seed + ante → same lines). */
+  seed: string;
   speed: 1 | 2 | 4;
   onFight: () => void;
 }
 
+/** Typewriter speed for the dialogue bubble (ms per character at 1×). */
+const TYPE_MS = 28;
+
 /**
  * Full-screen dramatic Boss Intro before a boss round starts.
- * Skippable after ~1.5s (or immediately under reduced motion) via Fight,
- * Enter / Space, or a click anywhere.
+ * Character bosses then speak a few lines in a speech bubble: a click,
+ * Enter or Space finishes the current line, then moves to the next one, and
+ * after the last line starts the fight. The Fight button always skips ahead.
+ * Bosses without dialogue keep the old behaviour (any click fights).
  */
-export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps) {
+export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreenProps) {
   const bossId = blind.boss!;
   const def = BOSSES[bossId];
   const cfg = bossIntroConfig(bossId);
@@ -43,12 +51,52 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
   const fought = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const lines = useMemo(() => pickBossIntro(bossId, seed, blind.ante), [bossId, seed, blind.ante]);
+  const voice = bossVoice(bossId);
+  const hasLines = lines.length > 0;
+  /** Index of the line in the bubble; -1 until the dialogue starts. */
+  const [lineIdx, setLineIdx] = useState(() => (reduced && lines.length ? 0 : -1));
+  const [typed, setTyped] = useState(() => (reduced && lines.length ? Array.from(lines[0]).length : 0));
+  const line = lineIdx >= 0 ? lines[lineIdx] : '';
+  const lineLen = Array.from(line).length;
+  const lineDone = typed >= lineLen;
+  const talkDone = lines.length === 0 || (lineIdx === lines.length - 1 && lineDone);
+
   const fight = () => {
     if (fought.current || !ready) return;
     fought.current = true;
     sfx.click();
     onFight();
   };
+
+  /** Click / Enter / Space: finish the line, then the next line, then fight. */
+  const advance = () => {
+    if (lineIdx >= 0 && !lineDone) {
+      setTyped(lineLen);
+      return;
+    }
+    if (lineIdx >= 0 && lineIdx < lines.length - 1) {
+      setLineIdx(lineIdx + 1);
+      setTyped(reduced ? Array.from(lines[lineIdx + 1]).length : 0);
+      return;
+    }
+    if (talkDone) fight();
+  };
+
+  // Typewriter for the current line.
+  useEffect(() => {
+    if (lineIdx < 0 || reduced || lineDone) return;
+    const start = performance.now() - typed * TYPE_MS;
+    const id = window.setInterval(() => {
+      const n = typedChars(line, (performance.now() - start) * Math.max(1, speed), TYPE_MS);
+      setTyped(n);
+      if (n % 2 === 0 && /\S/.test(Array.from(line)[n - 1] ?? '')) sfx.talk(voice);
+      if (n >= lineLen) window.clearInterval(id);
+    }, TYPE_MS);
+    return () => window.clearInterval(id);
+    // typed is the resume point only; re-running on every char would restart the timer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineIdx, line, lineLen, reduced, speed, voice, lineDone]);
 
   useEffect(() => {
     const nameHit = scaleIntroMs(timing.nameStartMs, speed, reduced);
@@ -79,11 +127,17 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
       });
     });
 
-    at(metaRevealMs(timing, letters.length), () => setShowMeta(true));
+    at(metaRevealMs(timing, letters.length), () => {
+      setShowMeta(true);
+      // Dialogue starts with the rule / target reveal.
+      if (hasLines) {
+        setLineIdx((i) => (i < 0 ? 0 : i));
+      }
+    });
     at(Math.max(timing.readyMs, nameRevealEndMs(timing, letters.length) + 200), () => setReady(true));
 
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [cfg.dramatic, letters, reduced, speed, timing]);
+  }, [cfg.dramatic, letters, reduced, speed, timing, hasLines]);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -95,10 +149,11 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!ready) return;
       if (e.key === 'Enter' || e.key === ' ') {
+        if (lineIdx < 0 && !ready) return;
         e.preventDefault();
-        fight();
+        if (lines.length > 0) advance();
+        else fight();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -121,7 +176,8 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
       aria-modal
       aria-label={`${def.name} boss intro`}
       onClick={() => {
-        if (ready) fight();
+        if (lines.length > 0) advance();
+        else if (ready) fight();
       }}
     >
       <div className="boss-intro-vignette" aria-hidden />
@@ -158,6 +214,30 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
           )}
         </div>
 
+        {lines.length > 0 && (
+          <div
+            className={`boss-intro-bubble ${lineIdx >= 0 ? 'in' : ''}`}
+            role="status"
+            aria-live="polite"
+            aria-label={lineIdx >= 0 ? `${def.name}: ${line}` : undefined}
+          >
+            <span className="boss-intro-bubble-text" aria-hidden>
+              {Array.from(line).slice(0, typed).join('')}
+              <span className="boss-intro-bubble-ghost">{Array.from(line).slice(typed).join('')}</span>
+            </span>
+            {lineIdx >= 0 && lineDone && (
+              <span className="boss-intro-bubble-next pixel" aria-hidden>
+                {talkDone ? '⚔' : '▼'}
+              </span>
+            )}
+            {lines.length > 1 && (
+              <span className="boss-intro-bubble-count pixel" aria-hidden>
+                {Math.max(1, lineIdx + 1)}/{lines.length}
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="boss-intro-name pixel" aria-label={def.name}>
           {letters.map((ch, i) => (
             <span
@@ -190,7 +270,11 @@ export function BossIntroScreen({ blind, speed, onFight }: BossIntroScreenProps)
         >
           Fight · Savaş
         </button>
-        {ready && <p className="boss-intro-hint t-muted">Enter / Space / click anywhere</p>}
+        {ready && (
+          <p className="boss-intro-hint t-muted">
+            {lines.length > 0 && !talkDone ? 'Click / Enter: next line · Fight: skip' : 'Enter / Space / click anywhere'}
+          </p>
+        )}
       </div>
     </div>,
     document.body,

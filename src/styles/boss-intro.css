@@ -79,7 +79,7 @@
 }
 
 .boss-intro-visual {
-  width: min(420px, 78vw);
+  width: min(420px, 78vw, 38vh);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -377,6 +377,105 @@
   }
 }
 
+/* ---------- Dialogue bubble (character bosses) ---------- */
+
+.boss-intro-bubble {
+  position: relative;
+  width: min(560px, 92vw);
+  min-height: 2.6em;
+  padding: 10px 18px 12px;
+  font-family: var(--font-body);
+  font-size: clamp(19px, 2.8vw, 24px);
+  line-height: 1.2;
+  text-align: left;
+  color: #1a1410;
+  background: var(--cream);
+  border: 3px solid #000;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--boss) 80%, #000),
+    6px 6px 0 3px rgba(0, 0, 0, 0.55),
+    0 0 30px color-mix(in srgb, var(--boss) 40%, transparent);
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+
+/* Pixel tail pointing up at the portrait. */
+.boss-intro-bubble::before,
+.boss-intro-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  transform: translateX(-50%);
+}
+
+.boss-intro-bubble::before {
+  top: -18px;
+  border-bottom: 15px solid #000;
+}
+
+.boss-intro-bubble::after {
+  top: -12px;
+  border-bottom: 12px solid var(--cream);
+}
+
+.boss-intro-bubble.in {
+  animation: boss-intro-meta-in 0.3s ease-out forwards;
+}
+
+.boss-intro-bubble-ghost {
+  visibility: hidden;
+}
+
+.boss-intro-bubble-next {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 10px;
+  color: color-mix(in srgb, var(--boss) 85%, #000);
+  animation: boss-intro-bubble-blink 0.8s steps(2) infinite;
+}
+
+.boss-intro-bubble-count {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 2px 6px;
+  font-size: 8px;
+  color: var(--cream);
+  background: color-mix(in srgb, var(--boss) 85%, #000);
+  border: 2px solid #000;
+}
+
+@keyframes boss-intro-bubble-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Short windows: shrink the portrait so the bubble, rule and Fight still fit. */
+@media (max-height: 760px) {
+  .boss-intro-stage {
+    gap: 10px;
+  }
+
+  .boss-intro-visual {
+    width: min(420px, 78vw, 34vh);
+  }
+
+  .boss-intro-face:not(.face-full) {
+    transform: scale(1.6);
+  }
+
+  .boss-intro-face.face-full .face-frame {
+    width: min(200px, 42vw, 30vh);
+    height: min(200px, 42vw, 30vh);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .boss-intro,
   .boss-intro-scanlines,
@@ -384,6 +483,7 @@
   .boss-intro-visual.in,
   .boss-intro-letter.in,
   .boss-intro-meta.in,
+  .boss-intro-bubble.in,
   .boss-intro-fight.in,
   .boss-intro-shake,
   .boss-intro-dramatic.boss-intro-shake {
@@ -397,6 +497,8 @@
   .boss-intro-letter.in,
   .boss-intro-meta,
   .boss-intro-meta.in,
+  .boss-intro-bubble,
+  .boss-intro-bubble.in,
   .boss-intro-fight,
   .boss-intro-fight.in {
     opacity: 1;

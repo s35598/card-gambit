@@ -30,6 +30,21 @@ export function doktorOperatedCard(played: Card[]): Card | null {
   return lowest;
 }
 
+/** Okey Dayı: highest-ranked played card is taken (scores nothing). Ties → first in play order. */
+export function okeyTakenCard(played: Card[]): Card | null {
+  if (played.length === 0) return null;
+  let highest = played[0];
+  for (let i = 1; i < played.length; i++) {
+    if (played[i].rank > highest.rank) highest = played[i];
+  }
+  return highest;
+}
+
+/** Kaynana: enhancements do nothing, so score plain copies (same ids). */
+export function stripEnhancements(cards: Card[]): Card[] {
+  return cards.map((c) => (c.enhancement ? { ...c, enhancement: undefined } : c));
+}
+
 /**
  * JoJo Za Warudo: the first card in hand-order among those played is frozen
  * (no chips / score). Same card is highlighted with the ice overlay in the UI.
@@ -50,7 +65,10 @@ export const CRYSTAL_SHATTER_CHANCE = 0.25;
  * Score a played hand. Pure apart from consuming `rng` (dice, shatter, luck),
  * so the same inputs and RNG state always give the same result.
  */
-export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: Rng): ScoreResult {
+export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], rng: Rng): ScoreResult {
+  const plain = ctx.boss === 'kaynana';
+  const played = plain ? stripEnhancements(playedIn) : playedIn;
+  const held = plain ? stripEnhancements(heldIn) : heldIn;
   const evaluation = evaluateHand(played, { shortHands: shortHandsActive(ctx) });
   const level = ctx.handLevels[evaluation.type] ?? 1;
   let { chips, mult } = handBase(evaluation.type, level);
@@ -82,7 +100,8 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
       : ctx.wilds;
   const operated = ctx.boss === 'doktor' ? doktorOperatedCard(played) : null;
   const frozen = ctx.boss === 'jojo' ? jojoFrozenCard(played) : null;
-  const debuffed = played.filter((c) => isDebuffed(c, ctx) || c === operated || c === frozen);
+  const taken = ctx.boss === 'okey_dayi' ? okeyTakenCard(played) : null;
+  const debuffed = played.filter((c) => isDebuffed(c, ctx) || c === operated || c === frozen || c === taken);
   const scoring = evaluation.scoring;
   const h: HandCtx = {
     ctx,
@@ -109,7 +128,8 @@ export function scoreHand(ctx: ScoreContext, played: Card[], held: Card[], rng: 
   for (const card of scoring) {
     const src: ScoreSource = { type: 'card', id: card.id };
     if (debuffed.includes(card)) {
-      const label = card === operated ? 'Operated' : card === frozen ? 'Frozen' : 'Debuffed';
+      const label =
+        card === operated ? 'Operated' : card === frozen ? 'Frozen' : card === taken ? 'Okey!' : 'Debuffed';
       push('debuffed', 0, src, label);
       continue;
     }

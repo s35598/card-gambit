@@ -14,6 +14,7 @@ import { RichText } from '../ui/RichText';
 import { TagBadge } from '../ui/TagBadge';
 import { WildCardView } from '../ui/WildCardView';
 import { fmtInt } from './format';
+import { pickBossLine } from './bossDialogue';
 
 export function BlindSelect({ state, onStart, onSkip }: { state: GameState; onStart: () => void; onSkip: () => void }) {
   const blinds = upcomingBlinds(state);
@@ -146,6 +147,9 @@ interface EndScreenProps {
 
 export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenProps) {
   const won = state.phase === 'victory';
+  const lostTo = !won ? state.round?.blind.boss : null;
+  const quoteText = lostTo ? pickBossLine(lostTo, 'victory', state.seed, state.ante) : null;
+  const bossQuote = lostTo && quoteText ? { boss: lostTo, text: quoteText } : null;
   const [copied, setCopied] = useState(false);
   const counts = Object.entries(state.stats.typeCounts) as [HandType, number][];
   const favorite = counts.sort((a, b) => b[1] - a[1])[0];
@@ -177,6 +181,20 @@ export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenPro
               ? `You beat all ${FINAL_ANTE} antes. Keep going in Endless mode or start fresh.`
               : `Your run ended on ${state.round?.blind.name ?? 'a blind'} in Ante ${state.ante}.`}
           </p>
+          {bossQuote && (
+            <div className="end-boss-quote" style={{ '--boss': BOSSES[bossQuote.boss].color } as CSSProperties}>
+              <FacePortrait
+                kind="boss"
+                mood="laughing"
+                assetKey={bossAssetKey(bossQuote.boss)}
+                className="end-boss-face"
+              />
+              <p>
+                <span className="pixel">{BOSSES[bossQuote.boss].name}</span>
+                <q>{bossQuote.text}</q>
+              </p>
+            </div>
+          )}
           <div className="end-stats">
             <div>
               <span className="sb-label">Ante reached</span>
