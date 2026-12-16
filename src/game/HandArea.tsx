@@ -8,6 +8,7 @@ import { isDebuffed } from '../core/scoring';
 import { hocaRequiredCards, scoreContext } from '../core/game';
 import { CardBack, PlayingCard } from '../ui/PlayingCard';
 import type { ScoringAnim } from './GamePage';
+import { t } from '../i18n/lang';
 
 type Popup = ScoringAnim['popup'];
 
@@ -173,21 +174,21 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
 
       <div className="hand-actions">
         <div className="hand-sort">
-          <span className="sb-label">Sort</span>
+          <span className="sb-label">{t('Sort')}</span>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSort('rank')} disabled={busy}>
-            Rank
+            {t('Rank')}
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSort('suit')} disabled={busy}>
-            Suit
+            {t('Suit')}
           </button>
         </div>
         <button type="button" className="btn btn-crimson btn-lg act-play" onClick={onPlay} disabled={!canPlay}>
-          {hocaNeed !== null && selected.length !== hocaNeed ? `Pick ${hocaNeed}` : 'Play hand'}
+          {hocaNeed !== null && selected.length !== hocaNeed ? t('Pick {n}', { n: hocaNeed }) : t('Play hand')}
         </button>
         <button type="button" className="btn btn-teal btn-lg act-discard" onClick={onDiscard} disabled={!canDiscard}>
-          Discard
+          {t('Discard')}
         </button>
-        <button type="button" className="deck-pile" onClick={onDeck} title="View deck" aria-label="View deck">
+        <button type="button" className="deck-pile" onClick={onDeck} title={t('View deck')} aria-label={t('View deck')}>
           <div className="deck-pile-cards">
             <CardBack />
           </div>
@@ -196,7 +197,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
           </span>
         </button>
       </div>
-      <div className="hand-hint t-muted">Tap cards to select · hover or long-press a card for details · drag to reorder</div>
+      <div className="hand-hint t-muted">{t('Tap cards to select · hover or long-press a card for details · drag to reorder')}</div>
     </div>
   );
 }

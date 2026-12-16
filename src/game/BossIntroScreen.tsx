@@ -15,6 +15,7 @@ import {
 import { fmtInt } from './format';
 import { bossVoice, pickBossIntro, typedChars } from './bossDialogue';
 import '../styles/boss-intro.css';
+import { t } from '../i18n/lang';
 
 interface BossIntroScreenProps {
   blind: BlindInfo;
@@ -174,7 +175,7 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
       style={style}
       role="dialog"
       aria-modal
-      aria-label={`${def.name} boss intro`}
+      aria-label={t('{name} boss intro', { name: def.name })}
       onClick={() => {
         if (lines.length > 0) advance();
         else if (ready) fight();
@@ -253,7 +254,7 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
           <div className="boss-intro-ante pixel">Ante {blind.ante}</div>
           <div className="boss-intro-rule">{bossRuleText(blind)}</div>
           <div className="boss-intro-target">
-            <span className="t-muted">Score at least</span>
+            <span className="t-muted">{t('Score at least')}</span>
             <span className="pixel">{fmtInt(blind.target)}</span>
           </div>
         </div>
@@ -268,11 +269,11 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
             fight();
           }}
         >
-          Fight · Savaş
+          {t('Fight · Savaş')}
         </button>
         {ready && (
           <p className="boss-intro-hint t-muted">
-            {lines.length > 0 && !talkDone ? 'Click / Enter: next line · Fight: skip' : 'Enter / Space / click anywhere'}
+            {lines.length > 0 && !talkDone ? t('Click / Enter: next line · Fight: skip') : t('Enter / Space / click anywhere')}
           </p>
         )}
       </div>

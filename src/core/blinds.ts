@@ -1,6 +1,7 @@
 import type { Suit } from './cards';
 import { SUITS, SUIT_NAME } from './cards';
 import { streamRng } from './rng';
+import { getLang, t } from '../i18n/lang';
 
 export const FINAL_ANTE = 8;
 
@@ -447,5 +448,17 @@ export function blindInfo(seed: string, ante: number, kind: BlindKind): BlindInf
 export function bossRuleText(info: Pick<BlindInfo, 'boss' | 'shadeSuit'>): string {
   if (!info.boss) return '';
   const def = BOSSES[info.boss];
-  return def.rule.replace('{suit}', info.shadeSuit ? SUIT_NAME[info.shadeSuit] : 'one suit');
+  const text = def.rule.replace('{suit}', info.shadeSuit ? SUIT_NAME[info.shadeSuit] : t('one suit'));
+  return text.charAt(0).toLocaleUpperCase(getLang()) + text.slice(1);
+}
+
+/**
+ * Display name of a blind in the current language. `BlindInfo.name` is saved
+ * with the run, so it stays in English and is localised here instead.
+ */
+export function blindDisplayName(info: Pick<BlindInfo, 'kind' | 'boss' | 'name'>): string {
+  if (info.boss && BOSSES[info.boss]) return BOSSES[info.boss].name;
+  if (info.kind === 'small') return t('Small Blind');
+  if (info.kind === 'big') return t('Big Blind');
+  return t(info.name);
 }

@@ -1,0 +1,47 @@
+/* ---------- Language switch (EN / TR) ---------- */
+.lang-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  border: 1px solid rgba(217, 164, 65, 0.45);
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(3, 16, 18, 0.7);
+}
+.lang-btn {
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  line-height: 1;
+  padding: 7px 8px;
+  color: var(--cream-dim);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.lang-btn + .lang-btn {
+  border-left: 1px solid rgba(217, 164, 65, 0.3);
+}
+.lang-btn:hover {
+  color: var(--cream);
+}
+.lang-btn.active {
+  color: #1a1206;
+  background: var(--gold);
+}
+.lang-btn:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: -2px;
+}
+.menu-lang {
+  align-self: center;
+  margin: -4px 0 12px;
+}
+/* On the menu the hero already has a switch; keep the phone top bar compact. */
+.route-menu .topbar-lang {
+  display: none;
+}
+/* Phones: the top bar is already full; the menu keeps its own switch. */
+@media (max-width: 640px) {
+  .topbar-lang {
+    display: none;
+  }
+}

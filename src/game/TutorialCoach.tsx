@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
 import { tutorialCounter, type TutorialProgress, type TutorialStep } from './tutorial';
+import { t } from '../i18n/lang';
 
 interface Rect {
   top: number;
@@ -128,10 +129,10 @@ export function TutorialCoach({ step, progress, onNext, onSkip }: Props) {
       <div ref={bubbleRef} className="coach-bubble panel" style={bubblePos} key={step.id}>
         <div className="coach-head">
           <span className="coach-eyebrow pixel">
-            Tutorial {index}/{total}
+            {t('Tutorial {n}/{total}', { n: index, total })}
           </span>
           <button type="button" className="coach-skip" onClick={skip}>
-            Skip
+            {t('Skip')}
           </button>
         </div>
         <h3 id="coach-title" className="coach-title pixel">
@@ -145,7 +146,7 @@ export function TutorialCoach({ step, progress, onNext, onSkip }: Props) {
             ))}
           </div>
           <button type="button" className="btn btn-gold btn-sm" onClick={next} autoFocus>
-            {last ? 'Got it' : 'Next'}
+            {last ? t('Got it') : t('Next')}
           </button>
         </div>
       </div>

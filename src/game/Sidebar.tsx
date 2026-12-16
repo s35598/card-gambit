@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { BOSSES, blindInfo, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { blindDisplayName, BOSSES, blindInfo, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { t } from '../i18n/lang';
 import { cardLabel, SUIT_NAME } from '../core/cards';
 import { isDailySeed } from '../core/daily';
 import { startDeckOf } from '../core/decks';
@@ -80,41 +81,41 @@ export function Sidebar({
         <div className="sb-blind" style={boss ? ({ '--boss': boss.color } as React.CSSProperties) : undefined}>
           <div className={`sb-blind-name ${boss ? 'is-boss' : ''}`}>
             {boss && <span className="sb-boss-glyph">{boss.glyph}</span>}
-            {blind.name}
+            {blindDisplayName(blind)}
           </div>
           {boss && <div className="sb-boss-rule">{bossRuleText(blind)}</div>}
           {lakeSuit && (
             <div className="sb-lake pixel">
-              {SUIT_NAME[lakeSuit]} in the lake
+              {t('{suit} in the lake', { suit: SUIT_NAME[lakeSuit] })}
             </div>
           )}
           {shelvedWild && (
             <div className="sb-shelved pixel">
-              Shelved: {WILDS[shelvedWild.id].name}
+              {t('Shelved: {name}', { name: WILDS[shelvedWild.id].name })}
             </div>
           )}
-          {freeDiscard && <div className="sb-free-discard pixel">Free discard ready</div>}
+          {freeDiscard && <div className="sb-free-discard pixel">{t('Free discard ready')}</div>}
           {chased.length > 0 && (
-            <div className="sb-shelved pixel">Chased off: {chased.map((c) => cardLabel(c)).join(' ')}</div>
+            <div className="sb-shelved pixel">{t('Chased off: {cards}', { cards: chased.map((c) => cardLabel(c)).join(' ') })}</div>
           )}
-          {rentUp > 0 && <div className="sb-shelved pixel">Rent raised +{fmtInt(rentUp)}</div>}
+          {rentUp > 0 && <div className="sb-shelved pixel">{t('Rent raised +{n}', { n: fmtInt(rentUp) })}</div>}
           <div className="sb-target">
-            <span className="t-muted">Score at least</span>
+            <span className="t-muted">{t('Score at least')}</span>
             <span className="sb-target-num pixel">{fmtInt(blind.target)}</span>
-            <span className="sb-reward t-money">Reward ${blind.reward}</span>
+            <span className="sb-reward t-money">{t('Reward ${n}', { n: blind.reward })}</span>
           </div>
         </div>
       ) : (
         <div className="sb-blind">
-          <div className="sb-blind-name">{state.phase === 'shop' ? 'The Shop' : 'Choose your blind'}</div>
+          <div className="sb-blind-name">{state.phase === 'shop' ? t('The Shop') : t('Choose your blind')}</div>
           <div className="t-muted">
-            Ante {next.ante} · next up: {next.name}
+            {t('Ante {n} · next up: {name}', { n: next.ante, name: blindDisplayName(next) })}
           </div>
         </div>
       )}
 
       <div className={`sb-faces ${showBossPortrait ? 'with-boss' : ''}`}>
-        <FacePortrait kind="player" mood={playerMood} label="You" />
+        <FacePortrait kind="player" mood={playerMood} label={t('You')} />
         {showBossPortrait && (
           <FacePortrait
             kind="boss"
@@ -126,7 +127,7 @@ export function Sidebar({
       </div>
 
       <div className="sb-score">
-        <span className="sb-label">Round score</span>
+        <span className="sb-label">{t('Round score')}</span>
         <Counter value={score} className="sb-score-num pixel" />
         <div className="sb-progress" aria-hidden>
           <div className="sb-progress-fill" style={{ width: `${progress * 100}%` }} />
@@ -137,10 +138,10 @@ export function Sidebar({
         <div className="sb-hand-name pixel">
           {preview ? (
             <>
-              {HAND_INFO[preview.type].name} <span className="sb-lvl">Lv.{preview.level}</span>
+              {HAND_INFO[preview.type].name} <span className="sb-lvl">{t('Lv.')}{preview.level}</span>
             </>
           ) : (
-            <span className="t-muted">Select cards</span>
+            <span className="t-muted">{t('Select cards')}</span>
           )}
         </div>
         <div className="sb-cm">
@@ -157,18 +158,18 @@ export function Sidebar({
 
       <div className="sb-stats">
         <div className="sb-stat">
-          <span className="sb-label">Hands</span>
+          <span className="sb-label">{t('Hands')}</span>
           <span className="sb-val t-chips pixel">{round?.handsLeft ?? '–'}</span>
         </div>
         <div className="sb-stat">
-          <span className="sb-label">Discards</span>
+          <span className="sb-label">{t('Discards')}</span>
           <span className="sb-val t-mult pixel">
             {round?.discardsLeft ?? '–'}
             {freeDiscard ? <small>+</small> : null}
           </span>
         </div>
         <div className="sb-stat sb-money">
-          <span className="sb-label">Money</span>
+          <span className="sb-label">{t('Money')}</span>
           <span className="sb-val t-money pixel">${state.money}</span>
         </div>
         <div className="sb-stat">
@@ -182,21 +183,21 @@ export function Sidebar({
 
       <div className="sb-buttons">
         <button type="button" className="btn btn-ghost btn-sm" onClick={onInfo}>
-          Run info
+          {t('Run info')}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onDeck}>
-          Deck
+          {t('Deck')}
         </button>
         <a className="btn btn-ghost btn-sm" href={href('achievements')}>
-          Badges
+          {t('Badges')}
         </a>
         <button
           type="button"
           className="btn btn-ghost btn-sm"
           onClick={() => onSpeed(speed === 1 ? 2 : speed === 2 ? 4 : 1)}
-          title="Animation speed"
+          title={t('Animation speed')}
         >
-          Speed {speed}×
+          {t('Speed {n}×', { n: speed })}
         </button>
         {confirmNew ? (
           <button
@@ -208,19 +209,19 @@ export function Sidebar({
               onNewRun();
             }}
           >
-            Abandon run?
+            {t('Abandon run?')}
           </button>
         ) : (
           <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirmNew(true)}>
-            New run
+            {t('New run')}
           </button>
         )}
       </div>
 
       <div className="sb-seed">
-        Seed <span className="pixel">{state.seed}</span>
-        {state.endless && <span className="sb-endless">Endless</span>}
-        {isDailySeed(state.seed) && <span className="sb-endless">Daily</span>}
+        {t('Seed')} <span className="pixel">{state.seed}</span>
+        {state.endless && <span className="sb-endless">{t('Endless')}</span>}
+        {isDailySeed(state.seed) && <span className="sb-endless">{t('Daily')}</span>}
         <span className="sb-deck t-muted">{startDeckOf(state).name}</span>
       </div>
     </aside>

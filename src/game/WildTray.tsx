@@ -12,6 +12,8 @@ import { ConsumableCard } from '../ui/GoodsCards';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import type { ScoringAnim } from './GamePage';
+import { getLang, t } from '../i18n/lang';
+import { BOSSES } from '../core/blinds';
 
 interface SortableWildProps {
   inst: WildInstance;
@@ -89,7 +91,7 @@ export function WildTray({
     !!disabledUid &&
     (state.round?.blind.boss === 'the_static' || state.round?.blind.boss === 'mega_depo');
   const disableLabel =
-    state.round?.blind.boss === 'mega_depo' ? 'Mega Depo' : 'The Static';
+    state.round?.blind.boss === 'mega_depo' ? 'Mega Depo' : BOSSES.the_static.name;
   const inspected = state.wilds.find((w) => w.uid === inspect);
   const over = state.phase === 'game_over' || state.phase === 'victory';
   const wildGhosts = ghosts.filter((g) => g.kind === 'wild');
@@ -109,7 +111,7 @@ export function WildTray({
     <div className="tray">
       <div className="tray-wilds">
         <div className="tray-label">
-          <span>Wild Cards</span>
+          <span>{t('Wild Cards')}</span>
           <span className="pixel">
             {wildSlotsUsed(state.wilds)}/{MAX_WILDS}
           </span>
@@ -161,10 +163,10 @@ export function WildTray({
                   setInspect(null);
                 }}
               >
-                Sell ${instSellValue(inspected)}
+                {t('Sell ${n}', { n: instSellValue(inspected) })}
               </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setInspect(null)}>
-                Close
+                {t('Close')}
               </button>
             </div>
           </div>
@@ -174,8 +176,8 @@ export function WildTray({
             {(() => {
               const locked = state.wilds.find((w) => w.uid === disabledUid);
               return locked
-                ? `${disableLabel}: ${WILDS[locked.id].name} is shelved this hand`
-                : `${disableLabel}: one Wild Card is shelved this hand`;
+                ? t('{boss}: {name} is shelved this hand', { boss: disableLabel, name: WILDS[locked.id].name })
+                : t('{boss}: one Wild Card is shelved this hand', { boss: disableLabel });
             })()}
           </div>
         )}
@@ -183,7 +185,7 @@ export function WildTray({
 
       <div className="tray-consumables">
         <div className="tray-label">
-          <span>Consumables</span>
+          <span>{t('Consumables')}</span>
           <span className="pixel">
             {state.consumables.length}/{MAX_CONSUMABLES}
           </span>
@@ -222,7 +224,7 @@ export function WildTray({
               {tarotBlock && <div className="tray-tarot-hint">{tarotBlock}</div>}
               {!tarotBlock && inspectedTarot && inspectedTarot.maxCards > 0 && (
                 <div className="tray-tarot-hint ok">
-                  {selected.length} selected · {tarotSelectHint(inspectedTarot).toLowerCase()}
+                  {t('{n} selected', { n: selected.length })} · {tarotSelectHint(inspectedTarot).toLocaleLowerCase(getLang())}
                 </div>
               )}
             </div>
@@ -236,7 +238,7 @@ export function WildTray({
                   setInspectConsumable(null);
                 }}
               >
-                Use
+                {t('Use')}
               </button>
               <button
                 type="button"
@@ -247,7 +249,7 @@ export function WildTray({
                   setInspectConsumable(null);
                 }}
               >
-                Sell $1
+                {t('Sell ${n}', { n: 1 })}
               </button>
             </div>
           </div>

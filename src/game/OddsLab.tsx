@@ -6,6 +6,7 @@ import type { DiscardAdvice, DrawOdds } from '../core/odds';
 import type { GameState } from '../core/types';
 import type { OddsRequest } from '../workers/odds.worker';
 import { fmtInt, fmtPct } from './format';
+import { t } from '../i18n/lang';
 
 interface OddsLabProps {
   state: GameState;
@@ -113,8 +114,8 @@ export function OddsLab({ state, selected, enabled, busy, onToggle, onSelect }: 
         <span className="odds-switch" aria-hidden>
           <span />
         </span>
-        <span className="pixel">Odds Lab</span>
-        <span className="t-muted odds-toggle-sub">{enabled ? 'on' : 'probability helper'}</span>
+        <span className="pixel">{t('Odds Lab')}</span>
+        <span className="t-muted odds-toggle-sub">{enabled ? t('on') : t('probability helper')}</span>
       </button>
 
       {enabled && (
@@ -122,10 +123,10 @@ export function OddsLab({ state, selected, enabled, busy, onToggle, onSelect }: 
           <div className="odds-section">
             <div className="odds-caption">
               {selected.length === 0 ? (
-                <>Select cards to see what discarding them could draw.</>
+                <>{t('Select cards to see what discarding them could draw.')}</>
               ) : (
                 <>
-                  Discard {selected.length}, draw {draw?.odds.draws ?? '…'} from {round.drawPile.length}:
+                  {t('Discard {n}, draw {k} from {total}:', { n: selected.length, k: draw?.odds.draws ?? '…', total: round.drawPile.length })}
                 </>
               )}
             </div>
@@ -147,21 +148,21 @@ export function OddsLab({ state, selected, enabled, busy, onToggle, onSelect }: 
                 })}
                 <div className="odds-meta t-muted">
                   {draw.odds.exact
-                    ? `Exact: all ${fmtInt(draw.odds.outcomes)} equally likely draws enumerated`
-                    : `Monte Carlo: ${fmtInt(draw.odds.outcomes)} sampled draws`}{' '}
-                  · {draw.ms.toFixed(0)} ms · now: {HAND_INFO[draw.odds.currentType].name}
+                    ? t('Exact: all {n} equally likely draws enumerated', { n: fmtInt(draw.odds.outcomes) })
+                    : t('Monte Carlo: {n} sampled draws', { n: fmtInt(draw.odds.outcomes) })}{' '}
+                  · {draw.ms.toFixed(0)} ms · {t('now: {hand}', { hand: HAND_INFO[draw.odds.currentType].name })}
                 </div>
               </div>
             )}
           </div>
 
           <div className="odds-section">
-            <div className="odds-caption">Best discard by expected score</div>
-            {adviceStale && <div className="odds-thinking t-muted">Simulating…</div>}
+            <div className="odds-caption">{t('Best discard by expected score')}</div>
+            {adviceStale && <div className="odds-thinking t-muted">{t('Simulating…')}</div>}
             {advice && !adviceStale && (
               <div className="odds-advice">
                 <div className="advice-row">
-                  <span className="t-muted">Play now:</span>
+                  <span className="t-muted">{t('Play now:')}</span>
                   <span>
                     {HAND_INFO[advice.advice.playNow.type].name} <b className="t-cream">{fmtInt(advice.advice.playNow.score)}</b>
                   </span>
@@ -172,26 +173,26 @@ export function OddsLab({ state, selected, enabled, busy, onToggle, onSelect }: 
                       <div className="advice-cards">{label(advice.advice.best.discardIds)}</div>
                       <div>
                         EV <b className="t-chips">{fmtInt(advice.advice.best.ev)}</b>
-                        <span className="t-muted"> · beats blind {fmtPct(advice.advice.best.pBeat, 0)}</span>
+                        <span className="t-muted"> · {t('beats blind {p}', { p: fmtPct(advice.advice.best.pBeat, 0) })}</span>
                       </div>
                     </div>
                     {advice.advice.best.ev <= advice.advice.playNow.score ? (
-                      <div className="advice-verdict">Playing now beats any discard on average.</div>
+                      <div className="advice-verdict">{t('Playing now beats any discard on average.')}</div>
                     ) : (
                       <div className="advice-verdict good">
-                        Discarding is worth about +{fmtInt(advice.advice.best.ev - advice.advice.playNow.score)} on average.
+                        {t('Discarding is worth about +{n} on average.', { n: fmtInt(advice.advice.best.ev - advice.advice.playNow.score) })}
                       </div>
                     )}
                     <div className="advice-buttons">
                       <button type="button" className="btn btn-teal btn-sm" onClick={() => onSelect(advice.advice.best!.discardIds)} disabled={busy}>
-                        Select discard
+                        {t('Select discard')}
                       </button>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSelect(advice.advice.playNow.ids)} disabled={busy}>
-                        Select best play
+                        {t('Select best play')}
                       </button>
                     </div>
                     <details className="advice-more">
-                      <summary>Other options</summary>
+                      <summary>{t('Other options')}</summary>
                       {advice.advice.options.slice(1).map((o) => (
                         <div key={o.discardIds.join()} className="advice-alt">
                           <span className="advice-cards">{label(o.discardIds)}</span>
@@ -199,15 +200,15 @@ export function OddsLab({ state, selected, enabled, busy, onToggle, onSelect }: 
                         </div>
                       ))}
                       <div className="odds-meta t-muted">
-                        {advice.advice.evaluated} discards × {advice.advice.samples} shared random draws · {advice.ms.toFixed(0)} ms
+                        {t('{n} discards × {k} shared random draws', { n: advice.advice.evaluated, k: advice.advice.samples })} · {advice.ms.toFixed(0)} ms
                       </div>
                     </details>
                   </>
                 ) : (
                   <div className="advice-buttons">
-                    <span className="t-muted">No discards left.</span>
+                    <span className="t-muted">{t('No discards left.')}</span>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSelect(advice.advice.playNow.ids)} disabled={busy}>
-                      Select best play
+                      {t('Select best play')}
                     </button>
                   </div>
                 )}

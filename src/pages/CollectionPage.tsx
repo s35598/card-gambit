@@ -1,11 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ArtImage, ART_PATHS } from '../art/art';
-import { bossAssetKey } from '../core/blinds';
+import { bossAssetKey, bossRuleText } from '../core/blinds';
 import { loadAchievements } from '../game/achievements';
 import { bossEntries, collectionProgress, sortWildEntries, wildEntries, type BossEntry, type WildEntry } from '../game/collection';
 import { MenuBackdrop } from '../ui/MenuBackdrop';
 import { WildCardView } from '../ui/WildCardView';
 import '../styles/collection.css';
+import { t } from '../i18n/lang';
 
 type Tab = 'wilds' | 'bosses';
 
@@ -13,7 +14,7 @@ const RARITY_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', leg
 
 function LockedWild({ entry, index }: { entry: WildEntry; index: number }) {
   return (
-    <div className={`wc wild r-${entry.def.rarity} coll-wild-locked`} aria-label={`Unknown ${RARITY_LABEL[entry.def.rarity]} Wild Card`}>
+    <div className={`wc wild r-${entry.def.rarity} coll-wild-locked`} aria-label={t('Unknown {rarity} Wild Card', { rarity: t(RARITY_LABEL[entry.def.rarity]) })}>
       <div className="wc-body">
         <div className="wc-frame">
           <ArtImage path={ART_PATHS.wildcard(entry.def.art)} alt="" className="wc-img coll-silhouette" fallback={<div className="coll-silhouette-fallback" />} />
@@ -32,9 +33,9 @@ function WildTile({ entry, index }: { entry: WildEntry; index: number }) {
     <li className={`coll-wild ${entry.seen ? 'is-seen' : 'is-locked'}`}>
       {entry.seen ? <WildCardView def={entry.def} /> : <LockedWild entry={entry} index={index} />}
       <div className="coll-wild-meta">
-        <span className={`coll-rarity r-${entry.def.rarity}`}>{RARITY_LABEL[entry.def.rarity]}</span>
+        <span className={`coll-rarity r-${entry.def.rarity}`}>{t(RARITY_LABEL[entry.def.rarity])}</span>
         {entry.owned && (
-          <span className="coll-owned" title="You have held this Wild Card">
+          <span className="coll-owned" title={t('You have held this Wild Card')}>
             ✓
           </span>
         )}
@@ -81,14 +82,14 @@ function BossTile({ entry }: { entry: BossEntry }) {
       <BossArt entry={entry} />
       <div className="coll-boss-text">
         <h3 className="coll-boss-name pixel">{seen ? def.name : '???'}</h3>
-        <p className="coll-boss-rule">{seen ? def.rule : final ? 'Waits at the end of Ante 8.' : 'Not encountered yet.'}</p>
+        <p className="coll-boss-rule">{seen ? bossRuleText({ boss: def.id }) : final ? t('Waits at the end of Ante 8.') : t('Not encountered yet.')}</p>
         <div className="coll-boss-tags">
-          {final && <span className="coll-tag coll-tag-final">Final boss</span>}
-          {def.hasPortrait && seen && <span className="coll-tag">Character</span>}
+          {final && <span className="coll-tag coll-tag-final">{t('Final boss')}</span>}
+          {def.hasPortrait && seen && <span className="coll-tag">{t('Character')}</span>}
           {beaten > 0 ? (
-            <span className="coll-tag coll-tag-beaten">Beaten ×{beaten}</span>
+            <span className="coll-tag coll-tag-beaten">{t('Beaten ×{n}', { n: beaten })}</span>
           ) : seen ? (
-            <span className="coll-tag coll-tag-muted">Undefeated</span>
+            <span className="coll-tag coll-tag-muted">{t('Undefeated')}</span>
           ) : null}
         </div>
       </div>
@@ -110,19 +111,19 @@ export function CollectionPage() {
     <div className="page collection-page">
       <MenuBackdrop />
       <header className="coll-hero">
-        <h1>Collection</h1>
-        <p>Every Wild Card and boss you have run into. Spot one in the shop, a pack or on the blind board and it unlocks here.</p>
+        <h1>{t('Collection')}</h1>
+        <p>{t('Every Wild Card and boss you have run into. Spot one in the shop, a pack or on the blind board and it unlocks here.')}</p>
         <div className="coll-progress pixel">
           <span>
-            Wilds {progress.wildsSeen}/{progress.wildsTotal}
+            {t('Wilds {n}/{total}', { n: progress.wildsSeen, total: progress.wildsTotal })}
           </span>
           <span>
-            Bosses {progress.bossesSeen}/{progress.bossesTotal}
+            {t('Bosses {n}/{total}', { n: progress.bossesSeen, total: progress.bossesTotal })}
           </span>
         </div>
       </header>
 
-      <div className="coll-tabs" role="tablist" aria-label="Collection sections">
+      <div className="coll-tabs" role="tablist" aria-label={t('Collection sections')}>
         <button
           type="button"
           role="tab"
@@ -130,7 +131,7 @@ export function CollectionPage() {
           className={`btn btn-sm ${tab === 'wilds' ? 'btn-gold' : 'btn-ghost'}`}
           onClick={() => setTab('wilds')}
         >
-          Wild Cards
+          {t('Wild Cards')}
         </button>
         <button
           type="button"
@@ -139,7 +140,7 @@ export function CollectionPage() {
           className={`btn btn-sm ${tab === 'bosses' ? 'btn-crimson' : 'btn-ghost'}`}
           onClick={() => setTab('bosses')}
         >
-          Bosses
+          {t('Bosses')}
         </button>
         {tab === 'wilds' && (
           <button
@@ -147,25 +148,25 @@ export function CollectionPage() {
             className="btn btn-sm btn-ghost coll-sort"
             onClick={() => setSort((s) => (s === 'catalogue' ? 'rarity' : 'catalogue'))}
           >
-            Sort: {sort === 'catalogue' ? 'Number' : 'Rarity'}
+            {t('Sort: {by}', { by: sort === 'catalogue' ? t('Number') : t('Rarity') })}
           </button>
         )}
       </div>
 
       {tab === 'wilds' ? (
-        <ul className="coll-wild-grid" aria-label="Wild Cards">
+        <ul className="coll-wild-grid" aria-label={t('Wild Cards')}>
           {sortedWilds.map((e) => (
             <WildTile key={e.def.id} entry={e} index={catalogueIndex.get(e.def.id) ?? 0} />
           ))}
         </ul>
       ) : (
-        <ul className="coll-boss-grid" aria-label="Bosses">
+        <ul className="coll-boss-grid" aria-label={t('Bosses')}>
           {bosses.map((e) => (
             <BossTile key={e.def.id} entry={e} />
           ))}
         </ul>
       )}
-      <p className="coll-foot t-muted">Hover or long-press an unlocked Wild Card for its full rules.</p>
+      <p className="coll-foot t-muted">{t('Hover or long-press an unlocked Wild Card for its full rules.')}</p>
     </div>
   );
 }
