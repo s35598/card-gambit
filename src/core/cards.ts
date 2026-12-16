@@ -4,11 +4,15 @@ export type Rank = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 
 export type Enhancement = 'etched' | 'charged' | 'crystal' | 'gilded' | 'prism' | 'iron';
 
+/** Card seals (bought as a shop service). A card holds at most one. */
+export type Seal = 'red' | 'gold' | 'blue';
+
 export interface Card {
   id: string;
   rank: Rank;
   suit: Suit;
   enhancement?: Enhancement;
+  seal?: Seal;
 }
 
 export const SUITS: readonly Suit[] = ['S', 'H', 'D', 'C'];
