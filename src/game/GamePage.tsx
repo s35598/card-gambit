@@ -43,7 +43,7 @@ import type { GameState, ScoreEvent, ScoreResult } from '../core/types';
 import { WILD_LIST } from '../core/wildcards';
 import { BossIntroScreen } from './BossIntroScreen';
 import { BossSpeech, type BossLine } from './BossSpeech';
-import { bossDialogue, pickBossLine } from './bossDialogue';
+import { bossDialogue, pickBanter, pickDefeat, pickHurt } from './bossDialogue';
 import { BlindSelect, CashoutScreen, EndScreen } from './screens';
 import { HandArea } from './HandArea';
 import { OddsLab } from './OddsLab';
@@ -108,6 +108,10 @@ const BIG_HAND_SHARE = 0.5;
 /** How long a burned tray card keeps its slot, so neighbors don't slide under the flames. */
 const BURN_GHOST_MS = 2200;
 
+/** A hand worth this share of the target makes the player brag and the boss flinch. */
+const BOSS_HURT_SHARE = 0.35;
+const BOSS_HURTS_PER_ROUND = 2;
+
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
 /**
@@ -142,6 +146,8 @@ export default function GamePage() {
   const bossLaughCooldown = useRef(0);
   /** Taunts said this blind, so repeated jabs pick different lines. */
   const bossTaunts = useRef(0);
+  /** Strong-hand exchanges this boss round (capped so they stay special). */
+  const bossHurts = useRef(0);
   const [bossLine, setBossLine] = useState<BossLine | null>(null);
   const clearBossLine = useCallback(() => setBossLine(null), []);
   const busy = anim !== null;
@@ -352,8 +358,8 @@ export default function GamePage() {
       if (report.outcome === 'won') {
         if (bossDef.laughClip) stopFx(bossDef.laughClip);
         if (bossDef.defeatClip) playFx(bossDef.defeatClip as FxName, null, { viewport: true, scale: 0.9, maxSize: 640 });
-        const text = pickBossLine(bossId, 'defeat', state.seed, state.ante);
-        if (text) setBossLine({ boss: bossId, text, mood: 'defeated', token: Date.now() });
+        const turns = pickDefeat(bossId, state.seed, state.ante);
+        if (turns.length) setBossLine({ boss: bossId, turns, mood: 'defeated', playerMood: 'ecstatic', token: Date.now() });
       } else if (report.outcome !== 'lost') {
         const laughTick = tickBossLaughCooldown(
           bossLaughCooldown.current,
@@ -371,8 +377,11 @@ export default function GamePage() {
               durationMs: 5000,
             });
           }
-          const text = pickBossLine(bossId, 'taunt', state.seed, state.ante, bossTaunts.current++);
-          if (text) setBossLine({ boss: bossId, text, mood: 'laughing', token: Date.now() });
+          const turns = pickBanter(bossId, state.seed, state.ante, bossTaunts.current++);
+          if (turns.length) setBossLine({ boss: bossId, turns, mood: 'laughing', playerMood: 'angry', token: Date.now() });
+        } else if (talks && target > 0 && result.total / target >= BOSS_HURT_SHARE && bossHurts.current < BOSS_HURTS_PER_ROUND) {
+          const turns = pickHurt(bossId, state.seed, state.ante, bossHurts.current++);
+          if (turns.length) setBossLine({ boss: bossId, turns, mood: 'shocked', playerMood: 'ecstatic', token: Date.now() });
         }
       } else if (bossDef.laughClip) {
         // The boss ends the run: laugh over the summary (its line is on the end screen).
@@ -474,6 +483,7 @@ export default function GamePage() {
       if (next.round!.blind.boss) {
         bossLaughCooldown.current = 0;
         bossTaunts.current = 0;
+        bossHurts.current = 0;
         reactFace({ type: 'boss_intro' });
       } else {
         resetFaces();
