@@ -136,7 +136,7 @@ export default function GamePage() {
   const [modal, setModal] = useState<'deck' | 'info' | null>(null);
   const [wildBump, setWildBump] = useState<Record<string, number>>({});
   const [ghosts, setGhosts] = useState<TrayGhost[]>([]);
-  const { toasts, achievements: achToasts, push, pushAchievement } = useToasts();
+  const { toasts, achievements: achToasts, push, pushAchievement, dismissAchievement } = useToasts();
   const alive = useRef(true);
   /** Hands remaining before a portrait-boss laugh may fire again (0 = allowed). */
   const bossLaughCooldown = useRef(0);
@@ -231,8 +231,8 @@ export default function GamePage() {
       for (const id of ids) {
         const def = ACHIEVEMENT_BY_ID[id];
         if (!def) continue;
-        pushAchievement(def);
-        sfx.achievement();
+        // Lead-in lets the hand / win jingle finish first, so the unlock is heard.
+        pushAchievement(def, () => sfx.achievement(), 700);
       }
     },
     [pushAchievement],
@@ -755,6 +755,7 @@ export default function GamePage() {
             key={a.id}
             className="ach-toast"
             style={{ '--ach-color': a.def.color } as React.CSSProperties}
+            onClick={() => dismissAchievement(a.id)}
           >
             <div className="ach-toast-glyph" aria-hidden>
               {a.def.glyph}
@@ -764,6 +765,7 @@ export default function GamePage() {
               <p className="ach-toast-title">{a.def.title}</p>
               <p className="ach-toast-desc">{a.def.description}</p>
             </div>
+            <span className="ach-toast-timer" aria-hidden />
           </div>
         ))}
       </div>
