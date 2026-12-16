@@ -87,6 +87,8 @@ describe('event choices', () => {
     for (const id of EVENT_IDS) {
       for (const c of eventChoices(withEvent(id), id)) {
         if (c.minigame) continue;
+        // Walking away from Süleyman Çakır's table is the one risk-free choice.
+        if (c.id === 'pass') continue;
         expect(c.risk, `${id}/${c.id}`).toBeGreaterThan(0);
         let bad = 0;
         const n = 400;

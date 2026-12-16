@@ -1,4 +1,5 @@
 import type { EventId } from '../core/events';
+import { t } from '../i18n/lang';
 import { PAL, Sprite, type Grid } from '../ui/pixel';
 import { eventArt } from './eventArt';
 
@@ -120,6 +121,76 @@ const ICONS: Record<EventId, Grid> = {
     '...NNNNNN...',
     '..NNNNNNNN..',
   ],
+  cup_game: [
+    '............',
+    '...NNNNNN...',
+    '..NRRRRRRN..',
+    '..NRWRRRRN..',
+    '..NRWRRRRN..',
+    '.NRRRRRRRRN.',
+    '.NRRRRRRRRN.',
+    '.NRRRRRRRRN.',
+    'NRRRRRRRRRRN',
+    'NNNNNNNNNNNN',
+    '.....NWN....',
+    '............',
+  ],
+  russian_roulette: [
+    '............',
+    '....NNNN....',
+    '...NSSSSN...',
+    '..NSNSSNSN..',
+    '..NSSSSSSN..',
+    '..NSNSSNSN..',
+    '...NSSSSN...',
+    '....NNNN....',
+    '............',
+    '...NNNNNN...',
+    '..NggggggN..',
+    '...NNNNNN...',
+  ],
+  coin_duel: [
+    '....NNNN....',
+    '..NNggggNN..',
+    '.NggGGGGggN.',
+    '.NgGggggGgN.',
+    'NggGgWWgGggN',
+    'NggGgWWgGggN',
+    'NggGggggGggN',
+    'NggGGGGGGggN',
+    '.NggggggggN.',
+    '.NggggggggN.',
+    '..NNggggNN..',
+    '....NNNN....',
+  ],
+  sakir: [
+    '..NNNNNNNN..',
+    '.NttttttttN.',
+    'NttttttttttN',
+    '.NCCCCCCCCN.',
+    'NCCWNCCWNCCN',
+    'NCCWWCCWWCCN',
+    'NCCCCNNCCCCN',
+    '.NCCGGGGCCN.',
+    '..NCCWWCCN..',
+    '...NCCCCN...',
+    '....NNNN....',
+    '............',
+  ],
+  job_application: [
+    '............',
+    '....NNNN....',
+    '...N....N...',
+    'NNNNNNNNNNNN',
+    'NKKKKKKKKKKN',
+    'NKKKKggKKKKN',
+    'NNNNNggNNNNN',
+    'NKKKKKKKKKKN',
+    'NKKKKKKKKKKN',
+    'NKKKKKKKKKKN',
+    'NNNNNNNNNNNN',
+    '............',
+  ],
 };
 
 /** Accent colour of each scene's lamp light. */
@@ -132,11 +203,17 @@ const LIGHT: Record<EventId, string> = {
   drunk_tycoon: '#f7d575',
   card_sharp: '#c9a6ff',
   bartender: '#4cc2b2',
+  cup_game: '#e0485a',
+  russian_roulette: '#f7d575',
+  coin_duel: '#c9a6ff',
+  sakir: '#4cc2b2',
+  job_application: '#62a8ff',
 };
 
-export function EventScene({ id }: { id: EventId }) {
-  const art = eventArt(id);
+export function EventScene({ id, outcome }: { id: EventId; outcome?: 'win' | 'lose' | null }) {
+  const art = (outcome ? eventArt(`${id}_${outcome}`) : null) ?? eventArt(id);
   if (art) return <img className="event-scene-img" src={art} alt="" />;
+  if (id === 'job_application') return <JobScene outcome={outcome ?? null} />;
   const icon = ICONS[id];
   const light = LIGHT[id];
   return (
@@ -247,5 +324,40 @@ export function CarSprite({ color }: { color: string }) {
     <svg className="car-svg" viewBox="0 0 18 8" shapeRendering="crispEdges" aria-hidden>
       <Sprite grid={CAR} colors={{ B: CAR_COLORS[color] ?? PAL.R }} />
     </svg>
+  );
+}
+
+/* ---------- LinkedOut job post (a parody phone app, no painted art) ---------- */
+
+function JobScene({ outcome }: { outcome: 'win' | 'lose' | null }) {
+  return (
+    <div className={`job-scene ${outcome ? `job-${outcome}` : ''}`} aria-hidden>
+      <div className="job-bar">
+        <span className="job-logo pixel">
+          Linked<span className="job-logo-box">Out</span>
+        </span>
+        <span className="job-search">{t('Search jobs, people, regrets')}</span>
+        <span className="job-bell pixel">99+</span>
+      </div>
+      <div className="job-card">
+        <div className="job-head">
+          <span className="job-company pixel">VG</span>
+          <span>
+            <b>{t('Senior Chip Stacker')}</b>
+            <span className="job-sub">{t('Victor Graves Casino · Back room (on-site) · 312 applicants')}</span>
+          </span>
+        </div>
+        <ul className="job-reqs">
+          <li>{t('15+ years of poker experience (age 22 max)')}</li>
+          <li>{t('Comfortable losing money in a fast-paced environment')}</li>
+          <li>{t('Salary: competitive (we compete to pay less)')}</li>
+        </ul>
+        <div className="job-foot">
+          <span className="job-easy pixel">{t('Easy Apply')}</span>
+          <span className="job-hr">{t('Recruiter: "Hi dear, are you open to new challenges?"')}</span>
+        </div>
+      </div>
+      {outcome && <div className={`job-stamp pixel ${outcome}`}>{outcome === 'win' ? t('CONGRATS!') : t('REJECTED')}</div>}
+    </div>
   );
 }

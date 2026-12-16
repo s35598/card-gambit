@@ -537,7 +537,12 @@ export default function GamePage() {
 
   const onCloseEvent = () =>
     guard(() => {
-      commit(dismissEvent(state));
+      const next = dismissEvent(state);
+      commit(next);
+      if (next.phase === 'game_over') {
+        recordRun(next, false);
+        notifyUnlocks(trackProgress({ type: 'run_end', state: next, won: false }));
+      }
     });
 
   const finishBossIntro = () => {

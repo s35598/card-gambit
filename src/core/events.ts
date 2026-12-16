@@ -4,7 +4,9 @@ import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { streamRng, type Rng } from './rng';
 import { mostPlayedHand } from './shopOdds';
 import { rollTarot, tarotConsumable, tarotOf, type TarotId } from './tarot';
-import type { GameState } from './types';
+import { wildSlotsUsed } from './editions';
+import type { GameState, WildId } from './types';
+import { WILDS, WILD_LIST, type Rarity } from './wildcards';
 
 /**
  * Casino events: short random scenes between blinds. One always follows a
@@ -24,7 +26,12 @@ export type EventId =
   | 'street_race'
   | 'drunk_tycoon'
   | 'card_sharp'
-  | 'bartender';
+  | 'bartender'
+  | 'cup_game'
+  | 'russian_roulette'
+  | 'coin_duel'
+  | 'sakir'
+  | 'job_application';
 
 export type EventChoiceId =
   | 'accept'
@@ -42,9 +49,20 @@ export type EventChoiceId =
   | 'ignore'
   | 'deal'
   | 'level'
-  | 'tip';
+  | 'tip'
+  | 'cups'
+  | 'pull'
+  | 'pass'
+  | 'heads'
+  | 'tails'
+  | 'refuse'
+  | 'buy'
+  | 'shoo'
+  | 'apply'
+  | 'post'
+  | 'close_tab';
 
-export type MiniGame = 'fight' | 'race';
+export type MiniGame = 'fight' | 'race' | 'cups' | 'roulette';
 
 export interface EventChoiceDef {
   id: EventChoiceId;
@@ -55,6 +73,8 @@ export interface EventChoiceDef {
   minigame?: MiniGame;
   /** Chance the choice backfires (0..1); mini games are skill instead. */
   risk?: number;
+  /** Badge shown instead of the risk (e.g. the cup game's "Easy money!"). */
+  badge?: string;
 }
 
 export interface EventDef {
@@ -72,6 +92,8 @@ export interface EventResult {
   /** Outcome text for the result panel. */
   text: string;
   good: boolean;
+  /** Russian roulette lost: closing the panel ends the run. */
+  fatal?: boolean;
 }
 
 export interface ActiveEvent {
@@ -95,6 +117,11 @@ export const EVENT_IDS: readonly EventId[] = [
   'drunk_tycoon',
   'card_sharp',
   'bartender',
+  'cup_game',
+  'russian_roulette',
+  'coin_duel',
+  'sakir',
+  'job_application',
 ];
 
 /** Chance of an event after a Small or Big Blind (always one after a boss). */
@@ -149,7 +176,40 @@ export const EVENTS: Record<EventId, EventDef> = {
     text: 'The bartender slides a glass over. "Saw your last hand. Nice. This one is on me — or I can share a trick."',
     glyph: '🍸',
   },
+  cup_game: {
+    id: 'cup_game',
+    title: 'Kobayashi’s Cups',
+    text: 'In the alley behind the casino, a grinning man with a towering pompadour slaps three red cups on a folding table. "Ball goes under, cups go round, you point, you win! Kobayashi never lies!"',
+    glyph: '◉',
+  },
+  russian_roulette: {
+    id: 'russian_roulette',
+    title: 'Süleyman Çakır’s Table',
+    text: 'A back room. Smoke, a lamp, prayer beads clicking. Süleyman Çakır puts a revolver and a golden Joker on the felt. "One bullet, six chambers. You walk out with this card… or you do not walk out."',
+    glyph: '☠',
+  },
+  coin_duel: {
+    id: 'coin_duel',
+    title: 'Call It',
+    text: 'A man with a bad haircut and dead eyes sits down across from you. Anton Chigar. He flips a coin, catches it, covers it. "Everything you ever bet led you to this table. Now one more bet. Heads or tails?"',
+    glyph: '◐',
+  },
+  sakir: {
+    id: 'sakir',
+    title: 'Şakir’s Offer',
+    text: 'Şakir slides up, chewing a wafer, hat over one eye. "Psst. I am selling my mom for two wafers. Want her? No? Then for $10 I sell you a card. Maybe it is great. Maybe it is garbage. Şakir does not know either."',
+    glyph: '🐶',
+  },
+  job_application: {
+    id: 'job_application',
+    title: 'LinkedOut: New Job Alert!',
+    text: 'Your phone buzzes mid-game. "Victor Graves Casino is hiring! You appear in 3 searches this week. Easy Apply?" Somewhere, a recruiter is typing "Hi dear".',
+    glyph: '💼',
+  },
 };
+
+/** Şakir's price, every ante. */
+export const SAKIR_PRICE = 10;
 
 /**
  * Chance each choice backfires. Even the "safe" ways out can go wrong, so
@@ -170,6 +230,15 @@ export const CHOICE_RISK: Partial<Record<EventChoiceId, number>> = {
   deal: 0.2,
   level: 0.2,
   tip: 0.15,
+  pull: 0.5,
+  heads: 0.5,
+  tails: 0.5,
+  refuse: 0.5,
+  buy: 0.4,
+  shoo: 0.15,
+  apply: 0.55,
+  post: 0.5,
+  close_tab: 0.1,
 };
 
 /** Money scale for rewards and penalties at this ante. */
@@ -195,6 +264,11 @@ const RACE_LEG_DISTANCE = 0.05;
 /** Fight: what the mini game reports. */
 export interface FightInput {
   won: boolean;
+}
+
+/** Cup game: the cup you pointed at (it does not matter). */
+export interface CupsInput {
+  cup: number;
 }
 
 /** Race: picked car (index into RACE_CARS). */
@@ -225,7 +299,9 @@ export function bartenderHand(state: GameState): HandType {
 }
 
 export function eventChoices(state: GameState, id: EventId): EventChoiceDef[] {
-  return baseChoices(state, id).map((c) => (c.minigame || CHOICE_RISK[c.id] == null ? c : { ...c, risk: CHOICE_RISK[c.id] }));
+  return baseChoices(state, id).map((c) =>
+    (c.minigame && c.minigame !== 'roulette') || CHOICE_RISK[c.id] == null ? c : { ...c, risk: CHOICE_RISK[c.id] },
+  );
 }
 
 function baseChoices(state: GameState, id: EventId): EventChoiceDef[] {
@@ -275,8 +351,79 @@ function baseChoices(state: GameState, id: EventId): EventChoiceDef[] {
         { id: 'tip', label: t('Take the drink'), text: t('He tips you ${n}. Or hands you the tab.', { n: 3 }) },
       ];
     }
+    case 'cup_game':
+      return [
+        {
+          id: 'cups',
+          label: t('Bet ${n}', { n: stake }),
+          text: t('Find the ball under the cups and he pays double. How hard can it be?'),
+          cost: Math.max(1, stake),
+          minigame: 'cups',
+          badge: t('Easy money!'),
+        },
+        { id: 'decline', label: t('Walk away'), text: t('Something about that smile. He does not like people who just watch.') },
+      ];
+    case 'russian_roulette':
+      return [
+        {
+          id: 'pull',
+          label: t('Pull the trigger'),
+          text: t('Survive: a [k:Legendary Joker] (a free slot if you have none). Lose: [m:your run ends].'),
+          minigame: 'roulette',
+        },
+        { id: 'pass', label: t('Stand up and leave'), text: t('He respects a man who knows when to fold. No risk.') },
+      ];
+    case 'coin_duel': {
+      const bet = coinDuelStake(state);
+      return [
+        { id: 'heads', label: t('Heads'), text: t('Call it right: +${n}. Wrong: -${k}.', { n: Math.max(bet, s), k: bet }) },
+        { id: 'tails', label: t('Tails'), text: t('Call it right: +${n}. Wrong: -${k}.', { n: Math.max(bet, s), k: bet }) },
+        { id: 'refuse', label: t('I will not call it'), text: t('He does not accept that. He calls it for you, and a Joker is on the line.') },
+      ];
+    }
+    case 'sakir':
+      return [
+        { id: 'buy', label: t('Pay ${n}', { n: SAKIR_PRICE }), text: t('A random card: a Joker, a Tarot… or a wafer wrapper.'), cost: SAKIR_PRICE },
+        { id: 'shoo', label: t('Neither your mom nor your card'), text: t('Şakir gets offended easily.') },
+      ];
+    case 'job_application':
+      return [
+        { id: 'apply', label: t('Easy Apply'), text: t('Could be a salary. Could be an unpaid internship. Could be "we went with other candidates".') },
+        { id: 'post', label: t('Post a motivational story'), text: t('"I lost everything at the casino. Here is what it taught me about B2B sales."') },
+        { id: 'close_tab', label: t('Close the app'), text: t('Back to the game. Mind your thumb, though.') },
+      ];
   }
 }
+
+/** Anton Chigar's coin: what is at stake when you call it. */
+export function coinDuelStake(state: GameState): number {
+  return Math.max(0, Math.min(state.money, 2 * eventScale(state.ante)));
+}
+
+/** Where the coin landed (same for a seed and blind, whatever you call). */
+export function coinDuelSide(state: GameState): 'heads' | 'tails' {
+  return eventRng(state, 'coin_duel', 'coin').chance(0.5) ? 'heads' : 'tails';
+}
+
+/** Legendary first, then rare, that the player does not own yet. */
+function pickPrizeWild(state: GameState, rng: Rng): WildId | null {
+  const owned = new Set(state.wilds.map((w) => w.id));
+  for (const rarity of ['legendary', 'rare'] as const) {
+    const pool = WILD_LIST.filter((w) => w.rarity === rarity && !owned.has(w.id));
+    if (pool.length) return rng.pick(pool).id;
+  }
+  return null;
+}
+
+function giveWild(state: GameState, id: WildId, forceFit: boolean): boolean {
+  const full = wildSlotsUsed(state.wilds) >= MAX_EVENT_WILDS;
+  if (full && !forceFit) return false;
+  state.wilds.push({ uid: `w${state.nextUid++}`, id, counter: 0, ...(full ? { edition: 'negative' as const } : {}) });
+  return true;
+}
+
+/** Must match MAX_WILDS in game.ts (kept here to avoid an import cycle). */
+const MAX_EVENT_WILDS = 5;
 
 /** Picks the event for this blind change, or null. Mutates nothing. */
 export function rollEvent(state: GameState, afterBoss: boolean): EventId | null {
@@ -303,7 +450,7 @@ const ENHANCEMENTS: Enhancement[] = ['etched', 'charged', 'crystal', 'gilded', '
  * Applies a choice to an already cloned state (mutates it) and returns the
  * result. `input` carries the mini game outcome for fights and races.
  */
-export function applyEventChoice(state: GameState, choice: EventChoiceId, input?: FightInput | RaceInput, maxConsumables = 2): EventResult {
+export function applyEventChoice(state: GameState, choice: EventChoiceId, input?: FightInput | RaceInput | CupsInput, maxConsumables = 2): EventResult {
   const ev = state.event!;
   const s = eventScale(state.ante);
   const rng = eventRng(state, ev.id, choice);
@@ -312,6 +459,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
   let money = 0;
   let text = '';
   let good = true;
+  let fatal = false;
 
   const pay = (n: number) => {
     const amount = Math.max(-state.money, n);
@@ -471,7 +619,13 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
       break;
     case 'decline':
       if (!backfires) text = t('You keep your head down and move on.');
-      else if (state.event!.id === 'card_sharp') {
+      else if (state.event!.id === 'cup_game') {
+        const lost = -pay(-1);
+        text = lost
+          ? t('"Watching is not free, friend!" Kobayashi charges you ${n} for the show.', { n: lost })
+          : t('"Watching is not free!" Kobayashi checks your pockets, finds nothing and sighs.');
+        good = false;
+      } else if (state.event!.id === 'card_sharp') {
         const enhanced = state.deck.filter((c) => c.enhancement);
         if (enhanced.length) {
           const card = rng.pick(enhanced);
@@ -512,11 +666,161 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
         good = false;
       }
       break;
+    case 'cups': {
+      // The joke: Kobayashi always wins. Whatever cup you point at is empty.
+      const stake = eventStake(state);
+      pay(-stake);
+      text = t('Empty. He lifts the other two: empty too. The ball was in his palm the whole time. "Bad luck, friend!" -${n}.', { n: stake });
+      good = false;
+      break;
+    }
+    case 'pull': {
+      if (!backfires) {
+        const prize = pickPrizeWild(state, rng);
+        if (prize && giveWild(state, prize, true)) {
+          text = t('Click. Empty chamber. Süleyman Çakır nods slowly and slides the golden card over: {name}!', { name: WILDS[prize].name });
+        } else {
+          pay(4 * s);
+          text = t('Click. Empty chamber. "You already own everything worth having." He pays you ${n} instead.', { n: 4 * s });
+        }
+      } else {
+        const phoenix = state.wilds.find((w) => w.id === 'ashen_phoenix');
+        if (phoenix) {
+          state.wilds = state.wilds.filter((w) => w !== phoenix);
+          state.phoenixSaves += 1;
+          text = t('BANG! …and you wake up. The Ashen Phoenix burned to ash in your place.');
+        } else {
+          text = t('BANG! Süleyman Çakır puts the revolver down and counts his beads. Your run ends here.');
+          fatal = true;
+        }
+        good = false;
+      }
+      break;
+    }
+    case 'pass':
+      text = t('"Smart man." He goes back to his prayer beads. You walk out with everything you came in with.');
+      break;
+    case 'heads':
+    case 'tails': {
+      const side = coinDuelSide(state);
+      const bet = coinDuelStake(state);
+      const sideName = side === 'heads' ? t('Heads') : t('Tails');
+      if (side === choice) {
+        const win = pay(Math.max(bet, s));
+        text = t('{side}. He looks at the coin for a long time. "You won. It was not you who won." +${n}.', { side: sideName, n: win });
+      } else {
+        const lost = -pay(-bet);
+        text = lost
+          ? t('{side}. "The coin did not choose you." He takes ${n} without a word.', { side: sideName, n: lost })
+          : t('{side}. "You have nothing left for the coin to take." He leaves the table.', { side: sideName });
+        good = false;
+      }
+      break;
+    }
+    case 'refuse': {
+      if (!backfires) {
+        text = t('He looks at you for a long time, then pockets the coin. "Not today, then." He is gone.');
+      } else if (state.wilds.length) {
+        const lost = rng.pick(state.wilds);
+        state.wilds = state.wilds.filter((w) => w !== lost);
+        text = t('"You had to call it." He flips anyway, looks, and tears up your {name}.', { name: WILDS[lost.id].name });
+        good = false;
+      } else {
+        const lost = -pay(-s);
+        text = lost ? t('"You had to call it." He flips anyway and takes ${n}.', { n: lost }) : t('"You had to call it." He flips, looks at your empty hands, and leaves.');
+        good = false;
+      }
+      break;
+    }
+    case 'buy': {
+      pay(-SAKIR_PRICE);
+      if (backfires) {
+        text = rng.chance(0.5)
+          ? t('Şakir hands you a card. It is a wafer wrapper. With his mom’s phone number on it.')
+          : t('It is a photo of Şakir. Signed. "Very rare," he says, and runs off with your ${n}.', { n: SAKIR_PRICE });
+        good = false;
+        break;
+      }
+      const roll = rng.next();
+      if (roll < 0.4) {
+        if (state.consumables.length < maxConsumables) {
+          const id: TarotId = rollTarot(rng);
+          state.consumables.push(tarotConsumable(id));
+          text = t('Şakir pulls a card out of his hat: {name}! Still a bit sticky.', { name: tarotOf(tarotConsumable(id))!.name });
+        } else {
+          pay(6);
+          text = t('He has a Tarot, but your hands are full. He gives you ${n} back and keeps the wafer.', { n: 6 });
+        }
+        break;
+      }
+      const rarity: Rarity = roll < 0.75 ? (rng.chance(0.5) ? 'common' : 'uncommon') : roll < 0.95 ? 'rare' : 'legendary';
+      const owned = new Set(state.wilds.map((w) => w.id));
+      const pool = WILD_LIST.filter((w) => w.rarity === rarity && !owned.has(w.id));
+      const def = pool.length ? rng.pick(pool) : null;
+      if (def && giveWild(state, def.id, false)) {
+        text =
+          rarity === 'legendary' || rarity === 'rare'
+            ? t('Şakir does not know what he just sold you: {name}! He is already chewing the wafer.', { name: def.name })
+            : t('Şakir hands over a slightly chewed Joker: {name}.', { name: def.name });
+      } else {
+        pay(6);
+        text = t('He has a Joker, but you have no room. He gives you ${n} back and keeps the wafer.', { n: 6 });
+      }
+      break;
+    }
+    case 'shoo':
+      if (!backfires) text = t('"Your loss! She makes great dolma!" Şakir wanders off to the next table.');
+      else {
+        const lost = -pay(-2);
+        text = lost ? t('Şakir is offended. He "accidentally" eats ${n} of your chips.', { n: lost }) : t('Şakir is offended and sneezes on your cards. Gross, but free.');
+        good = false;
+      }
+      break;
+    case 'apply':
+      if (!backfires) {
+        if (rng.chance(0.55)) {
+          const pay1 = pay(s + 2);
+          text = t('Hired as Senior Chip Stacker! First (and last) paycheck: ${n}.', { n: pay1 });
+        } else {
+          mods.hands = (mods.hands ?? 0) + 1;
+          text = t('Unpaid internship! They pay in "experience": [k:+1 hand] next blind.');
+        }
+      } else if (rng.chance(0.5)) {
+        text = t('"Thank you for your interest. We decided to move forward with other candidates." Sent 4 seconds after you applied.');
+        good = false;
+      } else {
+        const lost = -pay(-3);
+        text = lost
+          ? t('"To see who viewed your profile, try Premium!" You tapped it by accident. -${n}.', { n: lost })
+          : t('"Try Premium!" Your card is declined. Even the app feels sorry for you.');
+        good = false;
+      }
+      break;
+    case 'post':
+      if (!backfires) {
+        const won = pay(s);
+        text = t('It goes viral! 12,000 reactions, 300 "Agree!" comments and a sponsor who sends ${n}.', { n: won });
+      } else {
+        mods.discards = (mods.discards ?? 0) - 1;
+        text = t('3 likes: your mom, a bot and Şakir. You cringe so hard your hands shake: -1 discard next blind.');
+        good = false;
+      }
+      break;
+    case 'close_tab':
+      if (!backfires) text = t('You put the phone away. Notifications: 99+. Peace: priceless.');
+      else {
+        const lost = -pay(-1);
+        text = lost
+          ? t('Your thumb hit "Open to Work". The whole casino saw it. You tip the dealer ${n} out of shame.', { n: lost })
+          : t('Your thumb hit "Open to Work". The whole casino saw it.');
+        good = false;
+      }
+      break;
   }
 
   if (mods.hands || mods.discards) state.nextBlindMods = mods;
   state.stats.eventsSeen = (state.stats.eventsSeen ?? 0) + 1;
-  return { choice, money, text, good };
+  return fatal ? { choice, money, text, good, fatal } : { choice, money, text, good };
 }
 
 function cardLabel(card: Card): string {
