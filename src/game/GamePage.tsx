@@ -47,6 +47,7 @@ import { PlayArea } from './PlayArea';
 import { ScoreFly } from './ScoreFly';
 import {
   ACHIEVEMENT_BY_ID,
+  loadAchievements,
   trackProgress,
   type AchievementId,
 } from './achievements';
@@ -57,8 +58,12 @@ import { useFaceMood } from './useFaceMood';
 import { useToasts } from './useToasts';
 import { WildTray, type TrayGhost } from './WildTray';
 import { DeckView, RunInfo } from './Modals';
+import { trackSeen } from './collection';
+import { TutorialCoach } from './TutorialCoach';
+import { advanceTutorial, currentTutorialStep, loadTutorial, saveTutorial, skipTutorial, syncTutorial, type TutorialProgress } from './tutorial';
 import '../styles/game.css';
 import '../styles/achievements.css';
+import '../styles/tutorial.css';
 import '../styles/tags.css';
 
 /** Whole scoring sequence budget at 1× (ms). Speed 2×/4× divides waits. */
@@ -168,7 +173,20 @@ export default function GamePage() {
 
   useEffect(() => {
     syncGameMusic(state);
+    trackSeen(state);
   }, [state]);
+
+  const [tutorial, setTutorial] = useState<TutorialProgress>(() => {
+    const { stats } = loadAchievements();
+    return syncTutorial(loadTutorial(stats.runsPlayed > 0 || stats.handsPlayed > 0), state.phase);
+  });
+  useEffect(() => saveTutorial(tutorial), [tutorial]);
+  const [tutorialPhase, setTutorialPhase] = useState(state.phase);
+  if (tutorialPhase !== state.phase) {
+    // Adjust during render (React's pattern for state derived from props).
+    setTutorialPhase(state.phase);
+    setTutorial(syncTutorial(tutorial, state.phase));
+  }
 
   const commit = useCallback((next: GameState) => {
     setState(next);
@@ -602,6 +620,7 @@ export default function GamePage() {
   const playedIds = useMemo(() => new Set(anim?.played.map((c) => c.id) ?? []), [anim]);
   const visibleHand = anim ? hand.filter((c) => !playedIds.has(c.id)) : hand;
   const isOver = state.phase === 'game_over' || state.phase === 'victory';
+  const tutorialStep = currentTutorialStep(tutorial, state.phase);
 
   return (
     <div className={`game phase-${state.phase} ${shake}`}>
@@ -684,6 +703,15 @@ export default function GamePage() {
               notifyUnlocks(trackProgress({ type: 'endless_continue', state: next }));
             })
           }
+        />
+      )}
+
+      {tutorialStep && !bossIntro && !modal && !anim && !isOver && (
+        <TutorialCoach
+          step={tutorialStep}
+          progress={tutorial}
+          onNext={() => setTutorial(advanceTutorial(tutorial))}
+          onSkip={() => setTutorial(skipTutorial())}
         />
       )}
 

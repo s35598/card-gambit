@@ -541,3 +541,7 @@
   fill: var(--link);
   flex: none;
 }
+.how-tutorial {
+  display: block;
+  margin: 12px auto 0;
+}
