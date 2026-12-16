@@ -93,6 +93,12 @@ export const SFX_SLOTS = [
   'boss_angry',
   'boss_shock',
   'boss_defeat',
+  'dice_roll',
+  'slot_spin',
+  'reel_stop',
+  'side_win',
+  'side_lose',
+  'jackpot',
 ] as const;
 
 export type SfxSlot = (typeof SFX_SLOTS)[number];
@@ -457,6 +463,69 @@ export const CHIP_RECIPES: Record<SfxSlot, (p: ChipParams) => ChipSound> = {
       ],
     };
   },
+
+  /** Dice rattle in the cup, then bounce on the felt. */
+  dice_roll: () => ({
+    gain: 0.38,
+    notes: [
+      ...[0, 0.05, 0.09, 0.14, 0.2, 0.27].map((t, i): ChipNote => ({ wave: 'metal', midi: 84 - i * 2, t, d: 0.03, v: 0.55 - i * 0.05 })),
+      { wave: 'noise', midi: 66, t: 0.34, d: 0.07, v: 0.6 },
+      { wave: 'triangle', midi: 50, t: 0.34, d: 0.08, v: 0.6, slide: -4 },
+      { wave: 'noise', midi: 70, t: 0.46, d: 0.05, v: 0.35 },
+    ],
+  }),
+
+  /** Lever pull and the reels whirring (one burst; the UI repeats it while spinning). */
+  slot_spin: () => ({
+    gain: 0.32,
+    notes: [
+      { wave: 'noise', midi: 58, t: 0, d: 0.12, v: 0.4, slide: 18 },
+      ...run('pulse12', [72, 74, 76, 79, 76, 74, 72, 74, 76, 79], 0.04, 0.035, 0.45, {}, 0.08),
+    ],
+  }),
+
+  /** One reel clunks to a stop. */
+  reel_stop: () => ({
+    gain: 0.4,
+    notes: [
+      { wave: 'noise', midi: 62, t: 0, d: 0.05, v: 0.6 },
+      { wave: 'triangle', midi: 55, t: 0, d: 0.09, v: 0.7, slide: -5 },
+      { wave: 'pulse25', midi: 79, t: 0.01, d: 0.04, v: 0.35 },
+    ],
+  }),
+
+  /** Coins drop in the tray. */
+  side_win: () => ({
+    gain: 0.4,
+    notes: [
+      ...run('pulse25', [84, 88, 91, 96], 0.06, 0.07, 0.55, { hold: 0.5 }),
+      ...run('metal', [90, 92, 90], 0.08, 0.04, 0.3, {}, 0.12),
+      { wave: 'triangle', midi: 60, t: 0, d: 0.12, v: 0.6 },
+      { wave: 'triangle', midi: 67, t: 0.18, d: 0.18, v: 0.6 },
+    ],
+  }),
+
+  /** The house wins: a deflated "womp womp". */
+  side_lose: () => ({
+    gain: 0.38,
+    notes: [
+      { wave: 'square', midi: 62, t: 0, d: 0.18, v: 0.5, slide: -1, hold: 0.5 },
+      { wave: 'square', midi: 58, t: 0.2, d: 0.32, v: 0.5, slide: -3, vib: 0.3, hold: 0.3 },
+      { wave: 'triangle', midi: 38, t: 0.2, d: 0.3, v: 0.6 },
+    ],
+  }),
+
+  /** Three sevens or a big hit: bells, arpeggio, coin shower. */
+  jackpot: () => ({
+    gain: 0.42,
+    notes: [
+      ...run('pulse25', [72, 76, 79, 84, 88, 91, 96], 0.06, 0.07, 0.6, { hold: 0.6 }),
+      { wave: 'pulse25', midi: 96, t: 0.42, d: 0.5, v: 0.55, arp: [0, 4, 7], hold: 0.4 },
+      ...run('metal', [92, 94, 92, 94, 92, 94], 0.09, 0.04, 0.28, {}, 0.42),
+      ...run('triangle', [48, 52, 55, 60], 0.12, 0.12, 0.7),
+      { wave: 'triangle', midi: 60, t: 0.48, d: 0.45, v: 0.7 },
+    ],
+  }),
 };
 
 /** Base MIDI note of a dialogue voice (pitch 1 = D4). */

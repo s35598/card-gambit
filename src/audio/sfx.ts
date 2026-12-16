@@ -488,6 +488,14 @@ export const sfx = {
   talk: (pitch = 1) => playSlot('talk', { pitch }),
   /** A boss reacts out loud (laugh, growl, gasp, wail) in its own pitch and timbre. */
   bossVoice: (kind: BossVoiceKind, pitch = 1, voice?: ChipWave) => playSlot(`boss_${kind}`, { pitch, voice }),
+  /** Side games in the shop's back room. */
+  diceRoll: () => playSlot('dice_roll'),
+  slotSpin: () => playSlot('slot_spin'),
+  /** `reel` = 0..2, so the three stops do not swallow each other. */
+  reelStop: (reel = 0) => playSlot('reel_stop', { key: `reel:${reel}` }),
+  sideWin: () => playSlot('side_win'),
+  sideLose: () => playSlot('side_lose'),
+  jackpot: () => playSlot('jackpot'),
 };
 
 export type BossVoiceKind = 'laugh' | 'angry' | 'shock' | 'defeat';

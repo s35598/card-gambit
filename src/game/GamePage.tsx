@@ -1,3 +1,4 @@
+import type { DiceBet, SideGameId, SideGameOutcome } from '../core/sideGames';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n/lang';
 import { scoreLabel } from '../i18n/terms';
@@ -26,6 +27,7 @@ import {
   playHand,
   reorderHand,
   rerollShop,
+  playSideGame,
   sellConsumable,
   sellWild,
   sortHand,
@@ -595,6 +597,17 @@ export default function GamePage() {
         notifyUnlocks(trackProgress({ type: 'shop', before, after: next }));
         if (!playFx('shop-buy', el, { scale: 0.85, maxSize: 420 })) sfx.buy();
       }),
+    playSide: (game: SideGameId, stake: number, bet?: DiceBet): SideGameOutcome | null => {
+      let outcome: SideGameOutcome | null = null;
+      guard(() => {
+        const before = state;
+        const report = playSideGame(state, game, stake, bet);
+        commit(report.state);
+        outcome = report.outcome;
+        notifyUnlocks(trackProgress({ type: 'shop', before, after: report.state }));
+      });
+      return outcome;
+    },
     reroll: () =>
       guard(() => {
         commit(rerollShop(state));

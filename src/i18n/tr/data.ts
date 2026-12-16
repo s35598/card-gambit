@@ -224,6 +224,11 @@ export const ACHIEVEMENT_TR: Record<AchievementId, { title: string; description:
     description: 'Tüm oyunlarda toplam $1.000 kazan.',
     hint: 'Toplamda $1.000 biriktir.',
   },
+  lucky_break: {
+    title: 'Şans Yüzüne Güldü',
+    description: 'Arka odadaki tek bir yan oyunda $20 ya da fazla kazan.',
+    hint: 'Zarda ya da slotta kasayı büyük yen.',
+  },
 };
 
 export const TUTORIAL_TR: Record<string, { title: string; body: string }> = {

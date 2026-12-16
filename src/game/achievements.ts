@@ -39,7 +39,8 @@ export type AchievementId =
   | 'flush_royalty'
   | 'fat_stacks'
   | 'clean_sweep'
-  | 'high_roller';
+  | 'high_roller'
+  | 'lucky_break';
 
 export interface AchievementDef {
   id: AchievementId;
@@ -212,7 +213,18 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     glyph: '¢',
     color: '#d9a441',
   },
+  {
+    id: 'lucky_break',
+    title: 'Lucky Break',
+    description: 'Win $20 or more on one back-room side game.',
+    hint: 'Beat the house at dice or slots, big.',
+    glyph: '⚂',
+    color: '#e8334f',
+  },
 ];
+
+/** Net win on a single side game that unlocks Lucky Break. */
+export const LUCKY_BREAK_NET = 20;
 
 export const ACHIEVEMENT_BY_ID: Record<AchievementId, AchievementDef> = Object.fromEntries(
   ACHIEVEMENTS.map((a) => [a.id, a]),
@@ -406,6 +418,10 @@ function applyShop(data: AchievementsSave, before: GameState, after: GameState, 
   if (after.wilds.length >= 5) unlock(data, 'full_tray', newly);
   if (data.stats.packsOpened >= 10) unlock(data, 'pack_rat', newly);
   if (data.stats.totalMoneyEarned >= 1000) unlock(data, 'high_roller', newly);
+  const side = after.shop?.sideGame;
+  if (side && (after.stats.sideGamesPlayed ?? 0) > (before.stats.sideGamesPlayed ?? 0) && side.payout - side.stake >= LUCKY_BREAK_NET) {
+    unlock(data, 'lucky_break', newly);
+  }
 }
 
 function applyRunEnd(data: AchievementsSave, state: GameState, won: boolean, newly: AchievementId[]): void {

@@ -222,6 +222,17 @@ describe('achievement unlock conditions', () => {
     expect(unlocked).toContain('high_roller');
   });
 
+  it('unlocks lucky_break on a $20 side game win, not on a small one', () => {
+    const before = { ...newGame('SIDE'), phase: 'shop' as const, shop: { items: [], rerolls: 0, anteSpecialIndex: null } };
+    const played = (stake: number, payout: number) => ({
+      ...before,
+      shop: { ...before.shop, sidePlays: 1, sideGame: { game: 'dice' as const, stake, payout, bet: 'seven' as const, dice: [3, 4] as [number, number] } },
+      stats: { ...before.stats, sideGamesPlayed: 1 },
+    });
+    expect(applyProgress(emptyAchievements(), { type: 'shop', before, after: played(4, 8) }).unlocked).not.toContain('lucky_break');
+    expect(applyProgress(emptyAchievements(), { type: 'shop', before, after: played(5, 25) }).unlocked).toContain('lucky_break');
+  });
+
   it('does not re-unlock an already unlocked badge', () => {
     const g = newGame('DUP');
     const first = applyProgress(emptyAchievements(), handEvent(g, g, handResult({ total: 12_000 })));

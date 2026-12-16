@@ -22,6 +22,7 @@ import { scoreHand, shortHandsActive } from './scoring';
 import { generatePackOptions, PACKS } from './packs';
 import { generateShop, isPlaybook, MIN_DECK_SIZE, pickRareWildItem, playbookType, rerollCost, SERVICES } from './shop';
 import { blindTag, FREE_REROLLS, scholarHand, TAGS, WINDFALL_MONEY, type TagDef, type TagId } from './tags';
+import { rollSideGame, sideGameBlockReason, type DiceBet, type SideGameId, type SideGameOutcome } from './sideGames';
 import { PURSE_MAX, tarotOf, transformCards, type TarotDef } from './tarot';
 import type {
   CashoutLine,
@@ -659,9 +660,31 @@ export function rerollShop(prev: GameState): GameState {
   state.shop = makeShop(state, old.rerolls + 1);
   state.shop.freeRerolls = Math.max(0, free - 1);
   state.shop.freeRerollsUsed = (old.freeRerollsUsed ?? 0) + (free > 0 ? 1 : 0);
+  // Rerolling restocks the shelves, not the back room.
+  if (old.sidePlays) state.shop.sidePlays = old.sidePlays;
+  if (old.sideGame) state.shop.sideGame = old.sideGame;
   // Tag rewards stay on the shelf until bought.
   for (const item of old.items) if (item.tag && !item.sold) state.shop.items.push({ ...item });
   return state;
+}
+
+export interface SideGameReport {
+  state: GameState;
+  outcome: SideGameOutcome;
+}
+
+/** Plays one back-room side game in the shop (dice or slots). */
+export function playSideGame(prev: GameState, game: SideGameId, stake: number, bet: DiceBet = 'over'): SideGameReport {
+  const block = sideGameBlockReason(prev, stake);
+  if (block) fail(block);
+  const outcome = rollSideGame(prev, game, stake, bet);
+  const state = clone(prev);
+  state.money += outcome.payout - stake;
+  state.shop!.sidePlays = (prev.shop!.sidePlays ?? 0) + 1;
+  state.shop!.sideGame = outcome;
+  state.stats.sideGamesPlayed = (state.stats.sideGamesPlayed ?? 0) + 1;
+  state.stats.sideGameNet = (state.stats.sideGameNet ?? 0) + outcome.payout - stake;
+  return { state, outcome };
 }
 
 export function buyBlockReason(state: GameState, index: number): string | null {
