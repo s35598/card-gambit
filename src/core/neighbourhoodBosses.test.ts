@@ -8,6 +8,7 @@ import {
   bossMusicTheme,
   rentRaise,
   RENT_RAISE_SHARE,
+  REGULAR_BOSSES,
   type BossId,
 } from './blinds';
 import type { Card } from './cards';
@@ -53,16 +54,14 @@ function ctx(boss: BossId): ScoreContext {
 }
 
 describe('neighbourhood bosses: data', () => {
-  it('are portrait bosses with their own face set, theme and no video clips', () => {
-    for (const { id, key } of NEW_BOSSES) {
+  it('are retired: kept for old saves, never rolled, rules live on in the portrait bosses', () => {
+    for (const { id } of NEW_BOSSES) {
       const def = BOSSES[id];
-      expect(def.hasPortrait).toBe(true);
-      expect(def.assetKey).toBe(key);
-      expect(bossMusicTheme(id)).toBe(`boss_${id}`);
-      const cfg = bossIntroConfig(id);
-      expect(cfg.introClip).toBeUndefined();
-      expect(cfg.laughClip).toBeUndefined();
-      expect(cfg.portrait).toBe('menacing');
+      expect(def.retired).toBe(true);
+      expect(def.hasPortrait).toBeFalsy();
+      expect(bossMusicTheme(id)).toBe('boss');
+      expect(bossIntroConfig(id).introClip).toBeUndefined();
+      expect(REGULAR_BOSSES).not.toContain(id);
     }
   });
 
@@ -75,11 +74,6 @@ describe('neighbourhood bosses: data', () => {
     }
   });
 
-  it('all show up somewhere across seeds', () => {
-    const seen = new Set<BossId>();
-    for (let i = 0; i < 300; i++) for (let a = 1; a < 8; a++) seen.add(bossForAnte(`SEEN${i}`, a));
-    for (const { id } of NEW_BOSSES) expect(seen.has(id), id).toBe(true);
-  });
 
   it('do not make the targets softer than a regular 2× boss (Emlakçı catches up after a few hands)', () => {
     expect(BOSSES.hoca.targetMult).toBeGreaterThanOrEqual(2);

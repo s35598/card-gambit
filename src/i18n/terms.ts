@@ -63,6 +63,9 @@ const LABEL_WHOLE: Record<string, string> = {
   'Again!': 'Tekrar!',
   'Repeated hand ×0': 'Tekrar el ×0',
   'Shattered!': 'Kırıldı!',
+  'Sliced!': 'Kesildi!',
+  'Broke ×0.5': 'Meteliksiz ×0.5',
+  'Foreseen ×0': 'Kehanet ×0',
 };
 
 export function scoreLabel(label: string): string {
@@ -70,8 +73,10 @@ export function scoreLabel(label: string): string {
   if (LABEL_WHOLE[label]) return LABEL_WHOLE[label];
   let m = /^Rolled (\d+)\+(\d+): (.*)$/.exec(label);
   if (m) return `Zar ${m[1]}+${m[2]}: ${scoreLabel(m[3])}`;
-  m = /^Taxman: (.*)$/.exec(label);
-  if (m) return `Vergici: ${m[1]}`;
+  m = /^Audit: (.*)$/.exec(label);
+  if (m) return `Denetim: ${m[1]}`;
+  m = /^Protection: (.*)$/.exec(label);
+  if (m) return `Haraç: ${m[1]}`;
   m = /^Doubles (.*)$/.exec(label);
   if (m) return `Çift zar ${m[1]}`;
   m = /^Heads (.*)$/.exec(label);

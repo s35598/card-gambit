@@ -13,7 +13,7 @@ import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import type { ScoringAnim } from './GamePage';
 import { getLang, t } from '../i18n/lang';
-import { BOSSES } from '../core/blinds';
+import { BOSSES, bossRule } from '../core/blinds';
 
 interface SortableWildProps {
   inst: WildInstance;
@@ -89,7 +89,7 @@ export function WildTray({
   const disabledUid = state.round?.disabledWildUid ?? null;
   const disableBanner =
     !!disabledUid &&
-    (state.round?.blind.boss === 'the_static' || state.round?.blind.boss === 'mega_depo');
+    (bossRule(state.round?.blind.boss) === 'the_static' || state.round?.blind.boss === 'mega_depo');
   const disableLabel =
     state.round?.blind.boss === 'mega_depo' ? 'Mega Depo' : BOSSES.the_static.name;
   const inspected = state.wilds.find((w) => w.uid === inspect);

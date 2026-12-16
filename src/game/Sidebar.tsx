@@ -1,5 +1,14 @@
 import { useState } from 'react';
-import { blindDisplayName, BOSSES, blindInfo, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import {
+  blindDisplayName,
+  BOSSES,
+  blindInfo,
+  bossAssetKey,
+  bossRule,
+  bossRuleText,
+  FINAL_ANTE,
+  prophecyForHand,
+} from '../core/blinds';
 import { t } from '../i18n/lang';
 import { cardLabel, SUIT_NAME } from '../core/cards';
 import { isDailySeed } from '../core/daily';
@@ -65,13 +74,15 @@ export function Sidebar({
   const showBossPortrait = !!(boss?.hasPortrait && showBlind && state.phase !== 'shop');
   const cards = new Map(state.deck.map((c) => [c.id, c]));
   const chased =
-    round?.blind.boss === 'bekci' ? (round.chasedIds ?? []).map((id) => cards.get(id)).filter((c) => !!c) : [];
+    round && bossRule(round.blind.boss) === 'bekci' ? (round.chasedIds ?? []).map((id) => cards.get(id)).filter((c) => !!c) : [];
   const rentUp =
-    round?.blind.boss === 'emlakci' ? round.blind.target - blindInfo(state.seed, state.ante, 'boss').target : 0;
+    round && bossRule(round.blind.boss) === 'emlakci' ? round.blind.target - blindInfo(state.seed, state.ante, 'boss').target : 0;
   const freeDiscard = !!(boss?.inventoryCheck && round?.freeDiscardAvailable);
   const lakeSuit = round?.blind.boss === 'bingol' ? round.blind.shadeSuit : undefined;
+  const prophecy = round?.blind.boss === 'avdol' ? prophecyForHand(state.seed, state.ante, round.handsPlayed) : null;
+  const charismaFade = round?.blind.boss === 'henrik' ? round.playedTypes.length : 0;
   const shelvedWild =
-    round?.disabledWildUid && (round.blind.boss === 'the_static' || round.blind.boss === 'mega_depo')
+    round?.disabledWildUid && (bossRule(round.blind.boss) === 'the_static' || round.blind.boss === 'mega_depo')
       ? state.wilds.find((w) => w.uid === round.disabledWildUid)
       : undefined;
 
@@ -94,11 +105,15 @@ export function Sidebar({
               {t('Shelved: {name}', { name: WILDS[shelvedWild.id].name })}
             </div>
           )}
+          {prophecy && (
+            <div className="sb-lake pixel">{t('Prophecy: {hand} scores nothing', { hand: HAND_INFO[prophecy].name })}</div>
+          )}
+          {charismaFade > 0 && <div className="sb-shelved pixel">{t('Charisma −{n} Mult', { n: charismaFade })}</div>}
           {freeDiscard && <div className="sb-free-discard pixel">{t('Free discard ready')}</div>}
           {chased.length > 0 && (
             <div className="sb-shelved pixel">{t('Chased off: {cards}', { cards: chased.map((c) => cardLabel(c)).join(' ') })}</div>
           )}
-          {rentUp > 0 && <div className="sb-shelved pixel">{t('Rent raised +{n}', { n: fmtInt(rentUp) })}</div>}
+          {rentUp > 0 && <div className="sb-shelved pixel">{t('Interest +{n}', { n: fmtInt(rentUp) })}</div>}
           <div className="sb-target">
             <span className="t-muted">{t('Score at least')}</span>
             <span className="sb-target-num pixel">{fmtInt(blind.target)}</span>

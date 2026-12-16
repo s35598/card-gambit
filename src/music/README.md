@@ -40,29 +40,34 @@ Bu klasöre yuva adıyla bir ses dosyası koy (`.mp3`, `.ogg`, `.m4a` ya da `.wa
 | Yuva | Boss |
 | --- | --- |
 | `boss` | Yedek (teması olmayan yeni bir boss için) |
-| `boss_miser` | The Miser |
-| `boss_blackout` | The Blackout |
-| `boss_taxman` | The Taxman |
-| `boss_squeeze` | The Squeeze |
-| `boss_monolith` | The Monolith |
-| `boss_static` | The Static |
-| `boss_hourglass` | The Hourglass |
-| `boss_contrarian` | The Contrarian |
-| `boss_lowball` | The Lowball |
-| `boss_shade` | The Shade |
 | `boss_depo` | Depo Canavarı |
+| `boss_mega_depo` | Mega Depo Canavarı |
 | `boss_doktor` | Doktor |
 | `boss_ev_genci` | Ev Genci |
 | `boss_bingol` | Bingöl |
-| `boss_mega_depo` | Mega Depo Canavarı |
 | `boss_jojo` | JoJo |
 | `boss_kopek` | Beyefendi Köpek |
-| `boss_emlakci` | Emlakçı |
-| `boss_hoca` | Matematik Hocası |
-| `boss_bekci` | Gece Bekçisi |
-| `boss_okey_dayi` | Okey Dayı |
-| `boss_kaynana` | Kaynana |
-| `boss_house` | The House |
+| `boss_mei` | Mei Lin, Krupiye |
+| `boss_audrey` | Audrey Vance, Denetçi |
+| `boss_gattozu` | gattozu0, Yankesici |
+| `boss_finn` | Finn O'Hara, Fedai |
+| `boss_lola` | Lola Reyes, Barmen |
+| `boss_sal` | Büyük Sal, Tefeci |
+| `boss_nia` | Nia Brooks, Kart Sayan |
+| `boss_kenji` | Kenji Mori, İstatistikçi |
+| `boss_emil` | Emil Sprocket, Mucit |
+| `boss_slim` | Slim Malone, Bahisçi |
+| `boss_zora` | Madame Zora, Falcı |
+| `boss_lou` | Lucky Lou, Emektar Kumarbaz |
+| `boss_valentino` | Don Valentino, Mafya Babası |
+| `boss_wade` | Wade Callahan, Kovboy |
+| `boss_marcus` | Marcus Bell, Kart Ustası |
+| `boss_pemberton` | Lord Pemberton, Aristokrat |
+| `boss_henrik` | Henrik Kaval (özel) |
+| `boss_toni` | Toni Yarabant (özel) |
+| `boss_pornolef` | Pornolef (özel) |
+| `boss_avdol` | Muhammad Avdol (özel) |
+| `boss_house` | Victor Graves, final bossu (Ante 8) |
 
 ## Örnek istem (Gemini ya da başka bir müzik aracı)
 

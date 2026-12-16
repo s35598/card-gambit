@@ -1,16 +1,19 @@
 import { cardChips, isFace, type Card } from './cards';
 import { GOLD_SEAL_MONEY } from './editions';
 import { evaluateHand } from './evaluator';
+import { bossRule, TONI_FEE } from './blinds';
 import { containedHands, handBase } from './hands';
 import type { Rng } from './rng';
 import type { ScoreContext, ScoreEvent, ScoreEventKind, ScoreResult, ScoreSource } from './types';
 import { WILDS, type HandCtx } from './wildcards';
 
 export function isDebuffed(card: Card, ctx: Pick<ScoreContext, 'boss' | 'shadeSuit'>): boolean {
-  if (ctx.boss === 'the_blackout' && isFace(card.rank)) return true;
+  if (bossRule(ctx.boss) === 'the_blackout' && isFace(card.rank)) return true;
+  // Lord Pemberton: even ranks are beneath him.
+  if (ctx.boss === 'pemberton' && card.rank <= 10 && card.rank % 2 === 0) return true;
   // The Shade (ante-fixed) and Bingöl (per-hand lake suit) share shadeSuit.
   if (
-    (ctx.boss === 'the_shade' || ctx.boss === 'bingol') &&
+    (bossRule(ctx.boss) === 'the_shade' || ctx.boss === 'bingol') &&
     ctx.shadeSuit &&
     card.suit === ctx.shadeSuit &&
     card.enhancement !== 'prism'
@@ -66,15 +69,20 @@ export const CRYSTAL_SHATTER_CHANCE = 0.25;
  * so the same inputs and RNG state always give the same result.
  */
 export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], rng: Rng): ScoreResult {
-  const plain = ctx.boss === 'kaynana';
+  const plain = bossRule(ctx.boss) === 'kaynana';
   const played = plain ? stripEnhancements(playedIn) : playedIn;
   const held = plain ? stripEnhancements(heldIn) : heldIn;
   const evaluation = evaluateHand(played, { shortHands: shortHandsActive(ctx) });
   const level = ctx.handLevels[evaluation.type] ?? 1;
   let { chips, mult } = handBase(evaluation.type, level);
-  if (ctx.boss === 'the_lowball') {
+  if (bossRule(ctx.boss) === 'the_lowball') {
     chips = Math.max(1, Math.floor(chips / 2));
     mult = Math.max(1, Math.floor(mult / 2));
+  }
+  // Henrik Kaval: his charisma fades, each hand this round has 1 less base Mult.
+  if (ctx.boss === 'henrik') {
+    const fade = ctx.playedTypes?.length ?? 0;
+    mult = Math.max(1, mult - fade);
   }
   const baseChips = chips;
   const baseMult = mult;
@@ -89,8 +97,15 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
     events.push({ kind, amount, source, label, chips, mult });
   };
 
-  if (ctx.boss === 'the_taxman' && played.length > 0) {
-    push('money', -played.length, { type: 'boss' }, `Taxman: -$${played.length}`);
+  if (bossRule(ctx.boss) === 'the_taxman' && played.length > 0) {
+    push('money', -played.length, { type: 'boss' }, `Audit: -$${played.length}`);
+  }
+
+  let broke = false;
+  if (ctx.boss === 'toni') {
+    const fee = Math.min(TONI_FEE, Math.max(0, ctx.money));
+    broke = ctx.money < TONI_FEE;
+    if (fee > 0) push('money', -fee, { type: 'boss' }, `Protection: -$${fee}`);
   }
 
   const wilds = ctx.wildsDisabled
@@ -100,8 +115,11 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
       : ctx.wilds;
   const operated = ctx.boss === 'doktor' ? doktorOperatedCard(played) : null;
   const frozen = ctx.boss === 'jojo' ? jojoFrozenCard(played) : null;
-  const taken = ctx.boss === 'okey_dayi' ? okeyTakenCard(played) : null;
-  const debuffed = played.filter((c) => isDebuffed(c, ctx) || c === operated || c === frozen || c === taken);
+  const taken = bossRule(ctx.boss) === 'okey_dayi' ? okeyTakenCard(played) : null;
+  const sliced = ctx.boss === 'pornolef' && played.length > 0 ? rng.pick(played) : null;
+  const debuffed = played.filter(
+    (c) => isDebuffed(c, ctx) || c === operated || c === frozen || c === taken || c === sliced,
+  );
   const scoring = evaluation.scoring;
   const h: HandCtx = {
     ctx,
@@ -129,7 +147,15 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
     const src: ScoreSource = { type: 'card', id: card.id };
     if (debuffed.includes(card)) {
       const label =
-        card === operated ? 'Operated' : card === frozen ? 'Frozen' : card === taken ? 'Okey!' : 'Debuffed';
+        card === operated
+          ? 'Operated'
+          : card === frozen
+            ? 'Frozen'
+            : card === taken
+              ? 'Okey!'
+              : card === sliced
+                ? 'Sliced!'
+                : 'Debuffed';
       push('debuffed', 0, src, label);
       continue;
     }
@@ -184,8 +210,14 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
     if (w.edition === 'polychrome') push('xmult', 1.5, wsrc, '×1.5 Polychrome');
   }
 
-  if (ctx.boss === 'the_contrarian' && ctx.playedTypes?.includes(evaluation.type)) {
+  if (bossRule(ctx.boss) === 'the_contrarian' && ctx.playedTypes?.includes(evaluation.type)) {
     push('xmult', 0, { type: 'boss' }, 'Repeated hand ×0');
+  }
+  if (ctx.boss === 'toni' && broke) {
+    push('xmult', 0.5, { type: 'boss' }, 'Broke ×0.5');
+  }
+  if (ctx.boss === 'avdol' && ctx.prophecy === evaluation.type) {
+    push('xmult', 0, { type: 'boss' }, 'Foreseen ×0');
   }
 
   const shattered: string[] = [];

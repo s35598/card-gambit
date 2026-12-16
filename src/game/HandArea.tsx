@@ -6,6 +6,7 @@ import type { Card } from '../core/cards';
 import type { GameState } from '../core/types';
 import { isDebuffed } from '../core/scoring';
 import { hocaRequiredCards, scoreContext } from '../core/game';
+import { bossRule } from '../core/blinds';
 import { CardBack, PlayingCard } from '../ui/PlayingCard';
 import type { ScoringAnim } from './GamePage';
 import { t } from '../i18n/lang';
@@ -129,7 +130,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
   };
 
   // Matematik Hocası: the Play button waits for exactly 5 cards (or the whole hand).
-  const hocaNeed = round?.blind.boss === 'hoca' ? hocaRequiredCards(round.hand.length) : null;
+  const hocaNeed = round && bossRule(round.blind.boss) === 'hoca' ? hocaRequiredCards(round.hand.length) : null;
   const canPlay =
     !busy && selected.length > 0 && (round?.handsLeft ?? 0) > 0 && (hocaNeed === null || selected.length === hocaNeed);
   const canDiscard =

@@ -57,14 +57,14 @@ describe('The Static (one Wild Card per hand)', () => {
 
   it('never appears before ante 3', () => {
     for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'STATIC-1', 'STATIC-2']) {
-      expect(bossForAnte(seed, 1)).not.toBe('the_static');
-      expect(bossForAnte(seed, 2)).not.toBe('the_static');
+      expect(bossForAnte(seed, 1)).not.toBe('emil');
+      expect(bossForAnte(seed, 2)).not.toBe('emil');
     }
   });
 
   it('can appear from ante 3 onward for some seeds', () => {
-    const found = ['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'SA', 'SB', 'SC', 'SD', 'SE', 'SF', 'SG', 'SH'].some(
-      (seed) => [3, 4, 5, 6, 7].some((ante) => bossForAnte(seed, ante) === 'the_static'),
+    const found = Array.from({ length: 200 }, (_, i) => `S${i}`).some(
+      (seed) => [3, 4, 5, 6, 7].some((ante) => bossForAnte(seed, ante) === 'emil'),
     );
     expect(found).toBe(true);
   });

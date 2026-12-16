@@ -16,7 +16,7 @@ export const PORTRAIT_BOSS_ACHIEVEMENTS: { boss: BossId; id: AchievementId }[] =
   { boss: 'mega_depo', id: 'boss_mega_depo' },
   { boss: 'jojo', id: 'boss_jojo' },
   { boss: 'kopek', id: 'boss_kopek' },
-  { boss: 'the_static', id: 'boss_static' },
+  { boss: 'emil', id: 'boss_static' },
 ];
 
 export type AchievementId =
@@ -135,8 +135,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'boss_static',
     title: 'Signal Restored',
-    description: 'Defeat The Static.',
-    hint: 'Beat The Static.',
+    description: 'Defeat Emil Sprocket.',
+    hint: 'Beat Emil Sprocket.',
     glyph: '≋',
     color: '#2b6b8a',
   },

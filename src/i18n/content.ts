@@ -76,7 +76,9 @@ for (const id of Object.keys(TAROTS) as TarotId[]) register(TAROTS[id], () => TA
 for (const id of Object.keys(TAGS) as TagId[]) register(TAGS[id], () => TAG_TR[id]);
 for (const id of Object.keys(BOSSES) as BossId[]) {
   const tr = BOSS_TR[id];
-  register(BOSSES[id], () => (tr ? { name: tr.name ?? BOSSES[id].name, rule: tr.rule } : undefined));
+  register(BOSSES[id], () =>
+    tr ? { name: tr.name ?? BOSSES[id].name, title: tr.title ?? BOSSES[id].title, rule: tr.rule } : undefined,
+  );
 }
 for (const p of PACK_LIST) {
   const fam = PACK_FAMILY_TR[p.family];

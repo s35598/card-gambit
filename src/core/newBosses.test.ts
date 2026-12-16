@@ -343,7 +343,7 @@ describe('Beyefendi Köpek', () => {
   });
 
   it('deals two face-down cards each scoring hand and reveals them on play/discard', () => {
-    const seed = ['KP0', 'KP1', 'KP2', 'KP3', 'KP4', 'KP5', 'KP6', 'KP7', 'KP8', 'KP9', 'KPA', 'KPB', 'KPC', 'KPD', 'KPE', 'KPF'].find(
+    const seed = Array.from({ length: 400 }, (_, i) => `KP${i}`).find(
       (s) => bossForAnte(s, 3) === 'kopek',
     );
     expect(seed).toBeTruthy();

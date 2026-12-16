@@ -27,7 +27,7 @@ describe('i18n', () => {
     expect(t('Reward: ${n}', { n: 3 })).toBe('Ödül: $3');
     expect(WILDS.copper_charm.name).toBe('Bakır Uğur');
     expect(HAND_INFO.flush.name).toBe('Renk');
-    expect(BOSSES.the_house.name).toBe('Kasa');
+    expect(BOSSES.the_house.title).toBe('Kumarhanenin Sahibi');
     expect(consumableName('playbook:pair')).toBe('Çift Taktik Kitabı');
     expect(blindDisplayName({ kind: 'small', boss: null, name: 'Small Blind' })).toBe('Küçük Kör');
     expect(bossRuleText({ boss: 'the_shade', shadeSuit: 'S' })).toBe('Maça kartları etkisiz.');
@@ -37,7 +37,7 @@ describe('i18n', () => {
     setLang('en');
     expect(WILDS.copper_charm.name).toBe('Copper Charm');
     expect(HAND_INFO.flush.name).toBe('Flush');
-    expect(BOSSES.the_house.name).toBe('The House');
+    expect(BOSSES.the_house.title).toBe('Owner of the House');
     expect(scoreLabel('+4 Mult')).toBe('+4 Mult');
   });
 
