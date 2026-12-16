@@ -139,11 +139,12 @@ odds for whatever you have selected. Use **Speed** to make scoring faster.
   chips stay put. Playbooks rise with a teal arrow and ring when they level a
   hand, and shop purchases pop three gold coins (the overlay fades out at the
   end so they don't linger). The clips are screen-blended so their black
-  background disappears, and they never block input. Gameplay SFX use Kenney
-  CC0 samples in `public/sfx/` (cards, chips, UI clicks) with `.ogg` + `.m4a`
-  fallbacks, pitch/volume variation, rising pitch across scoring cards, and
-  per-sound cooldowns. Procedural synth remains as a fallback (ADSR, noise,
-  light room delay). Defaults: SFX ~70%, music ~35%. Mute/volume persist
+  background disappears, and they never block input. Gameplay SFX are soft retro chiptune
+  sounds (narrow pulse, triangle and LFSR noise voices, frame-stepped volume,
+  a gentle low-pass, short echo and limiter) from `src/audio/chiptune.ts`, with
+  rising pitch across scoring cards and per-sound cooldowns. Any sound can be
+  replaced by dropping a file named after its slot into `src/sfx/` (see
+  `src/sfx/README.md`). Defaults: SFX ~70%, music ~35%. Mute/volume persist
   separately; nothing plays before your first click. With
   *prefers-reduced-motion* the clips and heavy motion are skipped.
 - **Retro casino style:** CRT glow, pixel fonts, SVG/CSS card faces, hover
