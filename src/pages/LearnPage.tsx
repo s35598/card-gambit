@@ -4,6 +4,7 @@ import { HAND_INFO, type HandType } from '../core/hands';
 import { callEV, outsProbability, requiredEquity, ruleOf2And4 } from '../core/holdem';
 import { Rng } from '../core/rng';
 import { MiniCard } from '../ui/MiniCard';
+import { getLang, numberLocale, t } from '../i18n/lang';
 import '../styles/lab.css';
 
 const SECTIONS = [
@@ -13,6 +14,14 @@ const SECTIONS = [
   { id: 'expected-value', title: 'Expected value' },
   { id: 'why', title: 'Why the odds work' },
 ];
+
+const HOW_TR: Partial<Record<HandType, string>> = {
+  royal_flush: '4 takım',
+  straight_flush: '10 · 4 − 4 royal',
+  four_kind: '13 değer · 48 yan kart',
+  flush: '4 · C(13,5) − 40 sıralı renk',
+  straight: '10 · 4⁵ − 40 sıralı renk',
+};
 
 const TOTAL_HANDS = 2_598_960;
 
@@ -29,8 +38,10 @@ const HAND_COUNTS: { type: HandType; count: number; how: string }[] = [
   { type: 'high_card', count: 1_302_540, how: '(C(13,5) − 10) · (4⁵ − 4)' },
 ];
 
-const fmt = (n: number | bigint) => n.toLocaleString('en-US');
-const pct = (x: number, digits = 2) => `${(x * 100).toFixed(digits)}%`;
+const fmt = (n: number | bigint) => n.toLocaleString(numberLocale());
+/** Percent in the reader's style: 34.97% / %34,97. */
+const pctNum = (v: string) => (getLang() === 'tr' ? `%${v.replace('.', ',')}` : `${v}%`);
+const pct = (x: number, digits = 2) => pctNum((x * 100).toFixed(digits));
 const codes = (s: string) => parseCards(s).map(cardIndex);
 
 function scrollToSection(id: string) {
@@ -62,23 +73,23 @@ export default function LearnPage() {
   return (
     <div className="page lab-page learn-page">
       <header className="lab-hero">
-        <h1>Probability 101</h1>
+        <h1>{t('Probability 101')}</h1>
         <p className="lab-lede">
-          Every number in Card Gambit, from the chance of a flush to the discard the Odds Lab suggests, comes from a
-          handful of ideas: counting, conditioning on what you can see, and averaging. Here is the whole toolkit in five
-          short sections.
+          {t(
+            "Every number in Card Gambit, from the chance of a flush to the discard the Odds Lab suggests, comes from a handful of ideas: counting, conditioning on what you can see, and averaging. Here is the whole toolkit in five short sections.",
+          )}
         </p>
       </header>
 
       <div className="learn-layout">
-        <nav className="learn-toc" aria-label="Sections">
-          <div className="panel-title">Contents</div>
+        <nav className="learn-toc" aria-label={t('Sections')}>
+          <div className="panel-title">{t('Contents')}</div>
           <ol>
             {SECTIONS.map((s, i) => (
               <li key={s.id}>
                 <button onClick={() => scrollToSection(s.id)}>
                   <span className="learn-toc-num">{i + 1}</span>
-                  {s.title}
+                  {t(s.title)}
                 </button>
               </li>
             ))}
@@ -86,6 +97,10 @@ export default function LearnPage() {
         </nav>
 
         <article className="learn-body">
+          {getLang() === 'tr' ? (
+            <LearnArticleTr />
+          ) : (
+            <>
           <Section id="combinations" n={1} title="Combinations">
             <p>
               How many ways can you choose <var>k</var> items from <var>n</var> when order does not matter? Line up all{' '}
@@ -284,9 +299,213 @@ compare the best EV[D] with the score of playing right now`}
             </p>
             <MonteCarloDemo />
           </Section>
+            </>
+          )}
         </article>
       </div>
     </div>
+  );
+}
+
+/** Turkish version of the article. The interactive widgets are shared with the English one. */
+function LearnArticleTr() {
+  return (
+    <>
+      <Section id="combinations" n={1} title="Kombinasyonlar">
+        <p>
+          Sıranın önemli olmadığı durumda <var>n</var> nesneden <var>k</var> tanesini kaç farklı şekilde seçebilirsin?
+          Nesnelerin <var>n</var>! sıralamasının hepsini diz, ilk <var>k</var> tanesini tut, sonra seçilen grubun kendi
+          içindeki <var>k</var>! sıralamayı ve kalanların (<var>n</var> − <var>k</var>)! sıralamasını böl:
+        </p>
+        <div className="learn-formula">
+          C(n, k) = <Frac top="n!" bottom="k! · (n − k)!" />
+        </div>
+        <p>Bir poker eli 52 karttan 5 karttır ve nasıl dizersen diz aynı eldir, yani toplam</p>
+        <div className="learn-formula">
+          C(52, 5) = <Frac top="52 · 51 · 50 · 49 · 48" bottom="5 · 4 · 3 · 2 · 1" /> ={' '}
+          <Frac top="311.875.200" bottom="120" /> = <strong className="t-money">2.598.960</strong>
+        </div>
+        <p>
+          5! = 120&apos;ye bölmek, aynı beş kartın dağıtılabileceği 120 farklı sırayı ortadan kaldırır. Başkalarını da
+          dene (hold&apos;em başlangıç elleri C(52, 2), floptan sonraki her turn ve river ikilisi C(47, 2)):
+        </p>
+        <NcrCalculator />
+        <p>
+          Her el türünü saymak, aynı hilenin her desene uygulanmasıdır. Bir ful, üçlü için bir değer seçer (13 yol),
+          dört takımdan üçünü seçer (C(4,3) = 4), çift için başka bir değer seçer (12) ve onun iki takımını seçer
+          (C(4,2) = 6): 13 · 4 · 12 · 6 = 3.744. Olasılığı bulmak için her sayıyı 2.598.960&apos;a böl:
+        </p>
+        <HandFrequencyTable />
+        <p className="learn-aside">
+          Card Gambit&apos;in test paketi 2.598.960 elin hepsini oyunun değerlendiricisinden geçirir ve bu tabloyu
+          birebir verdiğini kontrol eder.
+        </p>
+      </Section>
+
+      <Section id="outs" n={2} title="Outlar">
+        <p>
+          <strong>Out</strong>, elini kazanan ele çevirecek görünmeyen bir karttır. Outları saymak &quot;tutturacak
+          mıyım?&quot; sorusunu bir sayma problemine dönüştürür.
+        </p>
+        <div className="learn-example">
+          <div>
+            <div className="eq-label">Elin</div>
+            <div className="mini-row">
+              {codes('8H 9H').map((c) => (
+                <MiniCard key={c} card={c} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="eq-label">Flop</div>
+            <div className="mini-row">
+              {codes('KH 4H 2C').map((c) => (
+                <MiniCard key={c} card={c} />
+              ))}
+            </div>
+          </div>
+          <div className="learn-example-outs">
+            <div className="eq-label">9 out</div>
+            <div className="mini-row">
+              {codes('AH QH JH TH 7H 6H 5H 3H 2H').map((c) => (
+                <MiniCard key={c} card={c} />
+              ))}
+            </div>
+          </div>
+        </div>
+        <p>
+          Elinde dört kupa var, yani görmediğin 47 kart arasında (52 eksi senin 2 kartın ve masadaki 3 kart) 13 − 4 ={' '}
+          <strong className="t-chips">9 kupa</strong> kaldı. Herhangi biri rengi tamamlar. Pratikte iki ince ayar önemlidir:
+        </p>
+        <ul className="learn-list">
+          <li>
+            <strong>İki kez sayma.</strong> 7♣ T♥ 2♥ masasında 8♥ 9♥ ile hem renk beklentin (9 out) hem de açık uçlu kent
+            beklentin (dört 6 ve dört J) var, ama 6♥ ve J♥ iki grupta da var: 9 + 8 − 2 = 15 out.
+          </li>
+          <li>
+            <strong>Kirli outları düş.</strong> Elini tamamlayan ama rakibe daha iyi bir el veren kart (rakibin seti varken
+            masayı eşleyen bir kupa) aslında out değildir.
+          </li>
+        </ul>
+        <p>
+          <a href="#/holdem">Eşitlik Lab</a> iki sorunu da aşar: bütün eller açıkken kalan her kartı tek tek dener ve
+          seni öne geçirenleri tutar.
+        </p>
+      </Section>
+
+      <Section id="rule-of-2-and-4" n={3} title="2 ve 4 kuralı">
+        <p>
+          Masada kimse hipergeometrik kuyruk hesaplamaz. Kısayol: kabaca bir yüzde için outlarını flopta (iki kart
+          gelecek) <strong className="t-money">4</strong> ile, turnde (bir kart gelecek){' '}
+          <strong className="t-money">2</strong> ile çarp. Flopta bir renk beklentisi river&apos;a kadar yaklaşık 9 × 4 =
+          %36 tutar; gerçek değer %34,97.
+        </p>
+        <RuleTable />
+        <p>
+          <strong>×2 neden biraz düşük kalır.</strong> Turnde görünmeyen 46 kart vardır, yani her out %2 değil 1/46 ≈
+          %2,17 değerindedir.
+        </p>
+        <p>
+          <strong>×4 çok outla neden fazla çıkar.</strong> İki kez ıskalamanın olasılığı (47 − o)/47 · (46 − o)/46&apos;dır,
+          yani en az bir kez tutturmak
+        </p>
+        <div className="learn-formula">
+          P(river&apos;a kadar tutturma) = 1 − <Frac top="(47 − o)(46 − o)" bottom="47 · 46" /> ={' '}
+          <Frac top="o · (93 − o)" bottom="2162" />
+        </div>
+        <p>
+          Bu, out başına yaklaşık %4,3 <em>eksi</em> o² ile büyüyen bir terimdir. Kural, turn ve river şanslarını ayrı
+          olaylarmış gibi toplar; bu yüzden iki kartın da out olduğu açılışları iki kez sayar. Az outta bu çakışma
+          önemsizdir ve out başına fazladan %0,3 baskın çıkar (kural 6 outa kadar biraz düşük kalır). 7 outtan itibaren
+          çakışma baskındır: 15 outta kural %60 der ama gerçek %54,1&apos;dir. Yaygın bir düzeltme, 8&apos;den fazla outun
+          varsa 4o − (o − 8) kullanmaktır.
+        </p>
+      </Section>
+
+      <Section id="expected-value" n={4} title="Beklenen değer">
+        <p>
+          Rastgele bir X kazancının <strong>beklenen değeri</strong>, olasılıkla ağırlıklandırılmış ortalamasıdır:
+        </p>
+        <div className="learn-formula">E[X] = Σ p(x) · x</div>
+        <p>
+          Bu, uzun vadede karar başına kazandığın şeydir. İyi poker de iyi Card Gambit oyunu da en çok &quot;tutma&quot;
+          ihtimali olan hamleyi değil, beklenen değeri en yüksek hamleyi seçmeye dayanır.
+        </p>
+        <h3>Pot olasılıkları</h3>
+        <p>
+          Potta 100 fiş var ve turnde renk beklentisiyle 20 fiş call etmen gerekiyor: görünmeyen 46 kart arasında 9 out,
+          yani zamanın 9/46 ≈ %19,6&apos;sında tutturursun. Call ettiğinde tutarsan 100&apos;ü kazanır, ıskalarsan 20&apos;yi
+          kaybedersin:
+        </p>
+        <div className="learn-formula">
+          BD(call) = <Frac top="9" bottom="46" /> · 100 − <Frac top="37" bottom="46" /> · 20 = 19,57 − 16,09 ={' '}
+          <strong className="t-chips">+3,48</strong>
+        </div>
+        <p>
+          Beklenen değeri sıfıra eşitlemek başa baş eşitliği verir: call / (pot + call) = 20 / 120 ≈ %16,7. Seninki
+          bundan fazla, yani beşte dört ıskalasan bile call kârlıdır.
+        </p>
+        <EvWidget />
+        <h3>Olasılık Lab atılacak kartları nasıl seçer</h3>
+        <p>
+          Card Gambit oyununda Olasılık Lab paneli ne atman gerektiğini önerir. Bir atma, birçok sonucu olan bir
+          kumardır ve puanlama (fiş × çarpan, el seviyelerin ve Jokerlerinle güçlenir) kazançları çok farklı kılar; bu
+          yüzden adayları beklenen puana göre karşılaştırır:
+        </p>
+        <pre className="learn-code">
+          {`kalan desteyi N kez karıştır (N = 200)
+1 ile 5 kart atmanın 218 yolunun her biri D için:
+    toplam = 0
+    her karışım S için:
+        eli S'nin üstünden doldur
+        toplam += o zaman oynayabileceğin en iyi elin gerçek puanı
+    BD[D] = toplam / N
+en iyi BD[D]'yi şimdi oynamanın puanıyla karşılaştır`}
+        </pre>
+        <p>
+          Her aday <em>aynı</em> karışımlara göre değerlendirilir (ortak rastgele sayılar denen bir hile), böylece iki
+          atma arasındaki karşılaştırma şansın gürültüsünde kaybolmaz. Ayrıca her seçeneğin körü ne sıklıkla geçeceğini
+          de sayar. Bu yüzden bazen renk kovalamak yerine hazır bir çifti tutar: büyük bir el için %35&apos;lik bir şans,
+          ortalamada kesin ve daha küçük bir elden daha az değerli olabilir.
+        </p>
+      </Section>
+
+      <Section id="why" n={5} title="Olasılıklar neden böyle çıkar">
+        <h3>Yerine koymadan çekmek</h3>
+        <p>
+          Desteden kart dağıtmak, yerine koymadan örneklemedir; bu da <strong>hipergeometrik</strong> dağılımdır.
+          Görünmeyen N kart, bunların K tanesi out ve gelecek n kart varken tam k out gelme olasılığı
+        </p>
+        <div className="learn-formula">
+          P(X = k) = <Frac top="C(K, k) · C(N − K, n − k)" bottom="C(N, n)" />
+        </div>
+        <p>
+          Renk beklentisi için (N = 47, K = 9, n = 2) tamamen ıskalamak C(38, 2) / C(47, 2) = 703 / 1081 ≈ %65,03&apos;tür,
+          yani zamanın %34,97&apos;sinde river&apos;a kadar tutturursun.
+        </p>
+        <h3>Tam olarak bağımsız değil</h3>
+        <p>
+          Turn ve river yerine koyarak yapılan bağımsız çekişler olsaydı 1 − (38/47)² ≈ %34,63 bulurdun. Gerçek sayı
+          biraz daha yüksektir çünkü çekişler bağımlıdır: turnde gelen boş bir kart bir out olmayanı eksiltir, yani river
+          9/47 yerine 9/46 olur. Burada etkisi küçük ama gördüğün her şeye göre koşullandırmanın nedeni budur.
+        </p>
+        <h3>Büyük sayılar yasası ve Monte Carlo</h3>
+        <p>
+          Kesin sayma çok pahalı olduğunda (floptan önce rastgele elleri olan altı oyuncu) simüle et: kartları N kez dağıt ve
+          ortalamasını al. Büyük sayılar yasası örnek ortalamasının gerçek olasılığa yakınsadığını, merkezi limit
+          teoremi de ne kadar hızlı yakınsadığını söyler. Standart hata
+        </p>
+        <div className="learn-formula">
+          SH = √<span className="overline">p(1 − p) / N</span>
+        </div>
+        <p>
+          yani hata 1/√N gibi küçülür: bir doğru basamak daha için 100 kat daha fazla örnek. p ≈ 0,35 iken bu, 100
+          denemeden sonra yaklaşık ±%4,8, 10.000 denemeden sonra ±%0,48 ve bir milyon denemeden sonra ±%0,05 eder.
+          Eşitlik Lab bu yüzden tahmininin yanında bir ± gösterir ve açılış sayısı yeterince azsa kesin saymaya geçer.
+        </p>
+        <MonteCarloDemo />
+      </Section>
+    </>
   );
 }
 
@@ -322,7 +541,7 @@ function NcrCalculator() {
 
   return (
     <div className="learn-widget">
-      <div className="learn-widget-title">nCr calculator</div>
+      <div className="learn-widget-title">{t('nCr calculator')}</div>
       <div className="ncr-inputs">
         <label>
           <span className="eq-label">n</span>
@@ -339,14 +558,14 @@ function NcrCalculator() {
       </div>
       <div className="ncr-expansion">
         {k > n ? (
-          'You cannot choose more items than you have, so the answer is 0.'
+          t('You cannot choose more items than you have, so the answer is 0.')
         ) : expansion ? (
           <>
             = <Frac top={expansion.top} bottom={expansion.bottom} />
-            {kk < k && <span className="t-muted"> (C(n, k) = C(n, n − k), so the shorter product is used)</span>}
+            {kk < k && <span className="t-muted"> {t('(C(n, k) = C(n, n − k), so the shorter product is used)')}</span>}
           </>
         ) : kk === 0 ? (
-          'There is exactly one way to choose nothing (or everything).'
+          t('There is exactly one way to choose nothing (or everything).')
         ) : (
           <>
             = <Frac top={`${n}!`} bottom={`${k}! · ${n - k}!`} />
@@ -363,7 +582,7 @@ function NcrCalculator() {
               setK(pk);
             }}
           >
-            {label}: C({pn},{pk})
+            {t(label)}: C({pn},{pk})
           </button>
         ))}
       </div>
@@ -378,11 +597,11 @@ function HandFrequencyTable() {
       <table className="lab-table learn-hands">
         <thead>
           <tr>
-            <th>Hand</th>
-            <th>Count</th>
-            <th>Probability</th>
-            <th>1 in</th>
-            <th className="learn-how">How it&apos;s counted</th>
+            <th>{t('Hand')}</th>
+            <th>{t('Count')}</th>
+            <th>{t('Probability')}</th>
+            <th>{t('1 in')}</th>
+            <th className="learn-how">{t('How it’s counted')}</th>
           </tr>
         </thead>
         <tbody>
@@ -395,16 +614,16 @@ function HandFrequencyTable() {
                   <span className="learn-freq-bar" style={{ '--w': `${(Math.log10(count) / maxLog) * 100}%` } as CSSProperties} />
                 </th>
                 <td>{fmt(count)}</td>
-                <td>{p < 0.001 ? `${(p * 100).toPrecision(2)}%` : pct(p)}</td>
+                <td>{p < 0.001 ? pctNum((p * 100).toPrecision(2)) : pct(p)}</td>
                 <td>{fmt(Math.round(1 / p))}</td>
-                <td className="learn-how">{how}</td>
+                <td className="learn-how">{getLang() === 'tr' ? (HOW_TR[type] ?? how) : how}</td>
               </tr>
             );
           })}
           <tr className="learn-total">
-            <th scope="row">Total</th>
+            <th scope="row">{t('Total')}</th>
             <td>{fmt(TOTAL_HANDS)}</td>
-            <td>100%</td>
+            <td>{pctNum('100')}</td>
             <td>1</td>
             <td className="learn-how">C(52, 5)</td>
           </tr>
@@ -421,37 +640,47 @@ function RuleTable() {
   const exact2 = outsProbability(selected, 47, 2);
   return (
     <div className="learn-widget">
-      <div className="learn-widget-title">Estimate vs exact</div>
+      <div className="learn-widget-title">{t('Estimate vs exact')}</div>
       <label className="rule-slider">
-        <span className="eq-label">Outs: {selected}</span>
+        <span className="eq-label">{t('Outs: {n}', { n: selected })}</span>
         <input type="range" min={1} max={15} value={selected} onChange={(e) => setSelected(Number(e.target.value))} />
       </label>
       <p className="rule-summary">
+        {getLang() === 'tr' ? (
+          <>
+            <strong className="t-chips">{selected}</strong> outla: turndan rivera <strong>{pct(exact1, 1)}</strong> (kural{' '}
+            {pctNum(String(selected * 2))} der), floptan rivera <strong>{pct(exact2, 1)}</strong> (kural {pctNum(String(selected * 4))} der).
+          </>
+        ) : (
+          <>
         With <strong className="t-chips">{selected}</strong> out{selected === 1 ? '' : 's'}: turn to river{' '}
         <strong>{pct(exact1, 1)}</strong> (rule says {selected * 2}%), flop to river <strong>{pct(exact2, 1)}</strong> (rule
         says {selected * 4}%).
+          </>
+        )}
       </p>
       <div className="table-scroll">
         <table className="lab-table rule-table">
           <thead>
             <tr>
-              <th>Outs</th>
+              <th>{t('Outs')}</th>
               <th>
-                Turn → river
-                <small>exact, o / 46</small>
+                {t('Turn → river')}
+                <small>{t('exact, o / 46')}</small>
               </th>
               <th>
-                × 2<small>estimate</small>
+                × 2<small>{t('estimate')}</small>
               </th>
               <th>
-                Flop → river
-                <small>exact, 47 unseen</small>
+                {t('Flop → river')}
+                <small>{t('exact, 47 unseen')}</small>
               </th>
               <th>
-                × 4<small>estimate</small>
+                × 4<small>{t('estimate')}</small>
               </th>
               <th>
-                Error<small>× 4 − exact</small>
+                {t('Error')}
+                <small>{t('× 4 − exact')}</small>
               </th>
             </tr>
           </thead>
@@ -464,12 +693,12 @@ function RuleTable() {
                 <tr key={o} className={o === selected ? 'is-selected' : ''} onClick={() => setSelected(o)}>
                   <th scope="row">{o}</th>
                   <td>{pct(one, 1)}</td>
-                  <td className="t-muted">{o * 2}%</td>
+                  <td className="t-muted">{pctNum(String(o * 2))}</td>
                   <td>{pct(two, 1)}</td>
-                  <td className="t-muted">{o * 4}%</td>
+                  <td className="t-muted">{pctNum(String(o * 4))}</td>
                   <td className={err > 0 ? 'err-over' : 'err-under'}>
                     {err > 0 ? '+' : '−'}
-                    {Math.abs(err * 100).toFixed(1)}
+                    {getLang() === 'tr' ? Math.abs(err * 100).toFixed(1).replace('.', ',') : Math.abs(err * 100).toFixed(1)}
                   </td>
                 </tr>
               );
@@ -490,28 +719,28 @@ function EvWidget() {
   const need = requiredEquity(pot, call);
   return (
     <div className="learn-widget">
-      <div className="learn-widget-title">Call or fold?</div>
+      <div className="learn-widget-title">{t('Call or fold?')}</div>
       <div className="ev-sliders">
         <label>
-          <span className="eq-label">Pot {pot}</span>
+          <span className="eq-label">{t('Pot {n}', { n: pot })}</span>
           <input type="range" min={10} max={500} step={10} value={pot} onChange={(e) => setPot(Number(e.target.value))} />
         </label>
         <label>
-          <span className="eq-label">Call {call}</span>
+          <span className="eq-label">{t('Call {n}', { n: call })}</span>
           <input type="range" min={0} max={300} step={5} value={call} onChange={(e) => setCall(Number(e.target.value))} />
         </label>
         <label>
-          <span className="eq-label">Equity {equity}%</span>
+          <span className="eq-label">{t('Equity {n}', { n: pctNum(String(equity)) })}</span>
           <input type="range" min={0} max={100} value={equity} onChange={(e) => setEquity(Number(e.target.value))} />
         </label>
       </div>
       <p className="ev-readout">
-        Break-even equity <strong className="t-money">{pct(need, 1)}</strong> · EV of calling{' '}
+        {t('Break-even equity')} <strong className="t-money">{pct(need, 1)}</strong> · {t('EV of calling')}{' '}
         <strong className={ev < 0 ? 't-mult' : 't-chips'}>
           {ev >= 0 ? '+' : '−'}
           {Math.abs(ev).toFixed(1)}
         </strong>{' '}
-        chips → <strong className={ev < 0 ? 't-mult' : 't-chips'}>{ev > 0.05 ? 'call' : ev < -0.05 ? 'fold' : 'coin toss'}</strong>
+        {t('chips')} → <strong className={ev < 0 ? 't-mult' : 't-chips'}>{ev > 0.05 ? t('call') : ev < -0.05 ? t('fold') : t('coin toss')}</strong>
       </p>
     </div>
   );
@@ -580,14 +809,15 @@ function MonteCarloDemo() {
 
   return (
     <div className="learn-widget mc-demo">
-      <div className="learn-widget-title">Live demo: estimate the flush draw by simulation</div>
+      <div className="learn-widget-title">{t('Live demo: estimate the flush draw by simulation')}</div>
       <p className="mc-intro">
-        Each trial deals a turn and river from 47 unseen cards, 9 of them hearts, and records whether at least one
-        heart came. Watch the estimate wander, then settle inside the shrinking 95% band around the exact 34.97%.
+        {t(
+          'Each trial deals a turn and river from 47 unseen cards, 9 of them hearts, and records whether at least one heart came. Watch the estimate wander, then settle inside the shrinking 95% band around the exact 34.97%.',
+        )}
       </p>
       <div className="mc-controls">
         <button className="btn btn-teal btn-sm" onClick={() => setRunning((r) => !r)} disabled={sim.n >= SIM_CAP}>
-          {active ? 'Pause' : sim.n ? 'Resume' : 'Run'}
+          {active ? t('Pause') : sim.n ? t('Resume') : t('Run')}
         </button>
         <button className="btn btn-ghost btn-sm" onClick={() => add(100)} disabled={active || sim.n >= SIM_CAP}>
           +100
@@ -596,31 +826,31 @@ function MonteCarloDemo() {
           +10k
         </button>
         <button className="btn btn-crimson btn-sm" onClick={reset} disabled={!sim.n}>
-          Reset
+          {t('Reset')}
         </button>
       </div>
       <dl className="mc-stats">
         <div>
-          <dt>Trials</dt>
+          <dt>{t('Trials')}</dt>
           <dd>{fmt(sim.n)}</dd>
         </div>
         <div>
-          <dt>Estimate</dt>
+          <dt>{t('Estimate')}</dt>
           <dd className="t-chips">{sim.n ? pct(est) : '--'}</dd>
         </div>
         <div>
-          <dt>Exact</dt>
+          <dt>{t('Exact')}</dt>
           <dd className="t-money">{pct(EXACT_FLUSH)}</dd>
         </div>
         <div>
-          <dt>Error</dt>
+          <dt>{t('Error')}</dt>
           <dd className={sim.n && Math.abs(est - EXACT_FLUSH) > 1.96 * se ? 't-mult' : ''}>
-            {sim.n ? `${est >= EXACT_FLUSH ? '+' : '−'}${Math.abs((est - EXACT_FLUSH) * 100).toFixed(2)}%` : '--'}
+            {sim.n ? `${est >= EXACT_FLUSH ? '+' : '−'}${pctNum(Math.abs((est - EXACT_FLUSH) * 100).toFixed(2))}` : '--'}
           </dd>
         </div>
         <div>
-          <dt>95% band</dt>
-          <dd>{sim.n ? `±${(1.96 * se * 100).toFixed(2)}%` : '--'}</dd>
+          <dt>{t('95% band')}</dt>
+          <dd>{sim.n ? `±${pctNum((1.96 * se * 100).toFixed(2))}` : '--'}</dd>
         </div>
       </dl>
       <ConvergenceChart points={sim.points} />
@@ -653,7 +883,7 @@ function ConvergenceChart({ points }: { points: [number, number][] }) {
   const last = points[points.length - 1];
 
   return (
-    <svg className="mc-chart" viewBox={`0 0 ${CHART_W} ${CHART_H}`} role="img" aria-label="Estimate converging to 34.97% as trials grow">
+    <svg className="mc-chart" viewBox={`0 0 ${CHART_W} ${CHART_H}`} role="img" aria-label={t('Estimate converging to 34.97% as trials grow')}>
       <polygon points={[...band, ...lower].join(' ')} className="mc-band" />
       {[0.2, 0.3, 0.4, 0.5].map((p) => (
         <g key={p}>

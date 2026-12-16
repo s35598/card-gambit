@@ -1,0 +1,35 @@
+/** Achievements and Collection pages. */
+export const PAGES: Record<string, string> = {
+  'None yet': 'Henüz yok',
+  '{n} ({k} kinds)': '{n} ({k} çeşit)',
+  'Badges unlock as you play. Locked ones stay greyed with a hint — nothing blocks the table.':
+    'Rozetler oynadıkça açılır. Kilitli olanlar bir ipucuyla gri kalır; hiçbiri oyunu engellemez.',
+  '{n} / {total} unlocked': '{n} / {total} açıldı',
+  'Lifetime statistics': 'Tüm zamanların istatistikleri',
+  'Runs played': 'Oynanan oyun',
+  'Runs won': 'Kazanılan oyun',
+  'Highest ante': 'En yüksek ante',
+  'Bosses beaten': 'Yenilen boss',
+  'Favourite hand': 'Favori el',
+  'Wilds found': 'Bulunan joker',
+  'Achievement badges': 'Başarım rozetleri',
+  'Unknown {rarity} Wild Card': 'Bilinmeyen {rarity} Joker',
+  'You have held this Wild Card': 'Bu Jokere sahip oldun',
+  'Waits at the end of Ante 8.': "Ante 8'in sonunda bekliyor.",
+  'Not encountered yet.': 'Henüz karşılaşılmadı.',
+  'Final boss': 'Final boss',
+  Character: 'Karakter',
+  'Beaten ×{n}': 'Yenildi ×{n}',
+  Undefeated: 'Yenilmedi',
+  'Every Wild Card and boss you have run into. Spot one in the shop, a pack or on the blind board and it unlocks here.':
+    'Karşına çıkan tüm Jokerler ve bosslar. Mağazada, bir pakette ya da kör tahtasında birini gördüğünde burada açılır.',
+  'Wilds {n}/{total}': 'Joker {n}/{total}',
+  'Bosses {n}/{total}': 'Boss {n}/{total}',
+  'Collection sections': 'Koleksiyon bölümleri',
+  Bosses: 'Bosslar',
+  'Sort: {by}': 'Sırala: {by}',
+  Number: 'Numara',
+  Rarity: 'Nadirlik',
+  'Hover or long-press an unlocked Wild Card for its full rules.':
+    'Tüm kurallarını görmek için açılmış bir Jokerin üzerine gel ya da basılı tut.',
+};

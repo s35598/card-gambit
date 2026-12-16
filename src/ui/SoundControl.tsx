@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { getMusicSettings, onMusicChange, setMusicMuted, setMusicVolume, type MusicSettings } from '../audio/music';
 import { getSoundSettings, onSoundChange, setMuted, setVolume, sfx, type SoundSettings } from '../audio/sfx';
+import { t } from '../i18n/lang';
 
 export function useSoundSettings(): SoundSettings {
   return useSyncExternalStore(onSoundChange, getSoundSettings, getSoundSettings);
@@ -87,7 +88,9 @@ export function SoundControl() {
   const sfxPct = Math.round(sfxSettings.volume * 100);
   const musicOn = !music.muted;
   const anyOn = (sfxOn && sfxSettings.volume > 0) || (musicOn && music.volume > 0);
-  const label = anyOn ? `Sound on · SFX ${sfxPct}% · Music ${Math.round(music.volume * 100)}%` : 'Sound off';
+  const label = anyOn
+    ? t('Sound on · SFX {s}% · Music {m}%', { s: sfxPct, m: Math.round(music.volume * 100) })
+    : t('Sound off');
 
   return (
     <div className="sound-control" ref={root}>
@@ -95,7 +98,7 @@ export function SoundControl() {
         type="button"
         className={`btn btn-ghost btn-icon sound-btn ${open ? 'active' : ''}`}
         onClick={() => setOpen(!open)}
-        aria-label={`${label}. Sound settings`}
+        aria-label={`${label}. ${t('Sound settings')}`}
         aria-expanded={open}
         aria-controls={panelId}
         title={label}
@@ -103,9 +106,9 @@ export function SoundControl() {
         <SpeakerIcon on={anyOn} volume={Math.max(sfxSettings.volume, music.volume)} />
       </button>
       {open && (
-        <div className="sound-panel panel" id={panelId} role="group" aria-label="Sound settings">
+        <div className="sound-panel panel" id={panelId} role="group" aria-label={t('Sound settings')}>
           <label className="sound-row">
-            <span className="sound-label pixel">SFX</span>
+            <span className="sound-label pixel">{t('SFX')}</span>
             <button
               type="button"
               role="switch"
@@ -117,13 +120,13 @@ export function SoundControl() {
               }}
             >
               <span className="switch-knob" />
-              <span className="switch-text pixel">{sfxOn ? 'On' : 'Off'}</span>
+              <span className="switch-text pixel">{sfxOn ? t('On') : t('Off')}</span>
             </button>
           </label>
-          <VolumeRow label="SFX vol" value={sfxSettings.volume} disabled={!sfxOn} onChange={setVolume} />
+          <VolumeRow label={t('SFX vol')} value={sfxSettings.volume} disabled={!sfxOn} onChange={setVolume} />
 
           <label className="sound-row">
-            <span className="sound-label pixel">Music</span>
+            <span className="sound-label pixel">{t('Music')}</span>
             <button
               type="button"
               role="switch"
@@ -135,10 +138,10 @@ export function SoundControl() {
               }}
             >
               <span className="switch-knob" />
-              <span className="switch-text pixel">{musicOn ? 'On' : 'Off'}</span>
+              <span className="switch-text pixel">{musicOn ? t('On') : t('Off')}</span>
             </button>
           </label>
-          <VolumeRow label="Music vol" value={music.volume} disabled={!musicOn} onChange={setMusicVolume} />
+          <VolumeRow label={t('Music vol')} value={music.volume} disabled={!musicOn} onChange={setMusicVolume} />
         </div>
       )}
     </div>

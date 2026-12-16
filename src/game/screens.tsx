@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio/sfx';
-import { BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { blindDisplayName, BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { t } from '../i18n/lang';
 import { startDeckOf } from '../core/decks';
 import { upcomingBlinds } from '../core/game';
 import { blindTag, TAGS } from '../core/tags';
@@ -26,8 +27,8 @@ export function BlindSelect({ state, onStart, onSkip }: { state: GameState; onSt
         <span className="t-muted"> / {FINAL_ANTE}</span>
       </h2>
       {pending.length > 0 && (
-        <div className="pending-tags" aria-label="Tags waiting">
-          <span className="t-muted">Tags waiting:</span>
+        <div className="pending-tags" aria-label={t('Tags waiting')}>
+          <span className="t-muted">{t('Tags waiting:')}</span>
           {pending.map((id, i) => (
             <TagBadge key={`${id}-${i}`} id={id} size={33} />
           ))}
@@ -58,13 +59,13 @@ export function BlindSelect({ state, onStart, onSkip }: { state: GameState; onSt
                   <span>{boss ? boss.glyph : b.kind === 'small' ? 'S' : 'B'}</span>
                 </div>
               )}
-              <div className="blind-name pixel">{b.name}</div>
-              {boss ? <div className="blind-rule">{bossRuleText(b)}</div> : <div className="blind-rule t-muted">No special rule</div>}
+              <div className="blind-name pixel">{blindDisplayName(b)}</div>
+              {boss ? <div className="blind-rule">{bossRuleText(b)}</div> : <div className="blind-rule t-muted">{t('No special rule')}</div>}
               <div className="blind-target">
-                <span className="t-muted">Score at least</span>
+                <span className="t-muted">{t('Score at least')}</span>
                 <span className="pixel">{fmtInt(b.target)}</span>
               </div>
-              <div className="blind-reward t-money">Reward: ${b.reward}</div>
+              <div className="blind-reward t-money">{t('Reward: ${n}', { n: b.reward })}</div>
               {tag && (
                 <div className="blind-skip-tag" style={{ '--tag': tag.color } as CSSProperties}>
                   <TagBadge id={tag.id} size={36} />
@@ -77,31 +78,33 @@ export function BlindSelect({ state, onStart, onSkip }: { state: GameState; onSt
               {status === 'current' && (
                 <div className="blind-actions">
                   <button type="button" className="btn btn-crimson btn-lg" onClick={onStart} autoFocus>
-                    Play
+                    {t('Play')}
                   </button>
                   {tag && (
                     <button
                       type="button"
                       className="btn btn-ghost blind-skip-btn"
                       onClick={onSkip}
-                      title="No reward, no cash-out, no shop. Take the tag instead."
+                      title={t('No reward, no cash-out, no shop. Take the tag instead.')}
                     >
-                      Skip
+                      {t('Skip')}
                     </button>
                   )}
                 </div>
               )}
               {status === 'done' && (
-                <div className="blind-status pixel">{state.skippedBlinds?.includes(i) ? 'Skipped' : 'Defeated'}</div>
+                <div className="blind-status pixel">{state.skippedBlinds?.includes(i) ? t('Skipped') : t('Defeated')}</div>
               )}
-              {status === 'later' && <div className="blind-status t-muted pixel">Up next</div>}
+              {status === 'later' && <div className="blind-status t-muted pixel">{t('Up next')}</div>}
             </div>
           );
         })}
       </div>
       <p className="screen-hint t-muted">
-        Beat every blind to clear the ante. Skipping a Small or Big Blind gives up its reward and the shop after it, but
-        earns its tag. Clear the boss of Ante {FINAL_ANTE} to win the run.
+        {t(
+          'Beat every blind to clear the ante. Skipping a Small or Big Blind gives up its reward and the shop after it, but earns its tag. Clear the boss of Ante {n} to win the run.',
+          { n: FINAL_ANTE },
+        )}
       </p>
     </div>
   );
@@ -113,7 +116,7 @@ export function CashoutScreen({ state, onCashOut }: { state: GameState; onCashOu
   return (
     <div className="screen cashout">
       <div className="panel cashout-panel">
-        <h2>{state.notice ? 'Saved by the Phoenix!' : 'Blind cleared!'}</h2>
+        <h2>{state.notice ? t('Saved by the Phoenix!') : t('Blind cleared!')}</h2>
         {state.notice && <p className="t-muted">{state.notice}</p>}
         {state.sealNote && <p className="cashout-seal">{state.sealNote}</p>}
         <div className="cashout-lines">
@@ -131,7 +134,7 @@ export function CashoutScreen({ state, onCashOut }: { state: GameState; onCashOu
           style={{ animationDelay: `${0.2 + lines.length * 0.25}s` }}
           autoFocus
         >
-          Cash out ${total}
+          {t('Cash out ${n}', { n: total })}
         </button>
       </div>
     </div>
@@ -175,11 +178,14 @@ export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenPro
       <div className="end-dim" aria-hidden />
       <div className="modal-backdrop end-backdrop">
         <div className={`modal panel end-screen ${won ? 'won' : 'lost'}`} role="dialog" aria-labelledby="end-title">
-          <h1 id="end-title">{won ? 'The House Falls!' : 'Busted!'}</h1>
+          <h1 id="end-title">{won ? t('The House Falls!') : t('Busted!')}</h1>
           <p className="end-sub">
             {won
-              ? `You beat all ${FINAL_ANTE} antes. Keep going in Endless mode or start fresh.`
-              : `Your run ended on ${state.round?.blind.name ?? 'a blind'} in Ante ${state.ante}.`}
+              ? t('You beat all {n} antes. Keep going in Endless mode or start fresh.', { n: FINAL_ANTE })
+              : t('Your run ended on {blind} in Ante {n}.', {
+                  blind: state.round ? blindDisplayName(state.round.blind) : t('a blind'),
+                  n: state.ante,
+                })}
           </p>
           {bossQuote && (
             <div className="end-boss-quote" style={{ '--boss': BOSSES[bossQuote.boss].color } as CSSProperties}>
@@ -197,30 +203,30 @@ export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenPro
           )}
           <div className="end-stats">
             <div>
-              <span className="sb-label">Ante reached</span>
+              <span className="sb-label">{t('Ante reached')}</span>
               <span className="pixel">{state.ante}</span>
             </div>
             <div>
-              <span className="sb-label">Best hand</span>
+              <span className="sb-label">{t('Best hand')}</span>
               <span className="pixel t-mult">{fmtInt(state.stats.bestHand)}</span>
               <span className="t-muted">
                 {state.stats.bestHandType ? HAND_INFO[state.stats.bestHandType].name : '-'}
               </span>
             </div>
             <div>
-              <span className="sb-label">Hands played</span>
+              <span className="sb-label">{t('Hands played')}</span>
               <span className="pixel">{state.stats.handsPlayed}</span>
             </div>
             <div>
-              <span className="sb-label">Favorite hand</span>
+              <span className="sb-label">{t('Favorite hand')}</span>
               <span className="pixel t-chips">{favorite ? HAND_INFO[favorite[0]].name : '-'}</span>
             </div>
             <div>
-              <span className="sb-label">Money earned</span>
+              <span className="sb-label">{t('Money earned')}</span>
               <span className="pixel t-money">${state.stats.moneyEarned}</span>
             </div>
             <div>
-              <span className="sb-label">Cards discarded</span>
+              <span className="sb-label">{t('Cards discarded')}</span>
               <span className="pixel">{state.stats.cardsDiscarded}</span>
             </div>
           </div>
@@ -232,23 +238,23 @@ export function EndScreen({ state, onNewRun, onReplay, onEndless }: EndScreenPro
             </div>
           )}
           <div className="end-seed">
-            Seed <span className="pixel">{state.seed}</span>
+            {t('Seed')} <span className="pixel">{state.seed}</span>
             <span className="t-muted">· {startDeckOf(state).name}</span>
             <button type="button" className="btn btn-ghost btn-sm" onClick={copy}>
-              {copied ? 'Copied!' : 'Copy'}
+              {copied ? t('Copied!') : t('Copy')}
             </button>
           </div>
           <div className="end-actions">
             {won && (
               <button type="button" className="btn btn-gold btn-lg" onClick={onEndless}>
-                Endless mode
+                {t('Endless mode')}
               </button>
             )}
             <button type="button" className="btn btn-teal btn-lg" onClick={onReplay}>
-              Replay seed
+              {t('Replay seed')}
             </button>
             <button type="button" className="btn btn-crimson btn-lg" onClick={onNewRun} autoFocus>
-              New run
+              {t('New run')}
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { HAND_INFO, HAND_TYPES, handBase } from '../core/hands';
 import type { GameState } from '../core/types';
 import { PlayingCard } from '../ui/PlayingCard';
 import { SuitIcon } from '../ui/SuitIcon';
+import { t } from '../i18n/lang';
 
 const SUIT_ORDER = { S: 0, H: 1, C: 2, D: 3 };
 
@@ -23,7 +24,7 @@ function Modal({ title, onClose, children, className = '' }: { title: string; on
       <div className={`modal panel ${className}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label={t('Close')}>
             ✕
           </button>
         </div>
@@ -38,11 +39,11 @@ export function DeckView({ state, onClose }: { state: GameState; onClose: () => 
   const inRound = !!state.round;
   const pile = state.deck.filter((c) => remaining.has(c.id));
   return (
-    <Modal title={inRound ? `Draw pile: ${pile.length} of ${state.deck.length}` : `Your deck: ${state.deck.length} cards`} onClose={onClose} className="deck-modal">
+    <Modal title={inRound ? t('Draw pile: {n} of {total}', { n: pile.length, total: state.deck.length }) : t('Your deck: {n} cards', { n: state.deck.length })} onClose={onClose} className="deck-modal">
       <p className="t-muted">
         {inRound
-          ? 'Bright cards are still in the draw pile, so these are exactly the cards the Odds Lab draws from. Dimmed cards are in your hand or already used.'
-          : 'Enhance, shred and copy cards in the shop to shape your odds.'}
+          ? t('Bright cards are still in the draw pile, so these are exactly the cards the Odds Lab draws from. Dimmed cards are in your hand or already used.')
+          : t('Enhance, shred and copy cards in the shop to shape your odds.')}
       </p>
       <div className="deck-counts">
         {SUITS.map((s) => (
@@ -75,14 +76,14 @@ export function DeckView({ state, onClose }: { state: GameState; onClose: () => 
 
 export function RunInfo({ state, onClose }: { state: GameState; onClose: () => void }) {
   return (
-    <Modal title="Run info" onClose={onClose} className="info-modal">
+    <Modal title={t('Run info')} onClose={onClose} className="info-modal">
       <table className="levels">
         <thead>
           <tr>
-            <th>Hand</th>
-            <th>Lv</th>
-            <th>Chips × Mult</th>
-            <th>Played</th>
+            <th>{t('Hand')}</th>
+            <th>{t('Lv')}</th>
+            <th>{t('Chips × Mult')}</th>
+            <th>{t('Played')}</th>
           </tr>
         </thead>
         <tbody>
@@ -103,15 +104,13 @@ export function RunInfo({ state, onClose }: { state: GameState; onClose: () => v
         </tbody>
       </table>
       <div className="info-rules">
-        <h3>Rules of the table</h3>
+        <h3>{t('Rules of the table')}</h3>
         <ul>
-          <li>Score = (hand chips + chips of scoring cards + bonuses) × Mult.</li>
-          <li>Only the cards that form the hand score; kickers don’t.</li>
-          <li>Wild Cards trigger left to right, so put +Mult before ×Mult. Drag them to reorder.</li>
-          <li>
-            Interest: $1 per $5 held at the end of a round, up to ${interestCap(state)}.
-          </li>
-          <li>Unused hands pay $1 each when you clear a blind.</li>
+          <li>{t('Score = (hand chips + chips of scoring cards + bonuses) × Mult.')}</li>
+          <li>{t('Only the cards that form the hand score; kickers don’t.')}</li>
+          <li>{t('Wild Cards trigger left to right, so put +Mult before ×Mult. Drag them to reorder.')}</li>
+          <li>{t('Interest: $1 per $5 held at the end of a round, up to ${n}.', { n: interestCap(state) })}</li>
+          <li>{t('Unused hands pay $1 each when you clear a blind.')}</li>
         </ul>
       </div>
     </Modal>

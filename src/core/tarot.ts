@@ -1,5 +1,6 @@
 import { RANKS, SUIT_NAME, type Card, type Enhancement, type Rank } from './cards';
 import type { Rng } from './rng';
+import { t } from '../i18n/lang';
 import type { ConsumableId } from './types';
 
 /**
@@ -196,9 +197,12 @@ export function rollTarot(rng: Rng, taken: Set<TarotId> = new Set()): TarotId {
 /** Short hint on what to select, for the Use button. */
 export function tarotSelectHint(def: TarotDef): string {
   if (def.maxCards === 0) return '';
-  if (def.minCards === def.maxCards) return `Select ${def.minCards} card${def.minCards > 1 ? 's' : ''} in hand`;
-  if (def.minCards <= 1) return `Select up to ${def.maxCards} cards in hand`;
-  return `Select ${def.minCards} to ${def.maxCards} cards in hand`;
+  if (def.minCards === def.maxCards)
+    return def.minCards > 1
+      ? t('Select {n} cards in hand', { n: def.minCards })
+      : t('Select {n} card in hand', { n: def.minCards });
+  if (def.minCards <= 1) return t('Select up to {n} cards in hand', { n: def.maxCards });
+  return t('Select {min} to {max} cards in hand', { min: def.minCards, max: def.maxCards });
 }
 
 function nextRank(rank: Rank): Rank {
@@ -213,24 +217,24 @@ function nextRank(rank: Rank): Rank {
 export function transformCards(def: TarotDef, cards: Card[]): string {
   if (def.enhancement) {
     for (const c of cards) c.enhancement = def.enhancement;
-    return `${cards.length} card${cards.length > 1 ? 's' : ''} enhanced`;
+    return cards.length > 1 ? t('{n} cards enhanced', { n: cards.length }) : t('{n} card enhanced', { n: cards.length });
   }
   switch (def.id) {
     case 'the_painter': {
       const suit = cards[0].suit;
       for (const c of cards.slice(1)) c.suit = suit;
-      return `Painted ${SUIT_NAME[suit]}`;
+      return t('Painted {suit}', { suit: SUIT_NAME[suit] });
     }
     case 'the_ladder':
       for (const c of cards) c.rank = nextRank(c.rank);
-      return 'Ranks raised';
+      return t('Ranks raised');
     case 'the_mirror': {
       const [left, right] = cards;
       left.rank = right.rank;
       left.suit = right.suit;
       if (right.enhancement) left.enhancement = right.enhancement;
       else delete left.enhancement;
-      return 'Card copied';
+      return t('Card copied');
     }
     default:
       return '';

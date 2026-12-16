@@ -7,6 +7,7 @@ import { MiniCard } from '../ui/MiniCard';
 import { PlayingCard } from '../ui/PlayingCard';
 import type { EquityRequest, EquityResponse } from '../workers/equity.worker';
 import '../styles/lab.css';
+import { getLang, numberLocale, t } from '../i18n/lang';
 
 type Slot = number | null;
 type Target = { kind: 'player'; player: number; slot: number } | { kind: 'board'; slot: number };
@@ -39,11 +40,14 @@ const SHORT_RANK = '23456789TJQKA';
 
 const isCard = (c: Slot): c is number => c !== null;
 const codes = (s: string) => parseCards(s).map(cardIndex);
-const pct = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
-const fmt = (n: number) => n.toLocaleString('en-US');
+const pct = (x: number, digits = 1) => {
+  const v = (x * 100).toFixed(digits);
+  return getLang() === 'tr' ? `%${v.replace('.', ',')}` : `${v}%`;
+};
+const fmt = (n: number) => n.toLocaleString(numberLocale());
 const cardName = (c: number) => {
   const card = indexToCard(c);
-  return `${rankName(card.rank)} of ${SUIT_NAME[card.suit]}`;
+  return t('{rank} of {suit}', { rank: rankName(card.rank), suit: SUIT_NAME[card.suit] });
 };
 
 function emptySetup(players: number): Setup {
@@ -99,7 +103,7 @@ function holeLabel(hole: number[]): string {
 }
 
 function madeHand(hole: Slot[], board: number[]): string {
-  if (!hole.every(isCard)) return hole.some(isCard) ? 'One card random' : 'Random hand';
+  if (!hole.every(isCard)) return hole.some(isCard) ? t('One card random') : t('Random hand');
   if (board.length < 3) return holeLabel(hole);
   return HAND_INFO[pokerCategory(pokerValue([...hole, ...board]))].name;
 }
@@ -224,18 +228,19 @@ export default function HoldemPage() {
   return (
     <div className="page lab-page eq-page">
       <header className="lab-hero">
-        <h1>Hold&apos;em Equity Lab</h1>
+        <h1>{t("Hold'em Equity Lab")}</h1>
         <p className="lab-lede">
-          Set the hole cards and board, and watch each hand&apos;s share of the pot converge live. Leave a slot empty to
-          deal it at random in every trial. Exact enumeration kicks in automatically when the runouts are few enough.
+          {t(
+            "Set the hole cards and board, and watch each hand's share of the pot converge live. Leave a slot empty to deal it at random in every trial. Exact enumeration kicks in automatically when the runouts are few enough.",
+          )}
         </p>
       </header>
 
-      <section className="panel eq-toolbar" aria-label="Setup">
+      <section className="panel eq-toolbar" aria-label={t('Setup')}>
         <div className="eq-toolbar-row">
           <div className="eq-field">
-            <span className="eq-label">Players</span>
-            <div className="seg" role="group" aria-label="Number of players">
+            <span className="eq-label">{t('Players')}</span>
+            <div className="seg" role="group" aria-label={t('Number of players')}>
               {Array.from({ length: MAX_PLAYERS - 1 }, (_, i) => i + 2).map((n) => (
                 <button
                   key={n}
@@ -249,8 +254,8 @@ export default function HoldemPage() {
             </div>
           </div>
           <div className="eq-field">
-            <span className="eq-label">Trials</span>
-            <div className="seg" role="group" aria-label="Monte Carlo trials">
+            <span className="eq-label">{t('Trials')}</span>
+            <div className="seg" role="group" aria-label={t('Monte Carlo trials')}>
               {ITERATION_OPTIONS.map((n) => (
                 <button
                   key={n}
@@ -265,15 +270,15 @@ export default function HoldemPage() {
           </div>
           <div className="eq-toolbar-actions">
             <button className="btn btn-ghost btn-sm" onClick={() => setNonce((n) => n + 1)}>
-              Rerun
+              {t('Rerun')}
             </button>
             <button className="btn btn-crimson btn-sm" onClick={() => setSetup(emptySetup(playerCount))}>
-              Clear all
+              {t('Clear all')}
             </button>
           </div>
         </div>
         <div className="eq-presets">
-          <span className="eq-label">Presets</span>
+          <span className="eq-label">{t('Presets')}</span>
           {PRESETS.map((p) => (
             <button
               key={p.label}
@@ -283,21 +288,21 @@ export default function HoldemPage() {
                 setTarget(null);
               }}
             >
-              {p.label}
+              {t(p.label)}
             </button>
           ))}
         </div>
       </section>
 
-      <section className="eq-table" aria-label="Board">
+      <section className="eq-table" aria-label={t('Board')}>
         <div className="eq-table-head">
-          <span className="eq-street pixel">{street}</span>
+          <span className="eq-street pixel">{t(street)}</span>
           <div className="eq-table-actions">
             <button className="btn btn-teal btn-sm" onClick={dealNextStreet} disabled={board.length === 5}>
-              Deal {board.length < 3 ? 'flop' : board.length === 3 ? 'turn' : 'river'}
+              {t('Deal {street}', { street: t(board.length < 3 ? 'flop' : board.length === 3 ? 'turn' : 'river') })}
             </button>
             <button className="btn btn-ghost btn-sm" onClick={clearBoard} disabled={board.length === 0}>
-              Clear board
+              {t('Clear board')}
             </button>
           </div>
         </div>
@@ -311,7 +316,7 @@ export default function HoldemPage() {
                 label={`${STREETS[i]} card`}
                 placeholder="+"
               />
-              <span className="eq-slot-label">{i === 0 || i >= 3 ? STREETS[i] : '\u00a0'}</span>
+              <span className="eq-slot-label">{i === 0 || i >= 3 ? t(STREETS[i]) : '\u00a0'}</span>
             </div>
           ))}
         </div>
@@ -326,17 +331,21 @@ export default function HoldemPage() {
             {equity.error
               ? equity.error
               : equity.pending || !showResults
-                ? 'Shuffling…'
+                ? t('Shuffling…')
                 : result.exact
-                  ? `Exact: all ${fmt(result.trials)} runouts enumerated`
-                  : `Monte Carlo: ${fmt(result.trials)} / ${fmt(equity.total)} trials · ±${pct(1.96 * stdErr, 2)} (95%)`}
+                  ? t('Exact: all {n} runouts enumerated', { n: fmt(result.trials) })
+                  : t('Monte Carlo: {n} / {total} trials · ±{err} (95%)', {
+                      n: fmt(result.trials),
+                      total: fmt(equity.total),
+                      err: pct(1.96 * stdErr, 2),
+                    })}
           </span>
         </div>
       </section>
 
       <section
         className="eq-players"
-        aria-label="Players"
+        aria-label={t('Players')}
         style={{ '--cols': playerCount <= 4 ? playerCount : 3 } as CSSProperties}
       >
         {setup.players.map((hole, p) => {
@@ -349,8 +358,8 @@ export default function HoldemPage() {
               style={{ '--accent': ACCENTS[p] } as CSSProperties}
             >
               <header className="eq-player-head">
-                <span className="eq-player-name pixel">{p === 0 ? 'P1 · Hero' : `P${p + 1}`}</span>
-                {leader && <span className="eq-leader-tag pixel">Leader</span>}
+                <span className="eq-player-name pixel">{p === 0 ? t('P1 · Hero') : `P${p + 1}`}</span>
+                {leader && <span className="eq-leader-tag pixel">{t('Leader')}</span>}
                 <span className="eq-player-hand">{madeHand(hole, board)}</span>
               </header>
               <div className="eq-player-body">
@@ -361,7 +370,7 @@ export default function HoldemPage() {
                       card={c}
                       active={target?.kind === 'player' && target.player === p && target.slot === s}
                       onOpen={() => setTarget({ kind: 'player', player: p, slot: s })}
-                      label={`Player ${p + 1} card ${s + 1}`}
+                      label={t('Player {p} card {c}', { p: p + 1, c: s + 1 })}
                       placeholder="?"
                     />
                   ))}
@@ -369,8 +378,8 @@ export default function HoldemPage() {
                 <div className="eq-stats">
                   <div className="eq-equity pixel">{stats ? pct(stats.equity) : '--'}</div>
                   <div className="eq-wt">
-                    <span>Win {stats ? pct(stats.win) : '--'}</span>
-                    <span>Tie {stats ? pct(stats.tie) : '--'}</span>
+                    <span>{t('Win')} {stats ? pct(stats.win) : '--'}</span>
+                    <span>{t('Tie')} {stats ? pct(stats.tie) : '--'}</span>
                   </div>
                 </div>
               </div>
@@ -379,14 +388,14 @@ export default function HoldemPage() {
               </div>
               <div className="eq-player-actions">
                 <button className="btn btn-ghost btn-sm" onClick={() => randomizePlayer(p)}>
-                  Random hand
+                  {t('Random hand')}
                 </button>
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() => setSetup((s) => ({ ...s, players: s.players.map((h, i) => (i === p ? [null, null] : h)) }))}
                   disabled={!hole.some(isCard)}
                 >
-                  Clear
+                  {t('Clear')}
                 </button>
               </div>
             </article>
@@ -394,25 +403,25 @@ export default function HoldemPage() {
         })}
       </section>
 
-      <section className="eq-analysis" aria-label="Outs and pot odds">
-        <h2 className="eq-analysis-title">Outs and pot odds</h2>
+      <section className="eq-analysis" aria-label={t('Outs and pot odds')}>
+        <h2 className="eq-analysis-title">{t('Outs and pot odds')}</h2>
         <OutsPanel outs={outs} street={street} />
         <div className="panel eq-pot">
-          <div className="panel-title">Pot odds</div>
+          <div className="panel-title">{t('Pot odds')}</div>
           <div className="eq-pot-inputs">
             <label className="eq-input">
-              <span className="eq-label">Pot size</span>
+              <span className="eq-label">{t('Pot size')}</span>
               <input className="input" type="number" min={0} inputMode="decimal" value={pot} onChange={(e) => setPot(e.target.value)} />
             </label>
             <label className="eq-input">
-              <span className="eq-label">To call</span>
+              <span className="eq-label">{t('To call')}</span>
               <input className="input" type="number" min={0} inputMode="decimal" value={call} onChange={(e) => setCall(e.target.value)} />
             </label>
           </div>
           <PotOdds pot={potNum} call={callNum} equity={heroEquity} multiway={playerCount > 2} />
         </div>
         <div className="panel eq-dist">
-          <div className="panel-title">Hero&apos;s final hand</div>
+          <div className="panel-title">{t('Hero’s final hand')}</div>
           {showResults ? (
             <ul className="eq-dist-list">
               {HAND_TYPES.map((type, i) => {
@@ -430,14 +439,18 @@ export default function HoldemPage() {
               })}
             </ul>
           ) : (
-            <p className="t-muted">Waiting for results…</p>
+            <p className="t-muted">{t('Waiting for results…')}</p>
           )}
         </div>
       </section>
 
       {target && (
         <CardPicker
-          title={target.kind === 'board' ? `${STREETS[target.slot]} card` : `Player ${target.player + 1} · card ${target.slot + 1}`}
+          title={
+            target.kind === 'board'
+              ? t('{street} card', { street: t(STREETS[target.slot]) })
+              : t('Player {p} · card {c}', { p: target.player + 1, c: target.slot + 1 })
+          }
           used={used}
           current={slotAt(setup, target)}
           onPick={pick}
@@ -468,14 +481,14 @@ function CardSlot({
 }) {
   if (card === null) {
     return (
-      <button className={`eq-slot-empty ${active ? 'is-active' : ''}`} onClick={onOpen} aria-label={`${label}: empty, pick a card`}>
+      <button className={`eq-slot-empty ${active ? 'is-active' : ''}`} onClick={onOpen} aria-label={t('{label}: empty, pick a card', { label })}>
         <span className="pixel">{placeholder}</span>
       </button>
     );
   }
   return (
     <div className={`eq-slot-card ${active ? 'is-active' : ''}`}>
-      <PlayingCard card={indexToCard(card)} tilt={false} onClick={onOpen} title={`${label}: ${cardName(card)} (click to change)`} />
+      <PlayingCard card={indexToCard(card)} tilt={false} onClick={onOpen} title={t('{label}: {card} (click to change)', { label, card: cardName(card) })} />
     </div>
   );
 }
@@ -511,7 +524,7 @@ function CardPicker({
         <div className="eq-picker-head">
           <div className="panel-title">{title}</div>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>
-            Done
+            {t('Done')}
           </button>
         </div>
         <div className="eq-picker-grid">
@@ -525,7 +538,7 @@ function CardPicker({
                   className={`eq-pick ${idx === current ? 'is-current' : ''}`}
                   disabled={taken}
                   onClick={() => onPick(idx)}
-                  aria-label={`${cardName(idx)}${taken ? ' (in use)' : ''}`}
+                  aria-label={`${cardName(idx)}${taken ? ` ${t('(in use)')}` : ''}`}
                 >
                   <MiniCard card={idx} />
                 </button>
@@ -535,11 +548,11 @@ function CardPicker({
         </div>
         <div className="eq-picker-actions">
           <button className="btn btn-teal btn-sm" onClick={onRandom}>
-            Random card
+            {t('Random card')}
           </button>
           {current !== null && (
             <button className="btn btn-crimson btn-sm" onClick={onClear}>
-              Remove card
+              {t('Remove card')}
             </button>
           )}
         </div>
@@ -552,13 +565,13 @@ function OutsPanel({ outs, street }: { outs: OutsResult | null; street: string }
   if (!outs) {
     return (
       <div className="panel eq-outs">
-        <div className="panel-title">Hero&apos;s outs</div>
+        <div className="panel-title">{t('Hero’s outs')}</div>
         <p className="t-muted">
           {street === 'Flop' || street === 'Turn'
-            ? 'Outs are counted card by card, so every hole card has to be known. Fill in the empty slots (or press Random hand).'
+            ? t('Outs are counted card by card, so every hole card has to be known. Fill in the empty slots (or press Random hand).')
             : street === 'River'
-              ? 'The river is out, so there is nothing left to draw: the equity above is final.'
-              : 'Outs are counted on the flop and the turn. Deal a flop to see which cards would rescue the hero.'}
+              ? t('The river is out, so there is nothing left to draw: the equity above is final.')
+              : t('Outs are counted on the flop and the turn. Deal a flop to see which cards would rescue the hero.')}
         </p>
       </div>
     );
@@ -566,24 +579,40 @@ function OutsPanel({ outs, street }: { outs: OutsResult | null; street: string }
   const next = outs.street === 'flop' ? 'turn' : 'river';
   const count = outs.outs.length;
   const rows: { label: string; next: number; river: number | null; note: string }[] = [
-    { label: 'Exact, hero’s view', next: outs.nextCard, river: outs.byRiver, note: `${outs.unseen} unseen` },
-    { label: 'Exact, all hands up', next: outs.knownNextCard, river: outs.knownByRiver, note: `${outs.live} live` },
-    { label: 'Rule of 2 and 4', next: outs.rule.nextCard, river: outs.rule.byRiver, note: `${count} × 2% / 4%` },
+    { label: t('Exact, hero’s view'), next: outs.nextCard, river: outs.byRiver, note: t('{n} unseen', { n: outs.unseen }) },
+    { label: t('Exact, all hands up'), next: outs.knownNextCard, river: outs.knownByRiver, note: t('{n} live', { n: outs.live }) },
+    { label: t('Rule of 2 and 4'), next: outs.rule.nextCard, river: outs.rule.byRiver, note: `${count} × ${pct(0.02, 0)} / ${pct(0.04, 0)}` },
   ];
 
   return (
     <div className="panel eq-outs">
-      <div className="panel-title">Hero&apos;s outs</div>
+      <div className="panel-title">{t('Hero’s outs')}</div>
       <p className="eq-outs-headline">
+        {getLang() === 'tr' ? (
+          <>
+            Kahraman {outs.street === 'flop' ? 'flopta' : 'turnde'}{' '}
+            <strong className={outs.status === 'behind' ? 't-mult' : outs.status === 'ahead' ? 't-chips' : 't-money'}>
+              {outs.status === 'behind' ? 'geride' : outs.status === 'ahead' ? 'önde' : 'berabere'}
+            </strong>
+            .{' '}
+          </>
+        ) : (
+          <>
         Hero is <strong className={outs.status === 'behind' ? 't-mult' : outs.status === 'ahead' ? 't-chips' : 't-money'}>{outs.status}</strong>{' '}
         on the {outs.street}.{' '}
+          </>
+        )}
         {outs.status === 'ahead'
-          ? 'No outs needed: here are the cards that would flip the lead.'
+          ? t('No outs needed: here are the cards that would flip the lead.')
           : outs.status === 'tied'
-            ? `${count} card${count === 1 ? '' : 's'} would put the hero ahead outright.`
+            ? count === 1
+              ? t('{n} card would put the hero ahead outright.', { n: count })
+              : t('{n} cards would put the hero ahead outright.', { n: count })
             : count
-              ? `${count} card${count === 1 ? '' : 's'} on the ${next} would put the hero level or ahead.`
-              : `No single ${next} card saves the hero.`}
+              ? count === 1
+                ? t('{n} card on the {street} would put the hero level or ahead.', { n: count, street: t(next) })
+                : t('{n} cards on the {street} would put the hero level or ahead.', { n: count, street: t(next) })
+              : t('No single {street} card saves the hero.', { street: t(next) })}
       </p>
       {outs.status !== 'ahead' && (
         <div className="eq-outs-cards">
@@ -610,8 +639,8 @@ function OutsPanel({ outs, street }: { outs: OutsResult | null; street: string }
           <thead>
             <tr>
               <th />
-              <th>Next card</th>
-              <th>{outs.street === 'flop' ? 'By the river' : '\u00a0'}</th>
+              <th>{t('Next card')}</th>
+              <th>{outs.street === 'flop' ? t('By the river') : '\u00a0'}</th>
             </tr>
           </thead>
           <tbody>
@@ -630,8 +659,13 @@ function OutsPanel({ outs, street }: { outs: OutsResult | null; street: string }
       )}
       <p className="eq-note">
         {outs.status === 'ahead'
-          ? `The hero dodges them on the next card ${pct(1 - outs.dangerCards.length / outs.live)} of the time (with all hands face up).`
-          : `At the table you can't see your opponents' cards, so you divide by the ${outs.unseen} cards you haven't seen. With every hand face up only ${outs.live} can come. "By the river" means at least one out in the next two cards; the equity above is the full story, including runner-runner hands and outs that get outdrawn.`}
+          ? t('The hero dodges them on the next card {p} of the time (with all hands face up).', {
+              p: pct(1 - outs.dangerCards.length / outs.live),
+            })
+          : t(
+              'At the table you can’t see your opponents’ cards, so you divide by the {unseen} cards you haven’t seen. With every hand face up only {live} can come. “By the river” means at least one out in the next two cards; the equity above is the full story, including runner-runner hands and outs that get outdrawn.',
+              { unseen: outs.unseen, live: outs.live },
+            )}
       </p>
     </div>
   );
@@ -640,7 +674,7 @@ function OutsPanel({ outs, street }: { outs: OutsResult | null; street: string }
 function PotOdds({ pot, call, equity, multiway }: { pot: number; call: number; equity: number | null; multiway: boolean }) {
   const need = requiredEquity(pot, call);
   if (call <= 0) {
-    return <p className="t-muted">Enter an amount to call. Checking is free, so any equity is enough.</p>;
+    return <p className="t-muted">{t('Enter an amount to call. Checking is free, so any equity is enough.')}</p>;
   }
   const ratio = pot / call;
   const ev = equity === null ? null : callEV(equity, pot, call);
@@ -653,15 +687,15 @@ function PotOdds({ pot, call, equity, multiway }: { pot: number; call: number; e
       </div>
       <dl className="eq-pot-stats">
         <div>
-          <dt>Required</dt>
+          <dt>{t('Required')}</dt>
           <dd className="t-money">{pct(need)}</dd>
         </div>
         <div>
-          <dt>Hero equity</dt>
+          <dt>{t('Hero equity')}</dt>
           <dd className="t-chips">{equity === null ? '--' : pct(equity)}</dd>
         </div>
         <div>
-          <dt>EV of call</dt>
+          <dt>{t('EV of call')}</dt>
           <dd className={ev !== null && ev < 0 ? 't-mult' : 't-chips'}>
             {ev === null ? '--' : `${ev >= 0 ? '+' : '−'}${Math.abs(ev).toFixed(1)}`}
           </dd>
@@ -669,9 +703,23 @@ function PotOdds({ pot, call, equity, multiway }: { pot: number; call: number; e
       </dl>
       {verdict && (
         <div className={`eq-verdict is-${verdict} pixel`}>
-          {verdict === 'good' ? 'Profitable call' : verdict === 'bad' ? 'Unprofitable call' : 'Break-even call'}
+          {verdict === 'good' ? t('Profitable call') : verdict === 'bad' ? t('Unprofitable call') : t('Break-even call')}
         </div>
       )}
+      {getLang() === 'tr' ? (
+        <p className="eq-note">
+          {fmt(pot)} fişlik bir potu kazanmak için {fmt(call)} riske atıyorsun: pot oranı {ratio.toFixed(ratio < 10 ? 1 : 0).replace('.', ',')}{' '}
+          / 1. Call, zamanın {fmt(call)} ÷ ({fmt(pot)} + {fmt(call)}) = {pct(need)} kadarında kazanınca başa baş olur.
+          {equity !== null && (
+            <>
+              {' '}
+              Kahraman potun {pct(equity)} kadarını kazanıyor{multiway ? ' (bütün masaya karşı)' : ''}, yani her call ortalamada{' '}
+              {Math.abs(ev!).toFixed(1).replace('.', ',')} fiş {ev! >= 0 ? 'kazandırır' : 'kaybettirir'} ({pct(equity)} × {fmt(pot)} −{' '}
+              {pct(1 - equity)} × {fmt(call)}). Bu, kartların başka bahis olmadan açıldığını varsayar.
+            </>
+          )}
+        </p>
+      ) : (
       <p className="eq-note">
         You risk {fmt(call)} to win a pot of {fmt(pot)}: pot odds of {ratio.toFixed(ratio < 10 ? 1 : 0)} to 1. Calling breaks
         even when you win {fmt(call)} ÷ ({fmt(pot)} + {fmt(call)}) = {pct(need)} of the time.
@@ -684,6 +732,7 @@ function PotOdds({ pot, call, equity, multiway }: { pot: number; call: number; e
           </>
         )}
       </p>
+      )}
     </div>
   );
 }

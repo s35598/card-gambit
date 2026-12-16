@@ -9,6 +9,7 @@ import { TAGS, type TagId } from '../core/tags';
 import type { ConsumableId, PackId, ServiceId, WildEdition, WildInstance } from '../core/types';
 import { wildSellValue, type WildDef } from '../core/wildcards';
 import { RichText } from './RichText';
+import { t } from '../i18n/lang';
 
 /** Shared look for every card tooltip: title, kind line, rule lines, optional footnote. */
 function TipShell({
@@ -43,8 +44,8 @@ export interface PlayingCardTipInfo {
 export function PlayingCardTip({ card, debuffed, frozen, faceDown }: { card: Card } & PlayingCardTipInfo) {
   if (faceDown) {
     return (
-      <TipShell title="Hidden card" kind="Face down">
-        <div className="tip-line">The boss turned this card over. You can still play it.</div>
+      <TipShell title={t('Hidden card')} kind={t('Face down')}>
+        <div className="tip-line">{t('The boss turned this card over. You can still play it.')}</div>
       </TipShell>
     );
   }
@@ -52,12 +53,12 @@ export function PlayingCardTip({ card, debuffed, frozen, faceDown }: { card: Car
   const chips = cardChips(card.rank);
   return (
     <TipShell
-      title={`${rankName(card.rank)} of ${SUIT_NAME[card.suit]} ${SUIT_SYMBOL[card.suit]}`}
-      kind={enh ? `${enh.name} card` : isFace(card.rank) ? 'Face card' : 'Playing card'}
+      title={`${t('{rank} of {suit}', { rank: rankName(card.rank), suit: SUIT_NAME[card.suit] })} ${SUIT_SYMBOL[card.suit]}`}
+      kind={enh ? t('{name} card', { name: enh.name }) : isFace(card.rank) ? t('Face card') : t('Playing card')}
       kindClass={enh ? `enh-${card.enhancement}` : ''}
     >
       <div className="tip-line">
-        <RichText text={`Scores [c:+${chips} Chips]`} />
+        <RichText text={t('Scores [c:+{n} Chips]', { n: chips })} />
       </div>
       {enh && (
         <div className="tip-line tip-enh" style={{ '--enh': enh.color } as CSSProperties}>
@@ -69,8 +70,8 @@ export function PlayingCardTip({ card, debuffed, frozen, faceDown }: { card: Car
           <span className="tip-enh-name">{SEAL_INFO[card.seal].name}:</span> <RichText text={SEAL_INFO[card.seal].rich} />
         </div>
       )}
-      {frozen && <div className="tip-line tip-warn">Frozen in time: this card will not score this hand.</div>}
-      {!frozen && debuffed && <div className="tip-line tip-warn">Debuffed by the boss: scores nothing.</div>}
+      {frozen && <div className="tip-line tip-warn">{t('Frozen in time: this card will not score this hand.')}</div>}
+      {!frozen && debuffed && <div className="tip-line tip-warn">{t('Debuffed by the boss: scores nothing.')}</div>}
     </TipShell>
   );
 }
@@ -79,11 +80,11 @@ const RARITY_LABEL = { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', leg
 
 /** When a Wild Card does its thing, read from its hooks so it never drifts from the rules. */
 export function wildTrigger(def: WildDef): string {
-  if (def.onScoredCard) return 'Triggers on each scored card';
-  if (def.onHeldCard) return 'Triggers on cards held in hand';
-  if (def.pickRetriggers) return 'Triggers when you play a hand';
-  if (def.onHand) return 'Triggers when you play a hand';
-  return 'Always active';
+  if (def.onScoredCard) return t('Triggers on each scored card');
+  if (def.onHeldCard) return t('Triggers on cards held in hand');
+  if (def.pickRetriggers) return t('Triggers when you play a hand');
+  if (def.onHand) return t('Triggers when you play a hand');
+  return t('Always active');
 }
 
 export function WildTip({
@@ -102,12 +103,12 @@ export function WildTip({
   return (
     <TipShell
       title={def.name}
-      kind={`${ed ? `${ed.name} · ` : ''}${RARITY_LABEL[def.rarity]} Wild Card`}
+      kind={`${ed ? `${ed.name} · ` : ''}${t('{rarity} Wild Card', { rarity: t(RARITY_LABEL[def.rarity]) })}`}
       kindClass={`r-${def.rarity}`}
       foot={
         <>
           <span className="tip-trigger">{wildTrigger(def)}</span>
-          <span>{price !== undefined ? `Price $${price}` : `Sells for $${inst ? instSellValue(inst) : wildSellValue(def.id)}`}</span>
+          <span>{price !== undefined ? t('Price ${n}', { n: price }) : t('Sells for ${n}', { n: inst ? instSellValue(inst) : wildSellValue(def.id) })}</span>
         </>
       }
     >
@@ -130,12 +131,12 @@ export function PlaybookTip({ id, level }: { id: ConsumableId; level: number }) 
   const now = handBase(type, level);
   const next = handBase(type, level + 1);
   return (
-    <TipShell title={`${HAND_INFO[type].name} Playbook`} kind="Playbook · hand upgrade" kindClass="k-playbook">
+    <TipShell title={t('{hand} Playbook', { hand: HAND_INFO[type].name })} kind={t('Playbook · hand upgrade')} kindClass="k-playbook">
       <div className="tip-line tip-rule">
         <RichText text={consumableText(id)} />
       </div>
       <div className="tip-line tip-level">
-        Lv.{level} <RichText text={`[c:${now.chips}] × [m:${now.mult}]`} /> → Lv.{level + 1}{' '}
+        {t('Lv.')}{level} <RichText text={`[c:${now.chips}] × [m:${now.mult}]`} /> → {t('Lv.')}{level + 1}{' '}
         <RichText text={`[c:${next.chips}] × [m:${next.mult}]`} />
       </div>
     </TipShell>
@@ -147,23 +148,28 @@ export function TarotTip({ def }: { def: TarotDef }) {
   return (
     <TipShell
       title={def.name}
-      kind={`Tarot ${def.numeral} · one use`}
+      kind={t('Tarot {n} · one use', { n: def.numeral })}
       kindClass="k-tarot"
-      foot={<span>{def.timing === 'round' ? 'Use during a blind' : 'Use any time'} · sells for $1</span>}
+      foot={<span>{def.timing === 'round' ? t('Use during a blind') : t('Use any time')} · {t('sells for ${n}', { n: 1 })}</span>}
     >
       <div className="tip-line tip-rule">
         <RichText text={def.text} />
       </div>
-      {hint && <div className="tip-line tip-status">{hint}, then press Use.</div>}
+      {hint && <div className="tip-line tip-status">{t('{hint}, then press Use.', { hint })}</div>}
     </TipShell>
   );
 }
 
 export function TagTip({ id }: { id: TagId }) {
   const tag = TAGS[id];
-  const when = tag.timing === 'now' ? 'Pays out right away' : tag.timing === 'shop' ? 'Waits for your next shop' : 'Waits for your next blind';
+  const when =
+    tag.timing === 'now'
+      ? t('Pays out right away')
+      : tag.timing === 'shop'
+        ? t('Waits for your next shop')
+        : t('Waits for your next blind');
   return (
-    <TipShell title={tag.name} kind="Skip tag" kindClass="k-tag" foot={<span>{when}</span>}>
+    <TipShell title={tag.name} kind={t('Skip tag')} kindClass="k-tag" foot={<span>{when}</span>}>
       <div className="tip-line tip-rule">
         <RichText text={tag.text} />
       </div>
@@ -174,7 +180,7 @@ export function TagTip({ id }: { id: TagId }) {
 export function PackTip({ id }: { id: PackId }) {
   const pack = PACKS[id];
   return (
-    <TipShell title={pack.name} kind={`Booster pack · keep ${pack.picks} of ${pack.options}`} kindClass="k-pack">
+    <TipShell title={pack.name} kind={t('Booster pack · keep {picks} of {options}', { picks: pack.picks, options: pack.options })} kindClass="k-pack">
       <div className="tip-line">{pack.text}</div>
     </TipShell>
   );
@@ -185,7 +191,7 @@ export function ServiceTip({ id }: { id: ServiceId }) {
   const enh = s.enhancement ? ENHANCEMENT_INFO[s.enhancement] : null;
   const seal = s.seal ? SEAL_INFO[s.seal] : null;
   return (
-    <TipShell title={s.name} kind="Deck service" kindClass="k-service">
+    <TipShell title={s.name} kind={t('Deck service')} kindClass="k-service">
       <div className="tip-line">{s.text}</div>
       {enh && (
         <div className="tip-line tip-enh" style={{ '--enh': enh.color } as CSSProperties}>
