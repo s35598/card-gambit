@@ -50,17 +50,17 @@ export const BOSS_BANTER: Partial<Record<BossId, BossBanter>> = {
     gloat: ['Taburcu oldum doktor.', 'Reçeteyi ben yazıyorum artık.'],
   },
   ev_genci: {
-    intro: ['Kanka kartını yedim, kusura bakma.', P('Bulaşıkları da sen yıkıyorsun o zaman.'), 'Ya tamam ya, oyna hadi.'],
+    intro: ['Gencim kartını yedim, kusura bakma.', P('Bulaşıkları da sen yıkıyorsun o zaman.'), 'Ya tamam ya, oyna hadi.'],
     banter: [
-      ['Kanka ben uykumda daha iyi oynarım.', 'Uyu o zaman kanka, sıra bende.'],
+      ['Gencim ben uykumda daha iyi oynarım.', 'Uyu o zaman gencim, sıra bende.'],
       ['Çay koydum, sen de kendine gel.', 'Çayı da kazanınca içerim.'],
-      ['Bir kartını daha yesem fark etmez.', 'Dokun da gör kanka.'],
+      ['Bir kartını daha yesem fark etmez.', 'Dokun da gör gencim.'],
     ],
     hurt: [
-      ['Kanka bu el kiranı öder.', 'Kanka... sen bana bunu yapmazsın.'],
+      ['Gencim bu el kiranı öder.', 'Gencim... sen bana bunu yapmazsın.'],
       ['Faturalar bugün senden.', 'Ya dur bi dakika ya!'],
     ],
-    gloat: ['Faturalar senden kanka.', 'Kanepe artık benim.'],
+    gloat: ['Faturalar senden gencim.', 'Kanepe artık benim.'],
   },
   bingol: {
     intro: ['Göl bugün aç.', P('Yüzmeyi bilirim. Sen balık tutmayı bil.'), 'Glu glu... göreceğiz.'],

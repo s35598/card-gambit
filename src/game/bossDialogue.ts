@@ -61,12 +61,12 @@ export const BOSS_DIALOGUE: Partial<Record<BossId, BossDialogue>> = {
   },
   ev_genci: {
     intro: [
-      ['Kanka buzdolabında bir kart vardı, ben yedim.', 'Eline bir kart eksik gelecek, kusura bakma.', 'Bulaşıklar da senin bu arada.'],
-      ['Kira yarı yarıya demiştik ama...', 'Bu el de benden kanka.'],
+      ['Gencim buzdolabında bir kart vardı, ben yedim.', 'Eline bir kart eksik gelecek, kusura bakma.', 'Bulaşıklar da senin bu arada.'],
+      ['Kira yarı yarıya demiştik ama...', 'Bu el de benden gencim.'],
     ],
-    taunt: ['Kanka bu ne ya, ben uykumda daha iyi oynarım.', 'Çay koydum, sen de kendine gel.', 'Bir kartını daha yesem fark etmezdi.'],
-    defeat: ['Tamam tamam, bulaşıkları ben yıkarım.', 'Kanka helal, faturalar benden.'],
-    victory: ['Kanka sen git yat, ben oynarım senin yerine.', 'Kart da benim, kanepe de benim artık.'],
+    taunt: ['Gencim bu ne ya, ben uykumda daha iyi oynarım.', 'Çay koydum, sen de kendine gel.', 'Bir kartını daha yesem fark etmezdi.'],
+    defeat: ['Tamam tamam, bulaşıkları ben yıkarım.', 'Gencim helal, faturalar benden.'],
+    victory: ['Gencim sen git yat, ben oynarım senin yerine.', 'Kart da benim, kanepe de benim artık.'],
   },
   bingol: {
     intro: [

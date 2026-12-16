@@ -598,36 +598,126 @@
       "webp",
       "png"
     ],
-    "v": "c4c99b8a58",
+    "v": "81365e8c4b",
     "w": 64,
     "h": 64
+  },
+  "faces/evgenci-angry-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "3850aa417b",
+    "w": 128,
+    "h": 128
   },
   "faces/evgenci-defeated": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "41bf084032",
+    "v": "d85f9e7554",
     "w": 64,
     "h": 64
+  },
+  "faces/evgenci-defeated-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "f226ca98cc",
+    "w": 128,
+    "h": 128
   },
   "faces/evgenci-laughing": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "08aaed4bfd",
+    "v": "164b78e2e6",
     "w": 64,
     "h": 64
+  },
+  "faces/evgenci-laughing-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "f1fb86831f",
+    "w": 128,
+    "h": 128
   },
   "faces/evgenci-menacing": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "44e541c232",
+    "v": "074123268c",
     "w": 64,
     "h": 64
+  },
+  "faces/evgenci-menacing-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "c11a0e0f2f",
+    "w": 128,
+    "h": 128
+  },
+  "faces/evgenci-nervous": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "e7c9d5f318",
+    "w": 64,
+    "h": 64
+  },
+  "faces/evgenci-nervous-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "32f30741da",
+    "w": 128,
+    "h": 128
+  },
+  "faces/evgenci-shocked": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "3b0f835d58",
+    "w": 64,
+    "h": 64
+  },
+  "faces/evgenci-shocked-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "db25b25658",
+    "w": 128,
+    "h": 128
+  },
+  "faces/evgenci-smug": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "dcd542502a",
+    "w": 64,
+    "h": 64
+  },
+  "faces/evgenci-smug-full": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "fee2ebffcd",
+    "w": 128,
+    "h": 128
   },
   "faces/face-angry": {
     "files": [

@@ -268,6 +268,19 @@ describe('varied boss talk', () => {
     for (const line of lines) expect(line, line).not.toMatch(/kanka/i);
   });
 
+  it('Ev Genci talks are "gencim", never "kanka" (Eren, 2026-12-16)', () => {
+    const g = 'ev_genci' as const;
+    const lines = [
+      ...introPool(g).flat().map((l) => introText(l)),
+      ...banterPool(g).flat(),
+      ...hurtPool(g).flat(),
+      ...lastHandPool(g).flat(),
+      ...(['taunt', 'defeat', 'victory'] as const).flatMap((k) => linePool(g, k)),
+    ];
+    for (const line of lines) expect(line, line).not.toMatch(/kanka/i);
+    expect(lines.some((l) => /gencim/i.test(l))).toBe(true);
+  });
+
   it('keeps Avdol and Pornolef in every Avdol intro', () => {
     for (const script of introPool('avdol')) {
       expect(introSpeaker(script[0], 'avdol')).toBe('pornolef');
