@@ -1,3 +1,5 @@
+import { t } from '../i18n/lang';
+
 export type Suit = 'S' | 'H' | 'D' | 'C';
 /** 2..10, J=11, Q=12, K=13, A=14 */
 export type Rank = 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
@@ -44,13 +46,13 @@ export function rankLabel(rank: Rank): string {
 export function rankName(rank: Rank): string {
   switch (rank) {
     case 11:
-      return 'Jack';
+      return t('Jack');
     case 12:
-      return 'Queen';
+      return t('Queen');
     case 13:
-      return 'King';
+      return t('King');
     case 14:
-      return 'Ace';
+      return t('Ace');
     default:
       return String(rank);
   }

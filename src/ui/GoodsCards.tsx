@@ -9,6 +9,7 @@ import type { ConsumableId, PackFamily, PackId, ServiceId } from '../core/types'
 import { useCardTip, type TipTone } from './CardTip';
 import { BigPixelCard, CardCanvas, ICONS, MiniPixelCard, PAL, Sprite, type Grid } from './pixel';
 import { PackTip, PlaybookTip, ServiceTip, TarotTip } from './tips';
+import { t } from '../i18n/lang';
 
 /**
  * Playbooks, booster packs, deck services and enhancement picks all use the
@@ -139,14 +140,14 @@ export function PlaybookCard({ id, level = 1, price, featured, compact, classNam
       glow={`color-mix(in srgb, ${colors.glow} 45%, transparent)`}
       art={<PlaybookArt id={id} />}
       name={HAND_INFO[type].name}
-      sub="Playbook"
-      badge={`Lv.${level}`}
+      sub={t('Playbook')}
+      badge={`${t('Lv.')}${level}`}
       price={price}
       featured={featured}
       compact={compact}
       className={className}
       style={style}
-      ariaLabel={`${HAND_INFO[type].name} Playbook, level ${level}`}
+      ariaLabel={t('{hand} Playbook, level {n}', { hand: HAND_INFO[type].name, n: level })}
       tip={tip ? () => <PlaybookTip id={id} level={level} /> : null}
       tipTone="violet"
     />
@@ -507,7 +508,7 @@ export function EnhancementCard({ enhancement, className }: { enhancement: Enhan
       glow={`color-mix(in srgb, ${info.color} 40%, transparent)`}
       art={<EnhancedCardArt enhancement={enhancement} />}
       name={info.name}
-      sub="Enhancement"
+      sub={t('Enhancement')}
       className={className}
       ariaLabel={`${info.name}: ${info.text}`}
     />

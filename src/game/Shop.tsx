@@ -18,6 +18,9 @@ import { WildCardView } from '../ui/WildCardView';
 import { sortDeck } from './Modals';
 import { PackOpen } from './PackOpen';
 import { fmtInt } from './format';
+import { blindDisplayName } from '../core/blinds';
+import { t } from '../i18n/lang';
+import { rarityKind } from '../i18n/terms';
 
 interface ShopActions {
   buy: (index: number, cardIds?: string[]) => void;
@@ -32,7 +35,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   const [picking, setPicking] = useState<number | null>(null);
   const cost = rerollCost(shop, state.wilds);
   const next = nextBlind(state);
-  const nextLabel = next.kind === 'small' ? `Ante ${next.ante}` : next.name;
+  const nextLabel = next.kind === 'small' ? `Ante ${next.ante}` : blindDisplayName(next);
   const packOpen = !!state.packOffer;
 
   const tryBuy = (index: number) => {
@@ -48,13 +51,13 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   return (
     <div className="screen shop">
       <div className="shop-head">
-        <h2 className="screen-title">The Shop</h2>
+        <h2 className="screen-title">{t('The Shop')}</h2>
         <div className="shop-head-actions">
           <button type="button" className="btn btn-teal" onClick={actions.reroll} disabled={packOpen || state.money < cost}>
-            {cost === 0 ? `Free reroll (${shop.freeRerolls})` : `Reroll $${cost}`}
+            {cost === 0 ? t('Free reroll ({n})', { n: shop.freeRerolls ?? 0 }) : t('Reroll ${n}', { n: cost })}
           </button>
           <button type="button" className="btn btn-crimson" onClick={actions.leave} disabled={packOpen}>
-            Next: {nextLabel} →
+            {t('Next: {name}', { name: nextLabel })} →
           </button>
         </div>
       </div>
@@ -70,7 +73,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
               className={`shop-item panel shop-${item.kind} ${item.sold ? 'sold' : ''} ${featured ? 'ante-special' : ''}`}
               style={{ '--i': i } as CSSProperties}
             >
-              {featured && !item.sold && <div className="ante-special-badge pixel">Ante Special</div>}
+              {featured && !item.sold && <div className="ante-special-badge pixel">{t('Ante Special')}</div>}
               {item.tag && !item.sold && (
                 <div className="shop-tag-badge pixel">
                   <TagBadge id={item.tag} size={24} tip={false} /> <span className="shop-tag-name">{TAGS[item.tag].name}</span>
@@ -81,7 +84,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                   <WildCardView def={WILDS[item.id]} price={item.price} featured={featured} edition={item.edition} />
                   <ShopInfo
                     name={WILDS[item.id].name}
-                    kind={`${item.edition ? `${EDITION_INFO[item.edition].name} · ` : ''}${WILDS[item.id].rarity} wild card`}
+                    kind={`${item.edition ? `${EDITION_INFO[item.edition].name} · ` : ''}${rarityKind(WILDS[item.id].rarity)}`}
                     kindClass={`r-${WILDS[item.id].rarity}`}
                     text={WILDS[item.id].text}
                     note={
@@ -99,7 +102,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                   {isPlaybook(item.id) ? (
                     <ShopInfo
                       name={consumableName(item.id)}
-                      kind="Playbook · hand upgrade"
+                      kind={t('Playbook · hand upgrade')}
                       kindClass="k-playbook"
                       text={consumableText(item.id)}
                       note={<PlaybookLevelLine id={item.id} level={state.handLevels[playbookType(item.id)]} />}
@@ -107,10 +110,10 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                   ) : (
                     <ShopInfo
                       name={consumableName(item.id)}
-                      kind={`Tarot ${tarotOf(item.id)?.numeral ?? ''} · one use`}
+                      kind={t('Tarot {n} · one use', { n: tarotOf(item.id)?.numeral ?? '' })}
                       kindClass="k-tarot"
                       text={consumableText(item.id)}
-                      note={tarotOf(item.id)?.timing === 'round' ? 'Use during a blind' : 'Use any time'}
+                      note={tarotOf(item.id)?.timing === 'round' ? t('Use during a blind') : t('Use any time')}
                     />
                   )}
                 </>
@@ -119,7 +122,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                   <PackCard id={item.id as PackId} price={item.price} featured={featured} tip />
                   <ShopInfo
                     name={PACKS[item.id].name}
-                    kind={`Booster pack · keep ${PACKS[item.id].picks} of ${PACKS[item.id].options}`}
+                    kind={t('Booster pack · keep {picks} of {options}', { picks: PACKS[item.id].picks, options: PACKS[item.id].options })}
                     kindClass="k-pack"
                     text={packContents(item.id as PackId)}
                   />
@@ -129,7 +132,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                   <ServiceCard id={item.id} price={item.price} featured={featured} tip />
                   <ShopInfo
                     name={SERVICES[item.id].name}
-                    kind="Deck service · applied now"
+                    kind={t('Deck service · applied now')}
                     kindClass="k-service"
                     text={serviceText(item.id)}
                   />
@@ -142,7 +145,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
                 title={block ?? undefined}
                 onClick={() => tryBuy(i)}
               >
-                {item.sold ? 'Sold' : item.kind === 'pack' ? `Open $${item.price}` : `Buy $${item.price}`}
+                {item.sold ? t('Sold') : item.kind === 'pack' ? t('Open ${n}', { n: item.price }) : t('Buy ${n}', { n: item.price })}
               </button>
               {!item.sold && block && affordable && <div className="shop-block">{block}</div>}
             </div>
@@ -151,9 +154,9 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
       </div>
 
       <p className="screen-hint t-muted">
-        Interest: earn $1 for every $5 you hold when a round ends. Wild Cards sell for half their price. Next blind:{' '}
+        {t('Interest: earn $1 for every $5 you hold when a round ends. Wild Cards sell for half their price. Next blind:')}{' '}
         <strong className="t-cream">
-          {next.name} · {fmtInt(next.target)}
+          {blindDisplayName(next)} · {fmtInt(next.target)}
         </strong>
       </p>
 
@@ -212,7 +215,7 @@ function PlaybookLevelLine({ id, level }: { id: ConsumableId; level: number }) {
   const next = handBase(type, level + 1);
   return (
     <>
-      Lv.{level} <RichText text={`[c:${now.chips}] × [m:${now.mult}]`} /> → Lv.{level + 1}{' '}
+      {t('Lv.')}{level} <RichText text={`[c:${now.chips}] × [m:${now.mult}]`} /> → {t('Lv.')}{level + 1}{' '}
       <RichText text={`[c:${next.chips}] × [m:${next.mult}]`} />
     </>
   );
@@ -228,16 +231,16 @@ const PACK_CONTENTS: Record<PackFamily, string> = {
 
 function packContents(id: PackId): string {
   const p = PACKS[id];
-  return `Opens ${p.options} ${PACK_CONTENTS[p.family]}. Keep [k:${p.picks}].`;
+  return t('Opens {n} {contents}. Keep [k:{picks}].', { n: p.options, contents: t(PACK_CONTENTS[p.family]), picks: p.picks });
 }
 
 function serviceText(id: ServiceId): string {
   const s = SERVICES[id];
   if (s.enhancement) {
     const e = ENHANCEMENT_INFO[s.enhancement];
-    return `Pick up to ${s.picks} cards in your deck. They become [k:${e.name}]: ${e.rich}.`;
+    return t('Pick up to {n} cards in your deck. They become [k:{name}]: {rule}.', { n: s.picks, name: e.name, rule: e.rich });
   }
-  if (s.seal) return `Stamp 1 card: ${SEAL_INFO[s.seal].rich}.`;
+  if (s.seal) return t('Stamp 1 card: {rule}.', { rule: SEAL_INFO[s.seal].rich });
   return s.text;
 }
 
@@ -261,7 +264,9 @@ function DeckPicker({ state, service, onCancel, onConfirm }: DeckPickerProps) {
         <h2>{def.name}</h2>
         <p>{def.text}</p>
         <p className="t-muted">
-          Choose up to {maxPick} card{maxPick === 1 ? '' : 's'} ({picked.length} selected).
+          {maxPick === 1
+            ? t('Choose up to {n} card ({k} selected).', { n: maxPick, k: picked.length })
+            : t('Choose up to {n} cards ({k} selected).', { n: maxPick, k: picked.length })}
         </p>
         <div className="deck-grid" style={{ '--card-w': '54px' } as CSSProperties}>
           {sortDeck(state.deck).map((c) => (
@@ -270,10 +275,10 @@ function DeckPicker({ state, service, onCancel, onConfirm }: DeckPickerProps) {
         </div>
         <div className="picker-actions">
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
-            Cancel
+            {t('Cancel')}
           </button>
           <button type="button" className="btn btn-gold" disabled={picked.length === 0} onClick={() => onConfirm(picked)}>
-            Buy &amp; apply ${def.price}
+            {t('Buy & apply ${n}', { n: def.price })}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { indexToCard, isRed, rankLabel, rankName, SUIT_NAME } from '../core/cards';
 import { SuitIcon } from './SuitIcon';
+import { t } from '../i18n/lang';
 
 interface MiniCardProps {
   /** Card index 0..51. */
@@ -14,7 +15,7 @@ export function MiniCard({ card, className = '' }: MiniCardProps) {
     <span
       className={`mini-card ${isRed(c.suit) ? 'mini-red' : 'mini-black'} suit-${c.suit} ${className}`}
       role="img"
-      aria-label={`${rankName(c.rank)} of ${SUIT_NAME[c.suit]}`}
+      aria-label={t('{rank} of {suit}', { rank: rankName(c.rank), suit: SUIT_NAME[c.suit] })}
     >
       <span className="mini-rank">{rankLabel(c.rank)}</span>
       <SuitIcon suit={c.suit} className="mini-suit" />

@@ -8,6 +8,8 @@ import { ConsumableCard, EnhancementCard, PackCard } from '../ui/GoodsCards';
 import { PlayingCard } from '../ui/PlayingCard';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
+import { t } from '../i18n/lang';
+import { rarityLabel } from '../i18n/terms';
 
 interface PackOpenProps {
   state: GameState;
@@ -22,8 +24,8 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
   const [phase, setPhase] = useState<'rip' | 'fan'>('rip');
 
   useEffect(() => {
-    const t = window.setTimeout(() => setPhase('fan'), 700);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setPhase('fan'), 700);
+    return () => window.clearTimeout(timer);
   }, [offer.packId, offer.shopIndex]);
 
   return (
@@ -32,7 +34,7 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
         <div className="pack-open-head">
           <h2>{pack.name}</h2>
           <p className="t-muted">
-            {pack.text.replace(/\.\s*Choose.*$/, '')} · pick {offer.picksLeft} more
+            {pack.text.replace(/\.\s*(Choose|\d+ karttan).*$/, '')} · {t('pick {n} more', { n: offer.picksLeft })}
           </p>
         </div>
 
@@ -60,7 +62,7 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
                   {opt.kind !== 'wild' && <span className="pack-option-label">{optionCaption(opt)}</span>}
                   {opt.kind === 'wild' && (
                     <span className={`pack-option-label shop-item-kind r-${WILDS[opt.id].rarity}`}>
-                      {WILDS[opt.id].rarity}
+                      {rarityLabel(WILDS[opt.id].rarity)}
                     </span>
                   )}
                   <span className="pack-option-desc">
@@ -74,7 +76,7 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
 
         <div className="picker-actions">
           <button type="button" className="btn btn-ghost" onClick={onSkip}>
-            {offer.picksLeft > 0 && offer.taken.length === 0 ? 'Skip pack' : 'Done'}
+            {offer.picksLeft > 0 && offer.taken.length === 0 ? t('Skip pack') : t('Done')}
           </button>
         </div>
       </div>
@@ -105,7 +107,7 @@ export function PackOptionTip({ opt }: { opt: PackOption }) {
   if (opt.kind === 'wild') return <RichText text={WILDS[opt.id].text} />;
   if (opt.kind === 'playing') {
     const enh = opt.card.enhancement;
-    return <RichText text={enh ? ENHANCEMENT_INFO[enh].rich : `[c:+${cardChips(opt.card.rank)} Chips] when scored`} />;
+    return <RichText text={enh ? ENHANCEMENT_INFO[enh].rich : t('[c:+{n} Chips] when scored', { n: cardChips(opt.card.rank) })} />;
   }
   return <RichText text={ENHANCEMENT_INFO[opt.enhancement].rich} />;
 }

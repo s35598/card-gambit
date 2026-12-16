@@ -3,6 +3,7 @@ import type { PlayOutcome } from '../core/game';
 import { HAND_INFO, HAND_TYPES, type HandType } from '../core/hands';
 import type { GameState, ScoreResult, WildId } from '../core/types';
 import { WILDS } from '../core/wildcards';
+import { t } from '../i18n/lang';
 
 const ACHIEVEMENTS_KEY = 'card-gambit:achievements:v1';
 
@@ -485,8 +486,8 @@ export function bossBeatenLabel(stats: LifetimeStats): string {
   const names = (Object.keys(stats.bossesBeaten) as BossId[])
     .filter((id) => (stats.bossesBeaten[id] ?? 0) > 0)
     .map((id) => BOSSES[id].name);
-  if (names.length === 0) return 'None yet';
-  return `${stats.bossesBeatenTotal} (${names.length} kinds)`;
+  if (names.length === 0) return t('None yet');
+  return t('{n} ({k} kinds)', { n: stats.bossesBeatenTotal, k: names.length });
 }
 
 export function wildDiscoveredCount(stats: LifetimeStats): number {

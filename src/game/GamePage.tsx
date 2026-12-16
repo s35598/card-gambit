@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { t } from '../i18n/lang';
+import { scoreLabel } from '../i18n/terms';
 import { syncGameMusic } from '../audio/MusicController';
 import { sfx } from '../audio/sfx';
 import { preloadArt, ART_PATHS } from '../art/art';
@@ -300,7 +302,7 @@ export default function GamePage() {
         chips: ev.chips,
         mult: ev.mult,
         activeId: id,
-        popup: { id, label: ev.label, kind: ev.kind, key: i },
+        popup: { id, label: scoreLabel(ev.label), kind: ev.kind, key: i },
         shattered: ev.kind === 'shatter' ? [...a.shattered, id] : a.shattered,
         multPop: bigMult,
       };
@@ -403,11 +405,11 @@ export default function GamePage() {
         outcome: report.outcome,
       }),
     );
-    if (report.spectral) push('The Spectral Dealer gives you that hand back!', 'good');
+    if (report.spectral) push(t('The Spectral Dealer gives you that hand back!'), 'good');
     if (report.outcome === 'won' && !bigWin) sfx.win();
     else if (report.outcome === 'saved') {
       sfx.levelUp();
-      push(report.state.notice ?? 'Saved!', 'good');
+      push(report.state.notice ?? t('Saved!'), 'good');
     } else if (report.outcome === 'lost') {
       recordRun(report.state, false);
       notifyUnlocks(trackProgress({ type: 'run_end', state: report.state, won: false }));
@@ -525,7 +527,7 @@ export default function GamePage() {
     for (const id of was) {
       const at = left.indexOf(id);
       if (at >= 0) left.splice(at, 1);
-      else push(`${TAGS[id].name} used!`, 'good');
+      else push(t('{name} used!', { name: TAGS[id].name }), 'good');
     }
   };
 
@@ -556,7 +558,7 @@ export default function GamePage() {
       }
       const type = report.type!;
       if (!playFx('level-up', el, { scale: 2.2, maxSize: 360 })) sfx.levelUp();
-      push(`${HAND_INFO[type].name} leveled up to Lv.${report.state.handLevels[type]}!`, 'good');
+      push(t('{hand} leveled up to Lv.{n}!', { hand: HAND_INFO[type].name, n: report.state.handLevels[type] }), 'good');
     });
 
   const shopActions = {
@@ -747,28 +749,28 @@ export default function GamePage() {
       {flyScore && <ScoreFly amount={flyScore.amount} token={flyScore.token} />}
 
       <div className="ach-toasts" aria-live="polite">
-        {achToasts.map((t) => (
+        {achToasts.map((a) => (
           <div
-            key={t.id}
+            key={a.id}
             className="ach-toast"
-            style={{ '--ach-color': t.def.color } as React.CSSProperties}
+            style={{ '--ach-color': a.def.color } as React.CSSProperties}
           >
             <div className="ach-toast-glyph" aria-hidden>
-              {t.def.glyph}
+              {a.def.glyph}
             </div>
             <div>
-              <div className="ach-toast-eyebrow">Achievement</div>
-              <p className="ach-toast-title">{t.def.title}</p>
-              <p className="ach-toast-desc">{t.def.description}</p>
+              <div className="ach-toast-eyebrow">{t('Achievement')}</div>
+              <p className="ach-toast-title">{a.def.title}</p>
+              <p className="ach-toast-desc">{a.def.description}</p>
             </div>
           </div>
         ))}
       </div>
 
       <div className="toasts" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast toast-${t.tone}`}>
-            {t.text}
+        {toasts.map((toast) => (
+          <div key={toast.id} className={`toast toast-${toast.tone}`}>
+            {toast.text}
           </div>
         ))}
       </div>

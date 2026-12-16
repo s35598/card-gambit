@@ -16,6 +16,8 @@ import { MenuBackdrop } from '../ui/MenuBackdrop';
 import { PlayingCard } from '../ui/PlayingCard';
 import { WildCardView } from '../ui/WildCardView';
 import { parseCards } from '../core/cards';
+import { getLang, t } from '../i18n/lang';
+import { LangSwitch } from '../ui/LangSwitch';
 import '../styles/menu.css';
 
 const FAN = ['velvet_oracle', 'crescent_trickster', 'ashen_phoenix', 'gilded_hoarder', 'spectral_dealer'] as const;
@@ -51,9 +53,9 @@ export function MenuPage() {
       <section className="menu-hero">
         <Logo className="menu-logo" />
         <p className="menu-tagline">
-          A neon roguelike poker deckbuilder. Build wild combos, chase impossible scores, and learn the odds behind every
-          draw.
+          {t('A neon roguelike poker deckbuilder. Build wild combos, chase impossible scores, and learn the odds behind every draw.')}
         </p>
+        <LangSwitch className="menu-lang" />
         <div className="menu-actions">
           {active && (
             <a
@@ -62,7 +64,7 @@ export function MenuPage() {
               onPointerEnter={() => sfx.hover()}
               onClick={() => sfx.click()}
             >
-              Continue · Ante {save.ante}
+              {t('Continue · Ante {n}', { n: save.ante })}
             </a>
           )}
           <button
@@ -71,16 +73,16 @@ export function MenuPage() {
             onPointerEnter={() => sfx.hover()}
             onClick={() => startNew()}
           >
-            {active ? 'New run' : 'Play'}
+            {active ? t('New run') : t('Play')}
           </button>
           <button
             type="button"
             className="btn btn-teal btn-lg menu-daily"
             onPointerEnter={() => sfx.hover()}
             onClick={startDaily}
-            title={`Seed ${today}: the same run for everyone until midnight UTC`}
+            title={t('Seed {seed}: the same run for everyone until midnight UTC', { seed: today })}
           >
-            Daily challenge
+            {t('Daily challenge')}
             <span className="menu-daily-date">{utcDayKey()} UTC</span>
           </button>
         </div>
@@ -92,12 +94,12 @@ export function MenuPage() {
           }}
         >
           <label htmlFor="seed-input" className="t-muted">
-            Seeded run
+            {t('Seeded run')}
           </label>
           <input
             id="seed-input"
             className="input"
-            placeholder="e.g. NEON-7Q2K"
+            placeholder={t('e.g. NEON-7Q2K')}
             value={seed}
             onChange={(e) => setSeed(e.target.value.toUpperCase())}
             maxLength={24}
@@ -105,12 +107,12 @@ export function MenuPage() {
             spellCheck={false}
           />
           <button type="submit" className="btn btn-teal" disabled={!seed.trim()}>
-            Start
+            {t('Start')}
           </button>
         </form>
         {records.runs > 0 && (
           <div className="menu-records t-muted">
-            Runs {records.runs} · Wins {records.wins} · Best ante {records.bestAnte} · Best hand {fmtInt(records.bestHand)}
+            {t('Runs {runs} · Wins {wins} · Best ante {ante} · Best hand {hand}', { runs: records.runs, wins: records.wins, ante: records.bestAnte, hand: fmtInt(records.bestHand) })}
           </div>
         )}
       </section>
@@ -133,7 +135,30 @@ export function MenuPage() {
 
       <section className="menu-grid">
         <div className="panel how">
-          <h2>How to play</h2>
+          <h2>{t('How to play')}</h2>
+          {getLang() === 'tr' ? (
+            <ol>
+              <li>
+                Her <b>kör</b> bir puan hedefi koyar. Hedefe ulaşmak için birkaç <span className="t-chips">elin</span> ve{' '}
+                <span className="t-mult">atma hakkın</span> var.
+              </li>
+              <li>
+                8 kartından en fazla 5 tanesini seçip bir poker eli oyna. Puan ={' '}
+                <span className="chip-tag">Fiş</span> × <span className="mult-tag">Çarpan</span>.
+              </li>
+              <li>
+                Küçük ve Büyük körleri geç, sonra kuralları büken <b>Boss</b>&apos;u yen. Kazanmak için {FINAL_ANTE} ante dayan.
+              </li>
+              <li>
+                Mağazada <span className="t-money">$</span> harca: <b>Jokerler</b>, paketler, elleri geliştiren Taktik Kitapları ve deste
+                hizmetleri. Biriktirdiğin para faiz getirir!
+              </li>
+              <li>
+                Bir el sırasında <span className="t-chips">Olasılık Lab</span>&apos;ını açıp kesin çekme olasılıklarını ve en iyi beklenen
+                puanı veren atmayı gör.
+              </li>
+            </ol>
+          ) : (
           <ol>
             <li>
               Each <b>blind</b> sets a score target. You get a few <span className="t-chips">hands</span> and{' '}
@@ -155,6 +180,7 @@ export function MenuPage() {
               best expected score.
             </li>
           </ol>
+          )}
           <div className="how-demo" style={{ '--card-w': '54px' } as CSSProperties}>
             {DEMO_HAND.map((c) => (
               <PlayingCard key={c.id} card={c} />
@@ -169,7 +195,7 @@ export function MenuPage() {
               navigate('play');
             }}
           >
-            Replay the tutorial
+            {t('Replay the tutorial')}
           </button>
         </div>
 
@@ -177,57 +203,57 @@ export function MenuPage() {
           <a className="panel menu-link" href={href('collection')}>
             <span className="menu-link-icon">▦</span>
             <span>
-              <h3>Collection</h3>
+              <h3>{t('Collection')}</h3>
               <span className="t-muted">
-                Every Wild Card and boss you have met. Unseen ones stay as dark silhouettes until you find them.
+                {t('Every Wild Card and boss you have met. Unseen ones stay as dark silhouettes until you find them.')}
               </span>
             </span>
           </a>
           <a className="panel menu-link" href={href('achievements')}>
             <span className="menu-link-icon">★</span>
             <span>
-              <h3>Achievements &amp; Stats</h3>
+              <h3>{t('Achievements & Stats')}</h3>
               <span className="t-muted">
-                Lifetime badges, boss trophies, best hands, packs opened, and Wild Cards discovered.
+                {t('Lifetime badges, boss trophies, best hands, packs opened, and Wild Cards discovered.')}
               </span>
             </span>
           </a>
           <a className="panel menu-link" href={href('holdem')}>
             <span className="menu-link-icon">♠♥</span>
             <span>
-              <h3>Equity Lab</h3>
+              <h3>{t('Equity Lab')}</h3>
               <span className="t-muted">
-                Texas Hold&apos;em equity for 2–6 players by Monte Carlo in a Web Worker, plus outs and pot odds.
+                {t("Texas Hold'em equity for 2–6 players by Monte Carlo in a Web Worker, plus outs and pot odds.")}
               </span>
             </span>
           </a>
           <a className="panel menu-link" href={href('learn')}>
             <span className="menu-link-icon">∑</span>
             <span>
-              <h3>Probability 101</h3>
-              <span className="t-muted">Combinations, outs, the rule of 2 and 4, expected value, and why it all works.</span>
+              <h3>{t('Probability 101')}</h3>
+              <span className="t-muted">{t('Combinations, outs, the rule of 2 and 4, expected value, and why it all works.')}</span>
             </span>
           </a>
           <div className="panel menu-stats">
             <div>
               <span className="pixel t-gold">{WILD_LIST.length}</span>
-              <span className="t-muted">Wild Cards</span>
+              <span className="t-muted">{t('Wild Cards')}</span>
             </div>
             <div>
               <span className="pixel t-gold">10</span>
-              <span className="t-muted">Boss blinds</span>
+              <span className="t-muted">{t('Boss blinds')}</span>
             </div>
             <div>
               <span className="pixel t-gold">∞</span>
-              <span className="t-muted">Endless mode</span>
+              <span className="t-muted">{t('Endless mode')}</span>
             </div>
           </div>
         </div>
       </section>
 
       <footer className="menu-footer">
-        <span className="menu-footer-by">Made by Eren</span>
-        <nav className="menu-footer-links" aria-label="Creator links">
+        <span className="menu-footer-by">{t('Made by Eren')}</span>
+        <nav className="menu-footer-links" aria-label={t('Creator links')}>
           {CREATOR_LINKS.map((l) => (
             <a
               key={l.label}
@@ -311,16 +337,16 @@ function DeckPicker({
       <div
         className="modal panel deck-picker"
         role="dialog"
-        aria-label="Choose a starting deck"
+        aria-label={t('Choose a starting deck')}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-head">
-          <h2>Choose a starting deck</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
+          <h2>{t('Choose a starting deck')}</h2>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label={t('Close')}>
             ✕
           </button>
         </div>
-        {seed && <p className="t-muted deck-picker-seed">Seed {seed}</p>}
+        {seed && <p className="t-muted deck-picker-seed">{t('Seed {seed}', { seed })}</p>}
         <div className="deck-picker-grid">
           {START_DECK_LIST.map((d) => {
             const cards = d.cards().length;
@@ -344,18 +370,18 @@ function DeckPicker({
                   </span>
                 </span>
                 <span className="deck-option-info">
-                  <span className="deck-option-name">{d.name.replace(/ Deck$/, '')}</span>
-                  <span className="deck-option-sub">Deck</span>
+                  <span className="deck-option-name">{d.name.replace(/ (Deck|Deste)$/, '')}</span>
+                  <span className="deck-option-sub">{t('Deck')}</span>
                   <span className="deck-option-text">{d.text}</span>
                   <span className="deck-stats" aria-hidden>
-                    <span className={`deck-stat ${cards !== 52 ? 'deck-stat-hot' : ''}`}>{cards} cards</span>
-                    <span className={`deck-stat ${d.discardBonus ? 'deck-stat-hot' : ''}`}>{discards} discards</span>
+                    <span className={`deck-stat ${cards !== 52 ? 'deck-stat-hot' : ''}`}>{t('{n} cards', { n: cards })}</span>
+                    <span className={`deck-stat ${d.discardBonus ? 'deck-stat-hot' : ''}`}>{t('{n} discards', { n: discards })}</span>
                     <span className={`deck-stat ${d.moneyBonus ? 'deck-stat-hot' : ''}`}>${money}</span>
-                    {d.rareFirstShop && <span className="deck-stat deck-stat-hot">Rare Wild</span>}
+                    {d.rareFirstShop && <span className="deck-stat deck-stat-hot">{t('Rare Wild')}</span>}
                   </span>
                 </span>
                 <span className="deck-option-go" aria-hidden>
-                  Play ▶
+                  {t('Play')} ▶
                 </span>
               </button>
             );

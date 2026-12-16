@@ -1,5 +1,6 @@
 import type { Enhancement, Seal } from './cards';
 import { ENHANCEMENT_INFO } from './cards';
+import { t } from '../i18n/lang';
 import { editionPrice, rollEdition, SEAL_INFO } from './editions';
 import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { PACKS, rollPackId } from './packs';
@@ -109,14 +110,14 @@ export function isPlaybook(id: ConsumableId): id is `playbook:${HandType}` {
 export function consumableName(id: ConsumableId): string {
   const tarot = tarotOf(id);
   if (tarot) return tarot.name;
-  return `${HAND_INFO[playbookType(id)].name} Playbook`;
+  return t('{hand} Playbook', { hand: HAND_INFO[playbookType(id)].name });
 }
 
 export function consumableText(id: ConsumableId): string {
   const tarot = tarotOf(id);
   if (tarot) return tarot.text;
   const info = HAND_INFO[playbookType(id)];
-  return `Level up ${info.name}: [c:+${info.levelChips} Chips] and [m:+${info.levelMult} Mult].`;
+  return t('Level up {hand}: [c:+{chips} Chips] and [m:+{mult} Mult].', { hand: info.name, chips: info.levelChips, mult: info.levelMult });
 }
 
 /** Regular service pool (seal services are rolled separately, see SEAL_SERVICE_CHANCE). */

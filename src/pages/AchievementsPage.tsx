@@ -11,6 +11,7 @@ import {
 import { fmtInt } from '../game/format';
 import { MenuBackdrop } from '../ui/MenuBackdrop';
 import '../styles/achievements.css';
+import { t } from '../i18n/lang';
 
 function Badge({ def, unlocked }: { def: AchievementDef; unlocked: boolean }) {
   return (
@@ -38,51 +39,51 @@ export function AchievementsPage() {
     <div className="page achievements-page">
       <MenuBackdrop />
       <header className="ach-hero">
-        <h1>Achievements &amp; Stats</h1>
-        <p>Badges unlock as you play. Locked ones stay greyed with a hint — nothing blocks the table.</p>
+        <h1>{t('Achievements & Stats')}</h1>
+        <p>{t('Badges unlock as you play. Locked ones stay greyed with a hint — nothing blocks the table.')}</p>
         <div className="ach-progress pixel">
-          {unlockedCount} / {ACHIEVEMENTS.length} unlocked
+          {t('{n} / {total} unlocked', { n: unlockedCount, total: ACHIEVEMENTS.length })}
         </div>
       </header>
 
-      <section className="ach-stats" aria-label="Lifetime statistics">
+      <section className="ach-stats" aria-label={t('Lifetime statistics')}>
         <div className="panel ach-stat">
           <span className="ach-stat-value">{fmtInt(stats.runsPlayed)}</span>
-          <span className="ach-stat-label">Runs played</span>
+          <span className="ach-stat-label">{t('Runs played')}</span>
         </div>
         <div className="panel ach-stat">
           <span className="ach-stat-value">{fmtInt(stats.runsWon)}</span>
-          <span className="ach-stat-label">Runs won</span>
+          <span className="ach-stat-label">{t('Runs won')}</span>
         </div>
         <div className="panel ach-stat">
           <span className="ach-stat-value">{fmtInt(stats.bestHandScore)}</span>
-          <span className="ach-stat-label">Best hand</span>
+          <span className="ach-stat-label">{t('Best hand')}</span>
         </div>
         <div className="panel ach-stat">
           <span className="ach-stat-value">{fmtInt(stats.highestAnte)}</span>
-          <span className="ach-stat-label">Highest ante</span>
+          <span className="ach-stat-label">{t('Highest ante')}</span>
         </div>
         <div className="panel ach-stat">
           <span className="ach-stat-value">{bossBeatenLabel(stats)}</span>
-          <span className="ach-stat-label">Bosses beaten</span>
+          <span className="ach-stat-label">{t('Bosses beaten')}</span>
         </div>
         <div className="panel ach-stat">
           <span className="ach-stat-value">{favouriteHandLabel(stats)}</span>
-          <span className="ach-stat-label">Favourite hand</span>
+          <span className="ach-stat-label">{t('Favourite hand')}</span>
         </div>
         <div className="panel ach-stat">
           <span className="ach-stat-value">${fmtInt(stats.totalMoneyEarned)}</span>
-          <span className="ach-stat-label">Money earned</span>
+          <span className="ach-stat-label">{t('Money earned')}</span>
         </div>
         <div className="panel ach-stat">
           <span className="ach-stat-value">
             {wildDiscoveredCount(stats)}/{WILD_LIST.length}
           </span>
-          <span className="ach-stat-label">Wilds found</span>
+          <span className="ach-stat-label">{t('Wilds found')}</span>
         </div>
       </section>
 
-      <section className="ach-grid" aria-label="Achievement badges">
+      <section className="ach-grid" aria-label={t('Achievement badges')}>
         {ACHIEVEMENTS.map((def) => (
           <Badge key={def.id} def={def} unlocked={!!data.unlocked[def.id]} />
         ))}

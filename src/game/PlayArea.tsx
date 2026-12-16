@@ -4,6 +4,7 @@ import { HAND_INFO } from '../core/hands';
 import { PlayingCard } from '../ui/PlayingCard';
 import { fmtInt } from './format';
 import type { ScoringAnim } from './GamePage';
+import { t } from '../i18n/lang';
 
 interface PlayAreaProps {
   state: GameState;
@@ -20,11 +21,11 @@ export function PlayArea({ state, anim }: PlayAreaProps) {
             ♠ ♥ ♣ ♦
           </div>
           {round && round.handsPlayed === 0 ? (
-            <p>Select up to 5 cards, then play a hand or discard for new ones.</p>
+            <p>{t('Select up to 5 cards, then play a hand or discard for new ones.')}</p>
           ) : (
             <p>
-              {round ? `${fmtInt(Math.max(0, round.blind.target - round.score))} to go.` : ''}{' '}
-              <span className="t-muted">Hands left: {round?.handsLeft ?? 0}</span>
+              {round ? t('{n} to go.', { n: fmtInt(Math.max(0, round.blind.target - round.score)) }) : ''}{' '}
+              <span className="t-muted">{t('Hands left: {n}', { n: round?.handsLeft ?? 0 })}</span>
             </p>
           )}
         </div>
@@ -39,7 +40,7 @@ export function PlayArea({ state, anim }: PlayAreaProps) {
     <div className="play-area">
       <div className="play-type pixel" key={anim.result.handType}>
         {HAND_INFO[anim.result.handType].name}
-        <span className="sb-lvl"> Lv.{anim.result.handLevel}</span>
+        <span className="sb-lvl"> {t('Lv.')}{anim.result.handLevel}</span>
       </div>
       <div className="play-cards" style={{ ['--card-w' as string]: 'clamp(54px, 9vw, 100px)' } as CSSProperties}>
         {anim.played.map((card, i) => {

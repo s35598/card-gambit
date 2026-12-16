@@ -5,6 +5,7 @@ import { ArtImage, ART_PATHS } from '../art/art';
 import { SuitIcon } from './SuitIcon';
 import { useCardTip } from './CardTip';
 import { PlayingCardTip } from './tips';
+import { t } from '../i18n/lang';
 
 /** Pip positions (x%, y%) for number cards; pips below the middle are drawn upside down. */
 const PIPS: Record<number, [number, number][]> = {
@@ -96,7 +97,7 @@ function PlayingCardImpl({
 
   const red = isRed(card.suit);
   const enh = card.enhancement;
-  const label = `${rankName(card.rank)} of ${SUIT_NAME[card.suit]}${enh ? ` (${ENHANCEMENT_INFO[enh].name})` : ''}${card.seal ? `, ${SEAL_INFO[card.seal].name}` : ''}`;
+  const label = `${t('{rank} of {suit}', { rank: rankName(card.rank), suit: SUIT_NAME[card.suit] })}${enh ? ` (${ENHANCEMENT_INFO[enh].name})` : ''}${card.seal ? `, ${SEAL_INFO[card.seal].name}` : ''}`;
   const classes = [
     'pc',
     red ? 'pc-red' : 'pc-black',
@@ -123,7 +124,7 @@ function PlayingCardImpl({
       onClick={onClick}
       role={onClick ? 'button' : 'img'}
       aria-pressed={onClick ? !!selected : undefined}
-      aria-label={faceDown ? 'Face-down card' : label}
+      aria-label={faceDown ? t('Face-down card') : label}
       title={title}
       tabIndex={onClick ? 0 : undefined}
       onKeyDown={
