@@ -73,10 +73,10 @@ describe('starting decks', () => {
   });
 
   it('pending runs carry the deck and accept the old bare-seed format', () => {
-    expect(parsePendingRun(JSON.stringify({ seed: 'ABCD-1234', deck: 'gold' }))).toEqual({ seed: 'ABCD-1234', deck: 'gold' });
-    expect(parsePendingRun(JSON.stringify({ seed: 'ABCD-1234', deck: 'nope' }))).toEqual({ seed: 'ABCD-1234', deck: 'standard' });
-    expect(parsePendingRun('NEON-7Q2K')).toEqual({ seed: 'NEON-7Q2K', deck: 'standard' });
-    expect(parsePendingRun('12345')).toEqual({ seed: '12345', deck: 'standard' });
+    expect(parsePendingRun(JSON.stringify({ seed: 'ABCD-1234', deck: 'gold' }))).toEqual({ seed: 'ABCD-1234', deck: 'gold', difficulty: 'normal' });
+    expect(parsePendingRun(JSON.stringify({ seed: 'ABCD-1234', deck: 'nope' }))).toEqual({ seed: 'ABCD-1234', deck: 'standard', difficulty: 'normal' });
+    expect(parsePendingRun('NEON-7Q2K')).toEqual({ seed: 'NEON-7Q2K', deck: 'standard', difficulty: 'normal' });
+    expect(parsePendingRun('12345')).toEqual({ seed: '12345', deck: 'standard', difficulty: 'normal' });
     expect(parsePendingRun(null)).toBeNull();
   });
 });

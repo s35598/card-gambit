@@ -545,3 +545,38 @@
   display: block;
   margin: 12px auto 0;
 }
+
+/* Difficulty row in the deck picker */
+.difficulty-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.difficulty-label {
+  font-weight: bold;
+  margin-right: 4px;
+}
+.difficulty-option.is-active.difficulty-easy {
+  background: #288686;
+  color: #f3e2be;
+}
+.difficulty-option.is-active.difficulty-normal {
+  background: #e2aa34;
+  color: #181e2a;
+}
+.difficulty-option.is-active.difficulty-hard {
+  background: #b02632;
+  color: #f3e2be;
+}
+.difficulty-note {
+  flex-basis: 100%;
+  font-size: 0.95em;
+}
+@media (min-width: 640px) {
+  .difficulty-note {
+    flex-basis: auto;
+    margin-left: 6px;
+  }
+}

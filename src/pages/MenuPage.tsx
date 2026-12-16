@@ -3,6 +3,7 @@ import { sfx } from '../audio/sfx';
 import { FINAL_ANTE } from '../core/blinds';
 import { dailySeed, utcDayKey } from '../core/daily';
 import { START_DECK_LIST, type StartDeckId } from '../core/decks';
+import { DIFFICULTIES, DIFFICULTY_LIST, difficultyName, isDifficultyId, type DifficultyId } from '../core/difficulty';
 import { BASE_DISCARDS, START_MONEY } from '../core/game';
 import { normalizeSeed, randomSeed } from '../core/rng';
 import { WILDS, WILD_LIST } from '../core/wildcards';
@@ -32,10 +33,10 @@ export function MenuPage() {
   const active = save && save.phase !== 'game_over' && save.phase !== 'victory';
   const today = dailySeed();
 
-  const launch = (s: string, deck: StartDeckId) => {
+  const launch = (s: string, deck: StartDeckId, difficulty: DifficultyId) => {
     sfx.play();
     clearGame();
-    setPendingSeed(s, deck);
+    setPendingSeed(s, deck, difficulty);
     navigate('play');
   };
 
@@ -44,8 +45,8 @@ export function MenuPage() {
     setPicking(s ? normalizeSeed(s) : null);
   };
 
-  /** Daily challenge: same seed and the Standard Deck for everyone. */
-  const startDaily = () => launch(today, 'standard');
+  /** Daily challenge: same seed, Standard Deck and Normal difficulty for everyone. */
+  const startDaily = () => launch(today, 'standard', 'normal');
 
   return (
     <div className="page menu">
@@ -120,7 +121,10 @@ export function MenuPage() {
       {picking !== undefined && (
         <DeckPicker
           seed={picking}
-          onPick={(deck) => launch(picking ?? randomSeed(), deck)}
+          onPick={(deck, difficulty) => {
+            rememberDifficulty(difficulty);
+            launch(picking ?? randomSeed(), deck, difficulty);
+          }}
           onClose={() => setPicking(undefined)}
         />
       )}
@@ -324,9 +328,11 @@ function DeckPicker({
   onClose,
 }: {
   seed: string | null;
-  onPick: (deck: StartDeckId) => void;
+  onPick: (deck: StartDeckId, difficulty: DifficultyId) => void;
   onClose: () => void;
 }) {
+  const [difficulty, setDifficulty] = useState<DifficultyId>(recalledDifficulty);
+  const diff = DIFFICULTIES[difficulty];
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -347,18 +353,37 @@ function DeckPicker({
           </button>
         </div>
         {seed && <p className="t-muted deck-picker-seed">{t('Seed {seed}', { seed })}</p>}
+        <div className="difficulty-picker" role="radiogroup" aria-label={t('Difficulty')}>
+          <span className="difficulty-label">{t('Difficulty')}</span>
+          {DIFFICULTY_LIST.map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={difficulty === id}
+              className={`btn btn-sm difficulty-option difficulty-${id} ${difficulty === id ? 'is-active' : 'btn-ghost'}`}
+              onClick={() => {
+                sfx.click();
+                setDifficulty(id);
+              }}
+            >
+              {difficultyName(id)}
+            </button>
+          ))}
+          <span className="difficulty-note t-muted">{difficultyNote(difficulty)}</span>
+        </div>
         <div className="deck-picker-grid">
           {START_DECK_LIST.map((d) => {
             const cards = d.cards().length;
             const discards = BASE_DISCARDS + d.discardBonus;
-            const money = START_MONEY + d.moneyBonus;
+            const money = START_MONEY + d.moneyBonus + diff.moneyBonus;
             return (
               <button
                 key={d.id}
                 type="button"
                 className={`deck-option deck-${d.id}`}
                 onPointerEnter={() => sfx.hover()}
-                onClick={() => onPick(d.id)}
+                onClick={() => onPick(d.id, difficulty)}
                 aria-label={`${d.name}: ${d.text}`}
               >
                 <span className="deck-stack" aria-hidden>
@@ -376,7 +401,7 @@ function DeckPicker({
                   <span className="deck-stats" aria-hidden>
                     <span className={`deck-stat ${cards !== 52 ? 'deck-stat-hot' : ''}`}>{t('{n} cards', { n: cards })}</span>
                     <span className={`deck-stat ${d.discardBonus ? 'deck-stat-hot' : ''}`}>{t('{n} discards', { n: discards })}</span>
-                    <span className={`deck-stat ${d.moneyBonus ? 'deck-stat-hot' : ''}`}>${money}</span>
+                    <span className={`deck-stat ${money !== START_MONEY ? 'deck-stat-hot' : ''}`}>${money}</span>
                     {d.rareFirstShop && <span className="deck-stat deck-stat-hot">{t('Rare Wild')}</span>}
                   </span>
                 </span>
@@ -390,4 +415,29 @@ function DeckPicker({
       </div>
     </div>
   );
+}
+
+const DIFFICULTY_KEY = 'card-gambit:difficulty:v1';
+
+function recalledDifficulty(): DifficultyId {
+  try {
+    const v = localStorage.getItem(DIFFICULTY_KEY);
+    return isDifficultyId(v) ? v : 'normal';
+  } catch {
+    return 'normal';
+  }
+}
+
+function rememberDifficulty(id: DifficultyId): void {
+  try {
+    localStorage.setItem(DIFFICULTY_KEY, id);
+  } catch {
+    // ignore
+  }
+}
+
+function difficultyNote(id: DifficultyId): string {
+  if (id === 'easy') return t('Score targets −25%, +$3 to start');
+  if (id === 'hard') return t('Score targets +30%');
+  return t('The standard game');
 }

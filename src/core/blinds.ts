@@ -3,6 +3,7 @@ import { SUITS, SUIT_NAME } from './cards';
 import { streamRng } from './rng';
 import type { HandType } from './hands';
 import { getLang, t } from '../i18n/lang';
+import { DIFFICULTIES, type DifficultyId } from './difficulty';
 
 export const FINAL_ANTE = 8;
 
@@ -746,9 +747,9 @@ export function lakeSuitForHand(seed: string, ante: number, handsPlayed: number)
   return streamRng(seed, 'lake', ante, handsPlayed).pick(SUITS);
 }
 
-export function blindInfo(seed: string, ante: number, kind: BlindKind): BlindInfo {
-  const base = anteBase(ante);
-  if (kind === 'small') return { ante, kind, name: 'Small Blind', target: base, reward: 3, boss: null };
+export function blindInfo(seed: string, ante: number, kind: BlindKind, difficulty: DifficultyId = 'normal'): BlindInfo {
+  const base = anteBase(ante) * (DIFFICULTIES[difficulty] ?? DIFFICULTIES.normal).targetMult;
+  if (kind === 'small') return { ante, kind, name: 'Small Blind', target: Math.round(base), reward: 3, boss: null };
   if (kind === 'big') return { ante, kind, name: 'Big Blind', target: Math.round(base * 1.5), reward: 4, boss: null };
   const boss = bossForAnte(seed, ante);
   const def = BOSSES[boss];

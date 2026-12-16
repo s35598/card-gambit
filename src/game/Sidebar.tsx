@@ -13,6 +13,7 @@ import { t } from '../i18n/lang';
 import { cardLabel, SUIT_NAME } from '../core/cards';
 import { isDailySeed } from '../core/daily';
 import { startDeckOf } from '../core/decks';
+import { difficultyName } from '../core/difficulty';
 import { currentBlind, nextBlind } from '../core/game';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
@@ -76,7 +77,7 @@ export function Sidebar({
   const chased =
     round && bossRule(round.blind.boss) === 'bekci' ? (round.chasedIds ?? []).map((id) => cards.get(id)).filter((c) => !!c) : [];
   const rentUp =
-    round && bossRule(round.blind.boss) === 'emlakci' ? round.blind.target - blindInfo(state.seed, state.ante, 'boss').target : 0;
+    round && bossRule(round.blind.boss) === 'emlakci' ? round.blind.target - blindInfo(state.seed, state.ante, 'boss', state.difficulty).target : 0;
   const freeDiscard = !!(boss?.inventoryCheck && round?.freeDiscardAvailable);
   const lakeSuit = round?.blind.boss === 'bingol' ? round.blind.shadeSuit : undefined;
   const prophecy = round?.blind.boss === 'avdol' ? prophecyForHand(state.seed, state.ante, round.handsPlayed) : null;
@@ -238,6 +239,9 @@ export function Sidebar({
         {state.endless && <span className="sb-endless">{t('Endless')}</span>}
         {isDailySeed(state.seed) && <span className="sb-endless">{t('Daily')}</span>}
         <span className="sb-deck t-muted">{startDeckOf(state).name}</span>
+        {(state.difficulty ?? 'normal') !== 'normal' && (
+          <span className="sb-deck t-muted">{difficultyName(state.difficulty ?? 'normal')}</span>
+        )}
       </div>
     </aside>
   );

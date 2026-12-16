@@ -3,6 +3,7 @@ import type { ActiveEvent, BlindMods, EventId } from './events';
 import type { BossId, BlindInfo } from './blinds';
 import type { Card, Enhancement, Suit } from './cards';
 import type { StartDeckId } from './decks';
+import type { DifficultyId } from './difficulty';
 import type { HandType } from './hands';
 import type { TagId } from './tags';
 import type { TarotId } from './tarot';
@@ -233,6 +234,8 @@ export interface GameState {
   phoenixSaves: number;
   /** Starting deck picked for this run (missing in old saves = standard). */
   startDeck?: StartDeckId;
+  /** Missing in old saves: counts as normal. */
+  difficulty?: DifficultyId;
   /**
    * The current blind was survived (Ashen Phoenix) but not beaten and must be
    * fought again after the shop. Only used for the run-winning final boss.

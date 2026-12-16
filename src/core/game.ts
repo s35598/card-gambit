@@ -15,6 +15,7 @@ import {
 import { cardCode, RANKS, SUITS, type Card } from './cards';
 import { t } from '../i18n/lang';
 import { START_DECKS, startDeckOf, type StartDeckId } from './decks';
+import { DIFFICULTIES, type DifficultyId } from './difficulty';
 import { instSellValue, rollEdition, wildSlotsUsed } from './editions';
 import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { Rng, streamRng } from './rng';
@@ -67,8 +68,9 @@ function clone(state: GameState): GameState {
   return structuredClone(state);
 }
 
-export function newGame(seed: string, startDeck: StartDeckId = 'standard'): GameState {
+export function newGame(seed: string, startDeck: StartDeckId = 'standard', difficulty: DifficultyId = 'normal'): GameState {
   const deckDef = START_DECKS[startDeck] ?? START_DECKS.standard;
+  const diff = DIFFICULTIES[difficulty] ?? DIFFICULTIES.normal;
   const handLevels = Object.fromEntries(HAND_TYPES.map((t) => [t, 1])) as Record<HandType, number>;
   return {
     version: SAVE_VERSION,
@@ -76,7 +78,7 @@ export function newGame(seed: string, startDeck: StartDeckId = 'standard'): Game
     ante: 1,
     blindIndex: 0,
     phase: 'blind_select',
-    money: START_MONEY + deckDef.moneyBonus,
+    money: START_MONEY + deckDef.moneyBonus + diff.moneyBonus,
     deck: deckDef.cards(),
     handLevels,
     wilds: [],
@@ -101,11 +103,12 @@ export function newGame(seed: string, startDeck: StartDeckId = 'standard'): Game
     notice: null,
     phoenixSaves: 0,
     startDeck: deckDef.id,
+    difficulty: diff.id,
   };
 }
 
 export function currentBlind(state: GameState): BlindInfo {
-  return blindInfo(state.seed, state.ante, BLIND_KINDS[state.blindIndex]);
+  return blindInfo(state.seed, state.ante, BLIND_KINDS[state.blindIndex], state.difficulty);
 }
 
 /** The blind the player will face next: after a win (cashout or shop) that is the one after the current blind. */
@@ -113,11 +116,11 @@ export function nextBlind(state: GameState): BlindInfo {
   if (state.phase !== 'cashout' && state.phase !== 'shop') return currentBlind(state);
   if (willRetryBlind(state)) return currentBlind(state);
   const ante = state.blindIndex === 2 ? state.ante + 1 : state.ante;
-  return blindInfo(state.seed, ante, BLIND_KINDS[(state.blindIndex + 1) % 3]);
+  return blindInfo(state.seed, ante, BLIND_KINDS[(state.blindIndex + 1) % 3], state.difficulty);
 }
 
 export function upcomingBlinds(state: GameState): BlindInfo[] {
-  return BLIND_KINDS.map((k) => blindInfo(state.seed, state.ante, k));
+  return BLIND_KINDS.map((k) => blindInfo(state.seed, state.ante, k, state.difficulty));
 }
 
 /** True when a specific Wild Card is silenced this hand (Static / Mega Depo). */
@@ -486,7 +489,7 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
   } else {
     if (bossRule(round.blind.boss) === 'emlakci') {
       // Kira Zammı: the landlord raises the rent after every hand that falls short.
-      round.blind.target += rentRaise(blindInfo(state.seed, state.ante, 'boss').target);
+      round.blind.target += rentRaise(blindInfo(state.seed, state.ante, 'boss', state.difficulty).target);
     }
     if (bossRule(round.blind.boss) === 'bekci' && round.hand.length > 0) {
       // Düdük: the watchman chases off random held cards before the refill.
