@@ -2,11 +2,12 @@ import type { CSSProperties, ReactNode } from 'react';
 import { ENHANCEMENT_INFO, parseCards, type Enhancement, type Rank, type Suit } from '../core/cards';
 import { HAND_COLORS, HAND_INFO } from '../core/hands';
 import { PACKS } from '../core/packs';
-import { playbookType, SERVICES } from '../core/shop';
+import { isPlaybook, playbookType, SERVICES } from '../core/shop';
+import { tarotOf, type TarotDef, type TarotId } from '../core/tarot';
 import type { ConsumableId, PackFamily, PackId, ServiceId } from '../core/types';
 import { useCardTip, type TipTone } from './CardTip';
 import { BigPixelCard, CardCanvas, ICONS, MiniPixelCard, PAL, Sprite } from './pixel';
-import { PackTip, PlaybookTip, ServiceTip } from './tips';
+import { PackTip, PlaybookTip, ServiceTip, TarotTip } from './tips';
 
 /**
  * Playbooks, booster packs, deck services and enhancement picks all use the
@@ -151,6 +152,110 @@ export function PlaybookCard({ id, level = 1, price, featured, compact, classNam
   );
 }
 
+/* ---------------- Tarot ---------------- */
+
+const TAROT_ICON: Record<TarotId, keyof typeof ICONS> = {
+  the_smith: 'plate',
+  the_alchemist: 'leaf',
+  the_lantern: 'lens',
+  the_spark: 'bolt',
+  the_painter: 'brush',
+  the_ladder: 'ladder',
+  the_mirror: 'mirror',
+  the_pyre: 'flame',
+  the_purse: 'purse',
+  the_well: 'drop',
+};
+
+/** Night-sky arch under a numeral plaque, with a crescent, stars and a big emblem. */
+function TarotArt({ def }: { def: TarotDef }) {
+  const sky = '#241a4a';
+  const deep = '#160f30';
+  const stars: [number, number][] = [
+    [13, 24], [46, 27], [14, 44], [45, 46], [20, 19], [39, 53], [12, 54], [47, 36],
+  ];
+  return (
+    <CardCanvas className="wc-img">
+      {/* Gold frame */}
+      <rect x="6" y="6" width="48" height="56" fill={PAL.N} />
+      <rect x="7" y="7" width="46" height="54" fill={PAL.G} />
+      {/* Arched night window */}
+      <rect x="9" y="17" width="42" height="42" fill={deep} />
+      <rect x="11" y="14" width="38" height="3" fill={deep} />
+      <rect x="14" y="12" width="32" height="2" fill={deep} />
+      <rect x="10" y="18" width="40" height="40" fill={sky} />
+      <rect x="12" y="15" width="36" height="3" fill={sky} />
+      <rect x="15" y="13" width="30" height="2" fill={sky} />
+      {/* Accent horizon */}
+      <rect x="10" y="50" width="40" height="8" fill={def.color} opacity="0.35" />
+      <rect x="10" y="50" width="40" height="1" fill={def.color} opacity="0.8" />
+      {stars.map(([x, y], i) => (
+        <rect key={i} x={x} y={y} width="1" height="1" fill={i % 3 === 0 ? PAL.g : PAL.W} />
+      ))}
+      {/* Crescent */}
+      <rect x="41" y="17" width="4" height="5" fill={PAL.g} />
+      <rect x="40" y="18" width="1" height="3" fill={PAL.g} />
+      <rect x="42" y="17" width="3" height="4" fill={sky} />
+      {/* Emblem halo + icon (11×11 scaled ×2) */}
+      <rect x="17" y="24" width="26" height="26" fill={def.color} opacity="0.22" />
+      <rect x="19" y="22" width="22" height="30" fill={def.color} opacity="0.12" />
+      <g transform="translate(19 26) scale(2)">
+        <Sprite grid={ICONS[TAROT_ICON[def.id]]} />
+      </g>
+      {/* Numeral plaque on the top of the frame */}
+      <rect x="19" y="3" width="22" height="9" fill={PAL.N} />
+      <rect x="20" y="4" width="20" height="7" fill={PAL.C} />
+      <rect x="20" y="10" width="20" height="1" fill={def.color} />
+      <text x="30" y="9.5" textAnchor="middle" fontFamily="'Press Start 2P', monospace" fontSize="4" fill={PAL.N}>
+        {def.numeral}
+      </text>
+    </CardCanvas>
+  );
+}
+
+export interface TarotCardProps {
+  def: TarotDef;
+  price?: number;
+  featured?: boolean;
+  compact?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  tip?: boolean;
+}
+
+export function TarotCard({ def, price, featured, compact, className, style, tip }: TarotCardProps) {
+  return (
+    <GoodsFrame
+      kind="tarot"
+      edge={def.color}
+      glow={`color-mix(in srgb, ${def.color} 45%, transparent)`}
+      art={<TarotArt def={def} />}
+      name={compact ? def.name.replace(/^The /, '') : def.name}
+      sub="Tarot"
+      price={price}
+      featured={featured}
+      compact={compact}
+      className={className}
+      style={style}
+      ariaLabel={`${def.name} Tarot`}
+      tip={tip ? () => <TarotTip def={def} /> : null}
+      tipTone="violet"
+    />
+  );
+}
+
+/** Playbook or Tarot, whichever the consumable id is. */
+export function ConsumableCard({
+  id,
+  handLevels,
+  ...rest
+}: Omit<PlaybookCardProps, 'level'> & { handLevels: Record<string, number> }) {
+  const tarot = tarotOf(id);
+  if (tarot) return <TarotCard def={tarot} {...rest} />;
+  const level = isPlaybook(id) ? (handLevels[playbookType(id)] ?? 1) : 1;
+  return <PlaybookCard id={id} level={level} {...rest} />;
+}
+
 /* ---------------- Booster pack ---------------- */
 
 const FAMILY_ICON: Record<PackFamily, { icon: keyof typeof ICONS; colors?: Record<string, string> }> = {
@@ -158,6 +263,7 @@ const FAMILY_ICON: Record<PackFamily, { icon: keyof typeof ICONS; colors?: Recor
   standard: { icon: 'spade' },
   playbook: { icon: 'book', colors: { S: PAL.P } },
   enhancement: { icon: 'gem' },
+  arcana: { icon: 'sparkle' },
 };
 
 const STAR5 = ['..N..', '.NgN.', 'NgggN', '.NgN.', '..N..'];
@@ -215,6 +321,7 @@ const PACK_EDGE: Record<PackFamily, string> = {
   standard: '#62f0d9',
   playbook: '#c084fc',
   enhancement: '#ffd36b',
+  arcana: '#8f5bd6',
 };
 
 export function PackCard({

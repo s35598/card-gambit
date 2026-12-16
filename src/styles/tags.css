@@ -1,0 +1,101 @@
+/* ================= Skip tags & Tarot cards ================= */
+.tag-badge {
+  display: inline-block;
+  flex: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)) drop-shadow(0 0 6px color-mix(in srgb, var(--tag) 45%, transparent));
+}
+.tag-badge svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.blind-skip-tag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px dashed color-mix(in srgb, var(--tag) 55%, transparent);
+  background: color-mix(in srgb, var(--tag) 10%, rgba(0, 0, 0, 0.25));
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.blind-skip-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.blind-skip-name {
+  font-size: 8px;
+  color: var(--tag);
+}
+.blind-actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.blind-skip-btn {
+  font-size: 10px;
+}
+
+.pending-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin-top: -6px;
+}
+
+.shop-tag-badge {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #1a1d29;
+  border: 1px solid var(--gold);
+  font-size: 7px;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.tip-kind.k-tarot,
+.shop-item-kind.k-tarot {
+  color: #b9a3ff;
+}
+.tip-kind.k-tag {
+  color: var(--gold-bright);
+}
+.shop-item.shop-consumable:has(.goods-tarot) {
+  --shop-accent: #8f5bd6;
+}
+.tray-tarot-hint {
+  margin-top: 4px;
+  font-size: 15px;
+  color: #ffb3bf;
+}
+.tray-tarot-hint.ok {
+  color: var(--teal-bright);
+}
+
+@media (max-width: 640px) {
+  .shop-tag-badge {
+    top: -7px;
+    right: 4px;
+    padding: 1px 3px;
+  }
+  .shop-tag-name {
+    display: none;
+  }
+  .blind-skip-tag {
+    font-size: 14px;
+    padding: 4px 6px;
+  }
+}

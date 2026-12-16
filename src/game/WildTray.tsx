@@ -2,11 +2,12 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { isWildDisabled, MAX_CONSUMABLES, MAX_WILDS } from '../core/game';
-import { consumableName, consumableText, playbookType } from '../core/shop';
+import { isWildDisabled, MAX_CONSUMABLES, MAX_WILDS, tarotBlockReason } from '../core/game';
+import { consumableName, consumableText } from '../core/shop';
+import { tarotOf, tarotSelectHint } from '../core/tarot';
 import type { ConsumableId, GameState, WildInstance } from '../core/types';
 import { WILDS, wildSellValue } from '../core/wildcards';
-import { PlaybookCard } from '../ui/GoodsCards';
+import { ConsumableCard } from '../ui/GoodsCards';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import type { ScoringAnim } from './GamePage';
@@ -41,8 +42,8 @@ export type TrayGhost = { key: string; index: number } & (
   | { kind: 'playbook'; id: ConsumableId }
 );
 
-function PlaybookFace({ id, level }: { id: ConsumableId; level: number }) {
-  return <PlaybookCard id={id} level={level} compact tip />;
+function ConsumableFace({ id, handLevels }: { id: ConsumableId; handLevels: Record<string, number> }) {
+  return <ConsumableCard id={id} handLevels={handLevels} compact tip />;
 }
 
 /** Splices each ghost back in at the index its card had. */
@@ -59,6 +60,8 @@ interface WildTrayProps {
   ghosts: TrayGhost[];
   canSell: boolean;
   busy: boolean;
+  /** Hand cards currently selected (Tarot targets). */
+  selected: string[];
   onSellWild: (uid: string) => void;
   onMoveWild: (from: number, to: number) => void;
   onUseConsumable: (index: number) => void;
@@ -71,6 +74,7 @@ export function WildTray({
   popup,
   ghosts,
   busy,
+  selected,
   onSellWild,
   onMoveWild,
   onUseConsumable,
@@ -89,6 +93,9 @@ export function WildTray({
   const over = state.phase === 'game_over' || state.phase === 'victory';
   const wildGhosts = ghosts.filter((g) => g.kind === 'wild');
   const playbookGhosts = ghosts.filter((g) => g.kind === 'playbook');
+  const inspectedId = inspectConsumable !== null ? state.consumables[inspectConsumable] : undefined;
+  const inspectedTarot = inspectedId ? tarotOf(inspectedId) : null;
+  const tarotBlock = inspectedTarot && inspectConsumable !== null ? tarotBlockReason(state, inspectConsumable, selected) : null;
 
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
@@ -175,7 +182,7 @@ export function WildTray({
 
       <div className="tray-consumables">
         <div className="tray-label">
-          <span>Playbooks</span>
+          <span>Consumables</span>
           <span className="pixel">
             {state.consumables.length}/{MAX_CONSUMABLES}
           </span>
@@ -191,14 +198,14 @@ export function WildTray({
                 onClick={() => setInspectConsumable(inspectConsumable === i ? null : i)}
                 title={consumableName(c)}
               >
-                <PlaybookFace id={c} level={state.handLevels[playbookType(c)]} />
+                <ConsumableFace id={c} handLevels={state.handLevels} />
               </button>
             )),
             playbookGhosts,
             (g) =>
               g.kind === 'playbook' && (
                 <div key={`ghost-${g.key}`} className="playbook tray-burning" aria-hidden>
-                  <PlaybookFace id={g.id} level={state.handLevels[playbookType(g.id)] ?? 1} />
+                  <ConsumableFace id={g.id} handLevels={state.handLevels} />
                 </div>
               ),
           )}
@@ -211,12 +218,18 @@ export function WildTray({
             <div className="tray-inspect-text">
               <strong>{consumableName(state.consumables[inspectConsumable])}</strong>{' '}
               <RichText text={consumableText(state.consumables[inspectConsumable])} />
+              {tarotBlock && <div className="tray-tarot-hint">{tarotBlock}</div>}
+              {!tarotBlock && inspectedTarot && inspectedTarot.maxCards > 0 && (
+                <div className="tray-tarot-hint ok">
+                  {selected.length} selected · {tarotSelectHint(inspectedTarot).toLowerCase()}
+                </div>
+              )}
             </div>
             <div className="tray-inspect-actions">
               <button
                 type="button"
                 className="btn btn-teal btn-sm"
-                disabled={busy || over}
+                disabled={busy || over || !!tarotBlock}
                 onClick={() => {
                   onUseConsumable(inspectConsumable);
                   setInspectConsumable(null);
