@@ -1,12 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ENHANCEMENT_INFO, parseCards, type Enhancement, type Rank, type Suit } from '../core/cards';
+import { ENHANCEMENT_INFO, parseCards, type Enhancement, type Rank, type Seal, type Suit } from '../core/cards';
+import { SEAL_INFO } from '../core/editions';
 import { HAND_COLORS, HAND_INFO } from '../core/hands';
 import { PACKS } from '../core/packs';
 import { isPlaybook, playbookType, SERVICES } from '../core/shop';
 import { tarotOf, type TarotDef, type TarotId } from '../core/tarot';
 import type { ConsumableId, PackFamily, PackId, ServiceId } from '../core/types';
 import { useCardTip, type TipTone } from './CardTip';
-import { BigPixelCard, CardCanvas, ICONS, MiniPixelCard, PAL, Sprite } from './pixel';
+import { BigPixelCard, CardCanvas, ICONS, MiniPixelCard, PAL, Sprite, type Grid } from './pixel';
 import { PackTip, PlaybookTip, ServiceTip, TarotTip } from './tips';
 
 /**
@@ -386,9 +387,49 @@ function EnhancedCardArt({ enhancement, rank = 14, suit = 'S', tool }: { enhance
   );
 }
 
+/** 11×11 wax seal with a ribbon tail, recoloured per seal. */
+const SEAL_SPRITE: Grid = [
+  '...NNNNN...',
+  '..NaaaaaN..',
+  '.NabbbbbaN.',
+  'NabbcccbbaN',
+  'NabcbbbcbaN',
+  'NabcbbbcbaN',
+  'NabbcccbbaN',
+  '.NabbbbbaN.',
+  '..NaaaaaN..',
+  '..NaN.NaN..',
+  '..NN...NN..',
+];
+
+export const SEAL_ART: Record<Seal, { a: string; b: string; c: string; card: { rank: Rank; suit: Suit } }> = {
+  red: { a: '#5e0f1f', b: '#e8334f', c: '#ffb3c0', card: { rank: 13, suit: 'H' } },
+  gold: { a: '#6b4a12', b: '#e0a83a', c: '#fff1a8', card: { rank: 12, suit: 'D' } },
+  blue: { a: '#0e2a66', b: '#2f6fe0', c: '#b8d4ff', card: { rank: 11, suit: 'S' } },
+};
+
+function SealArt({ seal }: { seal: Seal }) {
+  const c = SEAL_ART[seal];
+  return (
+    <CardCanvas className="wc-img">
+      <rect x="12" y="12" width="32" height="40" fill={c.b} opacity="0.16" />
+      <BigPixelCard rank={c.card.rank} suit={c.card.suit} x={14} y={14} />
+      {/* Drips of wax */}
+      <rect x="35" y="26" width="2" height="2" fill={c.b} />
+      <rect x="40" y="30" width="1" height="2" fill={c.b} />
+      <g transform="translate(29 30) scale(1.5)">
+        <Sprite grid={SEAL_SPRITE} colors={{ a: c.a, b: c.b, c: c.c }} />
+      </g>
+      <rect x="12" y="58" width="36" height="2" fill={c.b} />
+      <rect x="12" y="60" width="36" height="1" fill={PAL.N} />
+    </CardCanvas>
+  );
+}
+
 function ServiceArt({ id }: { id: ServiceId }) {
   const s = SERVICES[id];
   if (s.enhancement) return <EnhancedCardArt enhancement={s.enhancement} tool />;
+  if (s.seal) return <SealArt seal={s.seal} />;
   if (id === 'shredder') {
     return (
       <CardCanvas className="wc-img">
@@ -421,6 +462,7 @@ function ServiceArt({ id }: { id: ServiceId }) {
 function serviceEdge(id: ServiceId): string {
   const s = SERVICES[id];
   if (s.enhancement) return ENHANCEMENT_INFO[s.enhancement].color;
+  if (s.seal) return SEAL_INFO[s.seal].color;
   return id === 'shredder' ? '#e8334f' : '#62f0d9';
 }
 

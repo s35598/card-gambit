@@ -8,6 +8,7 @@ import {
 } from './blinds';
 import { cardCode, RANKS, SUITS, type Card } from './cards';
 import { START_DECKS, startDeckOf, type StartDeckId } from './decks';
+import { instSellValue, rollEdition, wildSlotsUsed } from './editions';
 import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { Rng, streamRng } from './rng';
 import { scoreHand, shortHandsActive } from './scoring';
@@ -17,6 +18,7 @@ import { blindTag, FREE_REROLLS, scholarHand, TAGS, WINDFALL_MONEY, type TagDef,
 import { PURSE_MAX, tarotOf, transformCards, type TarotDef } from './tarot';
 import type {
   CashoutLine,
+  ConsumableId,
   GameState,
   ShopItem,
   PackOffer,
@@ -25,7 +27,7 @@ import type {
   ScoreResult,
   WildInstance,
 } from './types';
-import { sumModifier, WILDS, wildSellValue } from './wildcards';
+import { sumModifier, WILDS } from './wildcards';
 
 export const SAVE_VERSION = 2;
 export const BASE_HANDS = 4;
@@ -486,8 +488,32 @@ function winRound(state: GameState, round: RoundState, beaten: boolean): void {
       for (const w of state.wilds) if (w.id === 'ashen_phoenix') w.counter += 1;
     }
   }
+  grantBlueSeals(state, round);
   state.cashout = computeCashout(state, round, beaten);
   state.phase = 'cashout';
+}
+
+/**
+ * Blue Seal: each blue-sealed card still held in hand when the round ends
+ * gives the Playbook of the last poker hand played (while there is room).
+ */
+export function grantBlueSeals(state: GameState, round: RoundState): ConsumableId[] {
+  const last = round.playedTypes[round.playedTypes.length - 1];
+  if (!last) return [];
+  const map = cardMap(state);
+  const granted: ConsumableId[] = [];
+  for (const id of round.hand) {
+    if (map.get(id)?.seal !== 'blue') continue;
+    if (state.consumables.length >= MAX_CONSUMABLES) break;
+    const pb: ConsumableId = `playbook:${last}`;
+    state.consumables.push(pb);
+    granted.push(pb);
+  }
+  if (granted.length) {
+    const msg = `Blue Seal: +${granted.length} ${HAND_INFO[last].name} Playbook${granted.length > 1 ? 's' : ''}.`;
+    state.sealNote = msg;
+  }
+  return granted;
 }
 
 /** The very first shop of a run (after the Ante 1 Small Blind). */
@@ -552,6 +578,7 @@ export function cashOut(prev: GameState): GameState {
   state.stats.moneyEarned += total;
   state.cashout = null;
   state.notice = null;
+  state.sealNote = null;
   if (isRunWinningBlind(state)) {
     if (roundBeaten(state)) {
       state.phase = 'victory';
@@ -604,15 +631,14 @@ export function buyBlockReason(state: GameState, index: number): string | null {
   if (state.packOffer) return 'Finish opening your pack first.';
   if (item.sold) return 'Already sold.';
   if (state.money < item.price) return `You need $${item.price}.`;
-  if (item.kind === 'wild' && state.wilds.length >= MAX_WILDS) return `You can hold ${MAX_WILDS} Wild Cards. Sell one first.`;
+  if (item.kind === 'wild' && item.edition !== 'negative' && wildSlotsUsed(state.wilds) >= MAX_WILDS) {
+    return `You can hold ${MAX_WILDS} Wild Cards. Sell one first.`;
+  }
   if (item.kind === 'consumable' && state.consumables.length >= MAX_CONSUMABLES) {
     return `You can hold ${MAX_CONSUMABLES} Playbooks or Tarots. Use or sell one first.`;
   }
   if (item.kind === 'service' && item.id === 'shredder' && state.deck.length <= MIN_DECK_SIZE) {
     return `Your deck cannot go below ${MIN_DECK_SIZE} cards.`;
-  }
-  if (item.kind === 'pack' && state.wilds.length >= MAX_WILDS && PACKS[item.id].family === 'joker') {
-    // Still allow opening — picks can be skipped if the tray is full.
   }
   return null;
 }
@@ -627,7 +653,7 @@ export function buyItem(prev: GameState, index: number, cardIds: string[] = []):
     return openPack(state, index);
   }
   if (item.kind === 'wild') {
-    state.wilds.push({ uid: `w${state.nextUid++}`, id: item.id, counter: 0 });
+    state.wilds.push({ uid: `w${state.nextUid++}`, id: item.id, counter: 0, ...(item.edition ? { edition: item.edition } : {}) });
     state.stats.wildsBought += 1;
   } else if (item.kind === 'consumable') {
     state.consumables.push(item.id);
@@ -650,6 +676,12 @@ function openPack(state: GameState, index: number): GameState {
     typeCounts: state.stats.typeCounts,
     nextCardId: () => `pack-${state.nextUid++}`,
   });
+  const edRng = streamRng(state.seed, 'pack-edition', state.ante, state.blindIndex, state.shop!.rerolls, index, state.stats.packsOpened);
+  for (const opt of options) {
+    if (opt.kind !== 'wild') continue;
+    const edition = rollEdition(edRng);
+    if (edition) opt.edition = edition;
+  }
   state.money -= item.price;
   item.sold = true;
   state.stats.packsOpened += 1;
@@ -671,7 +703,9 @@ export function packPickBlockReason(state: GameState, optionIndex: number): stri
   if (optionIndex < 0 || optionIndex >= offer.options.length) return 'Invalid pick.';
   if (offer.taken.includes(optionIndex)) return 'Already taken.';
   const opt = offer.options[optionIndex];
-  if (opt.kind === 'wild' && state.wilds.length >= MAX_WILDS) return `You can hold ${MAX_WILDS} Wild Cards.`;
+  if (opt.kind === 'wild' && opt.edition !== 'negative' && wildSlotsUsed(state.wilds) >= MAX_WILDS) {
+    return `You can hold ${MAX_WILDS} Wild Cards.`;
+  }
   if (opt.kind === 'consumable' && state.consumables.length >= MAX_CONSUMABLES) {
     return `You can hold ${MAX_CONSUMABLES} Playbooks or Tarots.`;
   }
@@ -686,7 +720,7 @@ export function pickFromPack(prev: GameState, optionIndex: number): GameState {
   const offer = state.packOffer!;
   const opt = offer.options[optionIndex];
   if (opt.kind === 'wild') {
-    state.wilds.push({ uid: `w${state.nextUid++}`, id: opt.id, counter: 0 });
+    state.wilds.push({ uid: `w${state.nextUid++}`, id: opt.id, counter: 0, ...(opt.edition ? { edition: opt.edition } : {}) });
     state.stats.wildsBought += 1;
   } else if (opt.kind === 'consumable') {
     state.consumables.push(opt.id);
@@ -724,6 +758,8 @@ function applyService(state: GameState, id: keyof typeof SERVICES, cardIds: stri
   for (const cid of unique) if (!map.has(cid)) fail('Card not in deck.');
   if (service.enhancement) {
     for (const cid of unique) map.get(cid)!.enhancement = service.enhancement;
+  } else if (service.seal) {
+    for (const cid of unique) map.get(cid)!.seal = service.seal;
   } else if (id === 'shredder') {
     if (state.deck.length - unique.length < MIN_DECK_SIZE) fail(`Your deck cannot go below ${MIN_DECK_SIZE} cards.`);
     const set = new Set(unique);
@@ -742,7 +778,7 @@ export function sellWild(prev: GameState, uid: string): GameState {
   if (prev.phase === 'game_over' || prev.phase === 'victory') fail('The run is over.');
   const state = clone(prev);
   state.wilds = state.wilds.filter((w) => w.uid !== uid);
-  state.money += wildSellValue(inst.id);
+  state.money += instSellValue(inst);
   return state;
 }
 

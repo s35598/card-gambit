@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { ArtImage, ART_PATHS } from '../art/art';
-import type { WildInstance } from '../core/types';
+import { EDITION_INFO } from '../core/editions';
+import type { WildEdition, WildInstance } from '../core/types';
 import type { WildDef } from '../core/wildcards';
 import { useCardTip } from './CardTip';
 import { WildTip } from './tips';
@@ -46,6 +47,8 @@ export interface WildCardViewProps {
   showTip?: boolean;
   /** Ante Special foil. */
   featured?: boolean;
+  /** Foil / Holo / Polychrome / Negative; defaults to the instance's edition. */
+  edition?: WildEdition;
   /** Pointer-follow tilt; default true. */
   tilt?: boolean;
   className?: string;
@@ -63,6 +66,7 @@ export function WildCardView({
   price,
   showTip = true,
   featured,
+  edition: editionProp,
   tilt = true,
   className = '',
   style,
@@ -70,7 +74,8 @@ export function WildCardView({
   children,
 }: WildCardViewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const tip = useCardTip(showTip ? () => <WildTip def={def} inst={inst} price={price} /> : null, 'teal');
+  const edition = editionProp ?? inst?.edition;
+  const tip = useCardTip(showTip ? () => <WildTip def={def} inst={inst} price={price} edition={edition} /> : null, edition ? 'violet' : 'teal');
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     if (!tilt || e.pointerType !== 'mouse' || !frameRef.current) return;
@@ -88,7 +93,7 @@ export function WildCardView({
 
   return (
     <div
-      className={`wc wild r-${def.rarity} ${featured ? 'goods-featured' : ''} ${disabled ? 'wc-disabled' : ''} ${selected ? 'wc-selected' : ''} ${onClick ? 'wc-clickable' : ''} ${className}`}
+      className={`wc wild r-${def.rarity} ${featured ? 'goods-featured' : ''} ${edition ? `wc-ed wc-ed-${edition}` : ''} ${disabled ? 'wc-disabled' : ''} ${selected ? 'wc-selected' : ''} ${onClick ? 'wc-clickable' : ''} ${className}`}
       style={style}
       onClick={onClick}
       {...tip}
@@ -99,7 +104,7 @@ export function WildCardView({
       onPointerLeave={onLeave}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}
-      aria-label={`${def.name}: ${def.text.replace(/\[[a-z$]:([^\]]+)\]/g, '$1')}`}
+      aria-label={`${edition ? `${EDITION_INFO[edition].name} ` : ''}${def.name}: ${def.text.replace(/\[[a-z$]:([^\]]+)\]/g, '$1')}`}
       onKeyDown={
         onClick
           ? (e) => {
@@ -118,6 +123,8 @@ export function WildCardView({
           <div className="wc-name">{def.name}</div>
           {price !== undefined && <div className="wc-price">${price}</div>}
           {featured && <div className="goods-foil" aria-hidden />}
+          {edition && <div className="wc-edition-fx" aria-hidden />}
+          {edition && <div className="wc-edition-badge pixel">{EDITION_INFO[edition].name}</div>}
           {disabled && (
             <div className="wc-lock" aria-hidden>
               <span className="wc-lock-x">✕</span>

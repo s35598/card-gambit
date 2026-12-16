@@ -68,6 +68,9 @@ export type WildId =
   | 'felt_legend'
   | 'infinity_mirror';
 
+/** Rare shiny Wild Card variants (see core/editions.ts). */
+export type WildEdition = 'foil' | 'holo' | 'polychrome' | 'negative';
+
 export interface WildInstance {
   uid: string;
   id: WildId;
@@ -75,6 +78,8 @@ export interface WildInstance {
   counter: number;
   /** Foreseen suit for the Velvet Oracle. */
   suit?: Suit;
+  /** Foil / Holographic / Polychrome / Negative (missing = plain). */
+  edition?: WildEdition;
 }
 
 /** Playbooks level up a hand; tarots are one-shot cards used mid-round. Both share the consumable slots. */
@@ -88,14 +93,17 @@ export type ServiceId =
   | 'kit:prism'
   | 'kit:iron'
   | 'shredder'
-  | 'copier';
+  | 'copier'
+  | 'seal:red'
+  | 'seal:gold'
+  | 'seal:blue';
 
 export type PackFamily = 'joker' | 'standard' | 'playbook' | 'enhancement' | 'arcana';
 export type PackSize = 'normal' | 'jumbo' | 'mega';
 export type PackId = `${PackFamily}_${PackSize}`;
 
 export type PackOption =
-  | { kind: 'wild'; id: WildId }
+  | { kind: 'wild'; id: WildId; edition?: WildEdition }
   | { kind: 'consumable'; id: ConsumableId }
   | { kind: 'playing'; card: Card }
   | { kind: 'enhancement'; enhancement: Enhancement };
@@ -112,7 +120,7 @@ export interface PackOffer {
 }
 
 export type ShopItem = (
-  | { kind: 'wild'; id: WildId; price: number; sold: boolean; featured?: boolean }
+  | { kind: 'wild'; id: WildId; price: number; sold: boolean; featured?: boolean; edition?: WildEdition }
   | { kind: 'consumable'; id: ConsumableId; price: number; sold: boolean; featured?: boolean }
   | { kind: 'service'; id: ServiceId; price: number; sold: boolean; featured?: boolean }
   | { kind: 'pack'; id: PackId; price: number; sold: boolean; featured?: boolean }
@@ -220,6 +228,8 @@ export interface GameState {
   tags?: TagId[];
   /** Blind indices skipped in the current ante (for the blind select screen). */
   skippedBlinds?: number[];
+  /** Blue Seal reward line for the cash-out screen (cleared on cash out). */
+  sealNote?: string | null;
 }
 
 /** Everything scoring needs to know about the run, independent of React. */

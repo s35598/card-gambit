@@ -83,7 +83,7 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
 }
 
 function OptionFace({ opt, handLevels }: { opt: PackOption; handLevels: Record<string, number> }) {
-  if (opt.kind === 'wild') return <WildCardView def={WILDS[opt.id]} tilt={false} />;
+  if (opt.kind === 'wild') return <WildCardView def={WILDS[opt.id]} edition={opt.edition} tilt={false} />;
   if (opt.kind === 'consumable') return <ConsumableCard id={opt.id} handLevels={handLevels} tip />;
   if (opt.kind === 'playing') return <PlayingCard card={opt.card} tilt={false} info />;
   return <EnhancementCard enhancement={opt.enhancement} />;

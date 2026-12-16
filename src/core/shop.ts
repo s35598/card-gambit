@@ -1,5 +1,6 @@
-import type { Enhancement } from './cards';
+import type { Enhancement, Seal } from './cards';
 import { ENHANCEMENT_INFO } from './cards';
+import { editionPrice, rollEdition, SEAL_INFO } from './editions';
 import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { PACKS, rollPackId } from './packs';
 import { streamRng } from './rng';
@@ -39,8 +40,22 @@ export interface ServiceDef {
   /** How many cards the player picks from their deck. */
   picks: number;
   enhancement?: Enhancement;
+  seal?: Seal;
   glyph: string;
 }
+
+/** Chance a regular deck-service slot is swapped for a seal service. */
+export const SEAL_SERVICE_CHANCE = 0.15;
+
+const seal = (sl: Seal, price: number, glyph: string): ServiceDef => ({
+  id: `seal:${sl}` as ServiceId,
+  name: SEAL_INFO[sl].name,
+  text: `Put a ${SEAL_INFO[sl].name} on 1 card in your deck (replaces any seal it had).`,
+  price,
+  picks: 1,
+  seal: sl,
+  glyph,
+});
 
 const kit = (e: Enhancement, name: string, price: number, glyph: string): ServiceDef => ({
   id: `kit:${e}` as ServiceId,
@@ -75,6 +90,9 @@ export const SERVICES: Record<ServiceId, ServiceDef> = {
     picks: 1,
     glyph: '⎘',
   },
+  'seal:red': seal('red', 6, '●'),
+  'seal:gold': seal('gold', 5, '●'),
+  'seal:blue': seal('blue', 5, '●'),
 };
 
 export const MIN_DECK_SIZE = 20;
@@ -101,7 +119,9 @@ export function consumableText(id: ConsumableId): string {
   return `Level up ${info.name}: [c:+${info.levelChips} Chips] and [m:+${info.levelMult} Mult].`;
 }
 
-const SERVICE_IDS = Object.keys(SERVICES) as ServiceId[];
+/** Regular service pool (seal services are rolled separately, see SEAL_SERVICE_CHANCE). */
+const SERVICE_IDS = (Object.keys(SERVICES) as ServiceId[]).filter((id) => !SERVICES[id].seal);
+const SEAL_IDS = (Object.keys(SERVICES) as ServiceId[]).filter((id) => !!SERVICES[id].seal);
 const KIT_IDS = SERVICE_IDS.filter((id) => id.startsWith('kit:'));
 
 export interface ShopGenOpts {
@@ -243,6 +263,27 @@ export function generateShop(
   // One or two booster packs.
   const packCount = rng.chance(0.35) ? 2 : 1;
   for (let i = 0; i < packCount; i++) items.push(pickPackItem(rng));
+
+  // Editions and seal services use their own streams so the base shop layout
+  // for a seed stays the same as before they existed.
+  const edRng = streamRng(seed, 'shop-edition', ante, blindIndex, rerolls);
+  for (const it of items) {
+    if (it.kind !== 'wild') continue;
+    const edition = rollEdition(edRng);
+    if (edition) {
+      it.edition = edition;
+      it.price += editionPrice(edition);
+    }
+  }
+  const sealRng = streamRng(seed, 'shop-seal', ante, blindIndex, rerolls);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.kind !== 'service') continue;
+    if (!sealRng.chance(SEAL_SERVICE_CHANCE)) continue;
+    const id = sealRng.pick(SEAL_IDS);
+    if (items.some((o) => o.id === id)) continue;
+    items[i] = { kind: 'service', id, price: SERVICES[id].price, sold: false };
+  }
 
   const anteSpecialIndex = items.length;
   items.push(special);

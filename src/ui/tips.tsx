@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { EDITION_INFO, instSellValue, SEAL_INFO } from '../core/editions';
 import { cardChips, ENHANCEMENT_INFO, isFace, rankName, SUIT_NAME, SUIT_SYMBOL, type Card } from '../core/cards';
 import { handBase, HAND_INFO } from '../core/hands';
 import { PACKS } from '../core/packs';
 import { consumableText, playbookType, SERVICES } from '../core/shop';
 import { tarotSelectHint, type TarotDef } from '../core/tarot';
 import { TAGS, type TagId } from '../core/tags';
-import type { ConsumableId, PackId, ServiceId, WildInstance } from '../core/types';
+import type { ConsumableId, PackId, ServiceId, WildEdition, WildInstance } from '../core/types';
 import { wildSellValue, type WildDef } from '../core/wildcards';
 import { RichText } from './RichText';
 
@@ -63,6 +64,11 @@ export function PlayingCardTip({ card, debuffed, frozen, faceDown }: { card: Car
           <span className="tip-enh-name">{enh.name}:</span> <RichText text={enh.rich} />
         </div>
       )}
+      {card.seal && (
+        <div className="tip-line tip-enh" style={{ '--enh': SEAL_INFO[card.seal].color } as CSSProperties}>
+          <span className="tip-enh-name">{SEAL_INFO[card.seal].name}:</span> <RichText text={SEAL_INFO[card.seal].rich} />
+        </div>
+      )}
       {frozen && <div className="tip-line tip-warn">Frozen in time: this card will not score this hand.</div>}
       {!frozen && debuffed && <div className="tip-line tip-warn">Debuffed by the boss: scores nothing.</div>}
     </TipShell>
@@ -80,23 +86,39 @@ export function wildTrigger(def: WildDef): string {
   return 'Always active';
 }
 
-export function WildTip({ def, inst, price }: { def: WildDef; inst?: WildInstance; price?: number }) {
+export function WildTip({
+  def,
+  inst,
+  price,
+  edition = inst?.edition,
+}: {
+  def: WildDef;
+  inst?: WildInstance;
+  price?: number;
+  edition?: WildEdition;
+}) {
   const status = inst && def.status ? def.status(inst) : null;
+  const ed = edition ? EDITION_INFO[edition] : null;
   return (
     <TipShell
       title={def.name}
-      kind={`${RARITY_LABEL[def.rarity]} Wild Card`}
+      kind={`${ed ? `${ed.name} · ` : ''}${RARITY_LABEL[def.rarity]} Wild Card`}
       kindClass={`r-${def.rarity}`}
       foot={
         <>
           <span className="tip-trigger">{wildTrigger(def)}</span>
-          <span>{price !== undefined ? `Price $${price}` : `Sells for $${wildSellValue(def.id)}`}</span>
+          <span>{price !== undefined ? `Price $${price}` : `Sells for $${inst ? instSellValue(inst) : wildSellValue(def.id)}`}</span>
         </>
       }
     >
       <div className="tip-line tip-rule">
         <RichText text={def.text} />
       </div>
+      {ed && (
+        <div className="tip-line tip-enh" style={{ '--enh': ed.color } as CSSProperties}>
+          <span className="tip-enh-name">{ed.name}:</span> <RichText text={ed.rich} />
+        </div>
+      )}
       {status && <div className="tip-line tip-status">{status}</div>}
       <div className="tip-line tip-flavor">“{def.flavor}”</div>
     </TipShell>
@@ -161,12 +183,18 @@ export function PackTip({ id }: { id: PackId }) {
 export function ServiceTip({ id }: { id: ServiceId }) {
   const s = SERVICES[id];
   const enh = s.enhancement ? ENHANCEMENT_INFO[s.enhancement] : null;
+  const seal = s.seal ? SEAL_INFO[s.seal] : null;
   return (
     <TipShell title={s.name} kind="Deck service" kindClass="k-service">
       <div className="tip-line">{s.text}</div>
       {enh && (
         <div className="tip-line tip-enh" style={{ '--enh': enh.color } as CSSProperties}>
           <span className="tip-enh-name">{enh.name}:</span> <RichText text={enh.rich} />
+        </div>
+      )}
+      {seal && (
+        <div className="tip-line tip-enh" style={{ '--enh': seal.color } as CSSProperties}>
+          <span className="tip-enh-name">{seal.name}:</span> <RichText text={seal.rich} />
         </div>
       )}
     </TipShell>

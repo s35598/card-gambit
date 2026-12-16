@@ -6,7 +6,8 @@ import { isWildDisabled, MAX_CONSUMABLES, MAX_WILDS, tarotBlockReason } from '..
 import { consumableName, consumableText } from '../core/shop';
 import { tarotOf, tarotSelectHint } from '../core/tarot';
 import type { ConsumableId, GameState, WildInstance } from '../core/types';
-import { WILDS, wildSellValue } from '../core/wildcards';
+import { instSellValue, wildSlotsUsed } from '../core/editions';
+import { WILDS } from '../core/wildcards';
 import { ConsumableCard } from '../ui/GoodsCards';
 import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
@@ -110,7 +111,7 @@ export function WildTray({
         <div className="tray-label">
           <span>Wild Cards</span>
           <span className="pixel">
-            {state.wilds.length}/{MAX_WILDS}
+            {wildSlotsUsed(state.wilds)}/{MAX_WILDS}
           </span>
         </div>
         <div className="tray-row">
@@ -138,7 +139,7 @@ export function WildTray({
               )}
             </SortableContext>
           </DndContext>
-          {Array.from({ length: Math.max(0, MAX_WILDS - state.wilds.length - wildGhosts.length) }, (_, i) => (
+          {Array.from({ length: Math.max(0, MAX_WILDS - wildSlotsUsed(state.wilds) - wildSlotsUsed(wildGhosts.map((g) => (g.kind === 'wild' ? g.inst : {})))) }, (_, i) => (
             <div key={`empty-${i}`} className="tray-empty" aria-hidden />
           ))}
         </div>
@@ -160,7 +161,7 @@ export function WildTray({
                   setInspect(null);
                 }}
               >
-                Sell ${wildSellValue(inspected.id)}
+                Sell ${instSellValue(inspected)}
               </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => setInspect(null)}>
                 Close
