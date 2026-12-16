@@ -46,6 +46,8 @@ export interface ChipParams {
   step?: number;
   /** Voice pitch multiplier (boss dialogue). */
   pitch?: number;
+  /** Voice timbre for boss reactions (each boss has its own). */
+  voice?: ChipWave;
   /** Index of a card in a batch (deal). */
   index?: number;
   /** Random source in [0, 1); injectable for tests. */
@@ -87,6 +89,10 @@ export const SFX_SLOTS = [
   'boss_slam',
   'boss_letter',
   'talk',
+  'boss_laugh',
+  'boss_angry',
+  'boss_shock',
+  'boss_defeat',
 ] as const;
 
 export type SfxSlot = (typeof SFX_SLOTS)[number];
@@ -398,7 +404,65 @@ export const CHIP_RECIPES: Record<SfxSlot, (p: ChipParams) => ChipSound> = {
     const midi = 62 + 12 * Math.log2(Math.max(0.25, pitch)) + offsets[Math.floor(random() * offsets.length) % offsets.length];
     return { gain: 0.42, notes: [{ wave: 'pulse25', midi, t: 0, d: 0.05, v: 0.8 }] };
   },
+
+  /* Boss reactions: tiny chip "vocal" gestures in each boss's own pitch and timbre. */
+
+  /** "Ha-ha-ha": bouncy syllables with a little breath on each. */
+  boss_laugh: ({ pitch = 1, voice = 'pulse25' }) => {
+    const b = voiceBase(pitch);
+    return {
+      gain: 0.42,
+      notes: [
+        ...[7, 4, 7, 2].map((o, i): ChipNote => ({ wave: voice, midi: b + o, t: i * 0.085, d: 0.07, v: 0.75, slide: -2, vib: 0.4 })),
+        ...[0, 1, 2, 3].map((i): ChipNote => ({ wave: 'noise', midi: 84, t: i * 0.085, d: 0.025, v: 0.18 })),
+      ],
+    };
+  },
+
+  /** Low growl that rises in temper. */
+  boss_angry: ({ pitch = 1, voice = 'pulse25' }) => {
+    const b = voiceBase(pitch) - 10;
+    return {
+      gain: 0.42,
+      notes: [
+        { wave: voice, midi: b, t: 0, d: 0.32, v: 0.8, slide: 3, vib: 0.9, hold: 0.5 },
+        { wave: 'triangle', midi: b - 12, t: 0, d: 0.3, v: 0.6, slide: 2 },
+        { wave: 'noise', midi: 58, t: 0, d: 0.22, v: 0.25 },
+      ],
+    };
+  },
+
+  /** Sharp gasp: a quick upward yelp. */
+  boss_shock: ({ pitch = 1, voice = 'pulse25' }) => {
+    const b = voiceBase(pitch);
+    return {
+      gain: 0.42,
+      notes: [
+        { wave: 'noise', midi: 90, t: 0, d: 0.05, v: 0.3 },
+        { wave: voice, midi: b + 2, t: 0.02, d: 0.16, v: 0.8, slide: 9, hold: 0.4 },
+        { wave: voice, midi: b + 11, t: 0.2, d: 0.08, v: 0.4, vib: 0.6 },
+      ],
+    };
+  },
+
+  /** Defeated wail: a long falling "nooo". */
+  boss_defeat: ({ pitch = 1, voice = 'pulse25' }) => {
+    const b = voiceBase(pitch);
+    return {
+      gain: 0.42,
+      notes: [
+        { wave: voice, midi: b + 7, t: 0, d: 0.42, v: 0.75, slide: -12, vib: 0.5, hold: 0.4 },
+        { wave: 'triangle', midi: b - 5, t: 0.1, d: 0.4, v: 0.55, slide: -7 },
+        { wave: voice, midi: b - 6, t: 0.45, d: 0.12, v: 0.4, slide: -3 },
+      ],
+    };
+  },
 };
+
+/** Base MIDI note of a dialogue voice (pitch 1 = D4). */
+function voiceBase(pitch = 1): number {
+  return 62 + 12 * Math.log2(Math.max(0.25, pitch));
+}
 
 /** Length of a rendered sound in seconds. */
 export function chipLength(sound: ChipSound): number {

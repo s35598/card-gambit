@@ -6,9 +6,11 @@
  * Pure data + deterministic pickers (same seed + ante → same lines), so a
  * replayed seed tells the same story.
  */
-import type { BossId } from '../core/blinds';
+import type { BossId, BossPortraitMood } from '../core/blinds';
+import type { ChipWave } from '../audio/chiptune';
 import { streamRng } from '../core/rng';
 import { BOSS_BANTER, PLAYER_BRAGS, PLAYER_GLOATS, PLAYER_RETORTS } from './bossBanter';
+import { BOSS_BANTER_MORE } from './bossBanterMore';
 
 /** Who says a line: a boss, or the player's own character. */
 export type Speaker = BossId | 'player';
@@ -323,6 +325,57 @@ const BOSS_VOICE: Partial<Record<BossId, number>> = {
   the_house: 0.6,
 };
 
+/**
+ * Each boss's vocal timbre for laughs, growls, gasps and wails, so two bosses
+ * with a similar pitch still sound like different people.
+ */
+const BOSS_TIMBRE: Partial<Record<BossId, ChipWave>> = {
+  depo_canavari: 'square',
+  mega_depo: 'square',
+  doktor: 'triangle',
+  ev_genci: 'pulse12',
+  bingol: 'square',
+  jojo: 'pulse25',
+  kopek: 'pulse12',
+  mei: 'triangle',
+  audrey: 'pulse12',
+  gattozu: 'pulse12',
+  finn: 'square',
+  lola: 'triangle',
+  sal: 'square',
+  nia: 'pulse12',
+  kenji: 'triangle',
+  emil: 'metal',
+  slim: 'pulse25',
+  zora: 'triangle',
+  lou: 'pulse25',
+  valentino: 'square',
+  wade: 'pulse25',
+  marcus: 'pulse12',
+  pemberton: 'triangle',
+  henrik: 'square',
+  toni: 'pulse25',
+  pornolef: 'metal',
+  avdol: 'square',
+  the_house: 'square',
+};
+
+export type BossReaction = 'laugh' | 'angry' | 'shock' | 'defeat';
+
+export function bossTimbre(boss: Speaker | null | undefined): ChipWave {
+  if (!boss || boss === 'player') return 'pulse25';
+  return BOSS_TIMBRE[boss] ?? 'pulse25';
+}
+
+/** The out-loud reaction a boss makes when a line starts in this mood (null = none). */
+export function moodReaction(mood: BossPortraitMood): BossReaction | null {
+  if (mood === 'laughing' || mood === 'smug') return 'laugh';
+  if (mood === 'angry') return 'angry';
+  if (mood === 'shocked' || mood === 'nervous') return 'shock';
+  if (mood === 'defeated') return 'defeat';
+  return null;
+}
+
 export function bossVoice(boss: Speaker | null | undefined): number {
   if (boss === 'player') return PLAYER_VOICE;
   return (boss && BOSS_VOICE[boss]) || 1;
@@ -347,17 +400,17 @@ export function introSpeaker(line: IntroLine, boss: BossId): Speaker {
 export function pickBossIntro(boss: BossId, seed: string, ante: number): IntroLine[] {
   const d = bossDialogue(boss);
   if (!d || d.intro.length === 0) return [];
-  // The script where the player answers back is twice as likely as each solo one.
-  const talkBack = BOSS_BANTER[boss]?.intro;
-  const pool = talkBack ? [...d.intro, talkBack, talkBack] : d.intro;
+  // Scripts where the player answers back are twice as likely as each solo one.
+  const talkBack = [BOSS_BANTER[boss]?.intro, BOSS_BANTER_MORE[boss]?.intro].filter((s): s is IntroLine[] => !!s?.length);
+  const pool = [...d.intro, ...talkBack, ...talkBack];
   return streamRng(seed, 'boss-dialogue', ante).pick(pool);
 }
 
 /** After a weak hand: the boss jabs, the player answers. */
 export function pickBanter(boss: BossId, seed: string, ante: number, n = 0): SpeechTurn[] {
   const rng = streamRng(seed, 'boss-banter', ante, n);
-  const own = BOSS_BANTER[boss]?.banter;
-  if (own?.length) {
+  const own = [...(BOSS_BANTER[boss]?.banter ?? []), ...(BOSS_BANTER_MORE[boss]?.banter ?? [])];
+  if (own.length) {
     const [jab, answer] = rng.pick(own);
     return [
       { speaker: boss, text: jab },
@@ -372,8 +425,8 @@ export function pickBanter(boss: BossId, seed: string, ante: number, n = 0): Spe
 export function pickHurt(boss: BossId, seed: string, ante: number, n = 0): SpeechTurn[] {
   if (!bossDialogue(boss)) return [];
   const rng = streamRng(seed, 'boss-hurt', ante, n);
-  const own = BOSS_BANTER[boss]?.hurt;
-  if (own?.length) {
+  const own = [...(BOSS_BANTER[boss]?.hurt ?? []), ...(BOSS_BANTER_MORE[boss]?.hurt ?? [])];
+  if (own.length) {
     const [brag, reaction] = rng.pick(own);
     return [
       { speaker: 'player', text: brag },
@@ -392,6 +445,17 @@ export function pickDefeat(boss: BossId, seed: string, ante: number): SpeechTurn
   return [
     { speaker: boss, text: line },
     { speaker: 'player', text: gloat },
+  ];
+}
+
+/** Player down to the last hand: the boss piles on, the player stands firm. */
+export function pickLastHand(boss: BossId, seed: string, ante: number): SpeechTurn[] {
+  const pool = BOSS_BANTER_MORE[boss]?.lastHand;
+  if (!pool?.length) return [];
+  const [push, answer] = streamRng(seed, 'boss-last-hand', ante).pick(pool);
+  return [
+    { speaker: boss, text: push },
+    { speaker: 'player', text: answer },
   ];
 }
 

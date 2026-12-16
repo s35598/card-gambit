@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { BOSSES, bossAssetKey, type BossId, type BossPortraitMood } from '../core/blinds';
 import { FacePortrait } from '../ui/FacePortrait';
 import { sfx } from '../audio/sfx';
-import { bossVoice, typedChars, type SpeechTurn } from './bossDialogue';
+import { bossTimbre, bossVoice, moodReaction, typedChars, type SpeechTurn } from './bossDialogue';
 import type { PlayerFaceMood } from './faceMood';
 import { t } from '../i18n/lang';
 
@@ -53,6 +53,14 @@ export function BossSpeech({ line, speed, onDone }: { line: BossLine; speed: num
     // elapsed is only the resume point.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, token, speed, lineDone]);
+
+  // The fighting boss reacts out loud (laugh, growl, gasp, wail) as its line starts.
+  useEffect(() => {
+    if (!turn || turn.speaker !== line.boss) return;
+    const kind = moodReaction(line.mood);
+    if (kind) sfx.bossVoice(kind, bossVoice(turn.speaker), bossTimbre(turn.speaker));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, token]);
 
   // Typewriter blip on every other visible letter, in the speaker's voice.
   useEffect(() => {

@@ -8,7 +8,7 @@
  * Mute/volume persist.
  */
 
-import { CHIP_RECIPES, chipLength, envelopeSteps, midiToHz, type ChipNote, type ChipParams, type SfxSlot } from './chiptune';
+import { CHIP_RECIPES, chipLength, envelopeSteps, midiToHz, type ChipNote, type ChipParams, type ChipWave, type SfxSlot } from './chiptune';
 import { getAudioContext, isAudioUnlocked, onAudioUnlock } from './context';
 import { SFX_FILES } from './sfxFiles';
 import { createCooldownGate, scoringPitchRate, varyPlayback } from './sfxUtil';
@@ -57,6 +57,10 @@ const cooldown = createCooldownGate(55, {
   money: 70,
   boss_letter: 45,
   talk: 40,
+  boss_laugh: 500,
+  boss_angry: 500,
+  boss_shock: 500,
+  boss_defeat: 500,
   achievement: 400,
   big_win: 600,
   win: 400,
@@ -397,12 +401,14 @@ interface SlotOpts extends ChipParams {
   key?: string;
 }
 
+const BOSS_VOICE_SLOTS = new Set<SfxSlot>(['boss_laugh', 'boss_angry', 'boss_shock', 'boss_defeat']);
+
 /** Pitch for a slot file, from the same params the chiptune recipe uses. */
 function fileRate(slot: SfxSlot, opts: SlotOpts): number {
   if (opts.rate) return opts.rate;
   if (slot === 'chips') return scoringPitchRate(opts.step ?? 0);
   if (slot === 'mult') return scoringPitchRate(opts.step ?? 0, 0.035);
-  if (slot === 'talk') return opts.pitch ?? 1;
+  if (slot === 'talk' || BOSS_VOICE_SLOTS.has(slot)) return opts.pitch ?? 1;
   return 1;
 }
 
@@ -480,7 +486,12 @@ export const sfx = {
   thud: () => playSlot('boss_letter'),
   /** Typewriter blip for boss dialogue; `pitch` gives each boss its own voice. */
   talk: (pitch = 1) => playSlot('talk', { pitch }),
+  /** A boss reacts out loud (laugh, growl, gasp, wail) in its own pitch and timbre. */
+  bossVoice: (kind: BossVoiceKind, pitch = 1, voice?: ChipWave) => playSlot(`boss_${kind}`, { pitch, voice }),
 };
+
+export type BossVoiceKind = 'laugh' | 'angry' | 'shock' | 'defeat';
+
 
 /**
  * Every button click gets a soft tick, unless the click already made its own
