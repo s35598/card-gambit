@@ -21,9 +21,10 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
   const offer = state.packOffer!;
   const pack = PACKS[offer.packId];
   const [phase, setPhase] = useState<'rip' | 'fan'>('rip');
+  // Rip sound as each new pack opens.
+  useEffect(() => void sfx.packOpen(), [offer.packId, offer.shopIndex]);
 
   useEffect(() => {
-    sfx.packOpen();
     const t = window.setTimeout(() => setPhase('fan'), 700);
     return () => window.clearTimeout(t);
   }, [offer.packId, offer.shopIndex]);
