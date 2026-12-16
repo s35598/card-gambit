@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards, type Card } from './cards';
 import { EDITION_INFO, instSellValue, rollEdition, wildSlotsUsed } from './editions';
-import { buyBlockReason, buyItem, cashOut, MAX_CONSUMABLES, MAX_WILDS, newGame, playHand, sellWild, startRound } from './game';
+import { buyBlockReason, buyItem, cashOut, serviceOffer, MAX_CONSUMABLES, MAX_WILDS, newGame, playHand, sellWild, startRound } from './game';
 import { HAND_TYPES, type HandType } from './hands';
 import { Rng } from './rng';
 import { scoreHand } from './scoring';
@@ -169,11 +169,16 @@ describe('Negative edition and tray slots', () => {
 describe('seal services and Blue Seal', () => {
   it('a seal service stamps one card and replaces its old seal', () => {
     const state = shopState([{ kind: 'service', id: 'seal:red', price: 6, sold: false }]);
-    const id = state.deck[0].id;
-    const after = buyItem({ ...state, deck: state.deck.map((c, i) => (i === 0 ? { ...c, seal: 'gold' as const } : c)) }, 0, [id]);
-    expect(after.deck[0].seal).toBe('red');
+    const offer = serviceOffer(state, 0);
+    expect(offer).toHaveLength(5);
+    const id = offer[0];
+    const after = buyItem({ ...state, deck: state.deck.map((c) => (c.id === id ? { ...c, seal: 'gold' as const } : c)) }, 0, [id]);
+    expect(after.deck.find((c) => c.id === id)!.seal).toBe('red');
     expect(after.money).toBe(94);
-    expect(() => buyItem(state, 0, [state.deck[0].id, state.deck[1].id])).toThrow();
+    expect(() => buyItem(state, 0, [offer[0], offer[1]])).toThrow();
+    // Only the offered cards can be picked.
+    const other = state.deck.find((c) => !offer.includes(c.id))!.id;
+    expect(() => buyItem(state, 0, [other])).toThrow();
   });
 
   function blueRun(handIds: (s: GameState) => { held: string; play: string[] }) {

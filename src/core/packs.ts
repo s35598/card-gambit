@@ -106,9 +106,9 @@ export const PACK_FAMILY_WEIGHTS: Record<PackFamily, number> = {
 
 /** Relative odds for pack size. */
 export const PACK_SIZE_WEIGHTS: Record<PackSize, number> = {
-  normal: 60,
-  jumbo: 28,
-  mega: 12,
+  normal: 70,
+  jumbo: 22,
+  mega: 8,
 };
 
 const ENHANCEMENTS = Object.keys(ENHANCEMENT_INFO) as Enhancement[];
@@ -127,9 +127,9 @@ export function packFamilyWeights(ante: number): Record<PackFamily, number> {
 
 /** Pack size odds by ante: Jumbo and Mega packs grow more common later. */
 export function packSizeWeights(ante: number): Record<PackSize, number> {
-  if (ante <= 2) return { normal: 72, jumbo: 22, mega: 6 };
+  if (ante <= 2) return { normal: 82, jumbo: 15, mega: 3 };
   if (ante <= 5) return { ...PACK_SIZE_WEIGHTS };
-  return { normal: 45, jumbo: 35, mega: 20 };
+  return { normal: 58, jumbo: 30, mega: 12 };
 }
 
 export function rollPackId(rng: Rng, ante?: number, opts: { family?: PackFamily } = {}): PackId {

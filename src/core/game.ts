@@ -21,7 +21,7 @@ import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
 import { Rng, streamRng } from './rng';
 import { scoreHand, shortHandsActive } from './scoring';
 import { generatePackOptions, PACKS } from './packs';
-import { generateShop, isPlaybook, MIN_DECK_SIZE, pickRareWildItem, playbookType, rerollCost, SERVICES } from './shop';
+import { generateShop, isPlaybook, MIN_DECK_SIZE, pickRareWildItem, playbookType, rerollCost, SERVICE_OFFER_SIZE, SERVICES } from './shop';
 import { blindTag, FREE_REROLLS, scholarHand, TAGS, WINDFALL_MONEY, type TagDef, type TagId } from './tags';
 import { rollSideGame, sideGameBlockReason, type DiceBet, type SideGameId, type SideGameOutcome } from './sideGames';
 import {
@@ -441,7 +441,8 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
   round.score += result.total;
   round.playedTypes.push(result.handType);
   round.handsPlayed += 1;
-  state.money = Math.max(0, state.money + result.moneyDelta);
+  // Hand effects never push you below $0, but they do not erase event debt either.
+  state.money = Math.max(Math.min(0, state.money), state.money + result.moneyDelta);
   if (result.moneyDelta > 0) state.stats.moneyEarned += result.moneyDelta;
 
   const stats = state.stats;
@@ -746,6 +747,8 @@ export function buyItem(prev: GameState, index: number, cardIds: string[] = []):
   } else if (item.kind === 'consumable') {
     state.consumables.push(item.id);
   } else {
+    const offer = new Set(serviceOffer(prev, index));
+    if (cardIds.some((id) => !offer.has(id))) fail('Pick from the offered cards.');
     applyService(state, item.id, cardIds);
   }
   state.money -= item.price;
@@ -835,6 +838,16 @@ export function skipPack(prev: GameState): GameState {
   const state = clone(prev);
   state.packOffer = null;
   return state;
+}
+
+/**
+ * The deck cards a service offers: a few random ones, not the whole deck.
+ * Deterministic per seed, shop restock and slot, so reopening shows the same
+ * cards (a reroll restocks the service and its offer).
+ */
+export function serviceOffer(state: GameState, index: number): string[] {
+  const rng = streamRng(state.seed, 'service-offer', state.ante, state.blindIndex, state.endless ? 1 : 0, state.shop?.rerolls ?? 0, index);
+  return rng.shuffle(state.deck.map((c) => c.id).sort()).slice(0, SERVICE_OFFER_SIZE);
 }
 
 function applyService(state: GameState, id: keyof typeof SERVICES, cardIds: string[]): void {

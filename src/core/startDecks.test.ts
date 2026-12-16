@@ -28,8 +28,8 @@ describe('starting decks', () => {
     expect(startRound(newGame('RED', 'standard')).round!.discardsLeft).toBe(BASE_DISCARDS);
   });
 
-  it('Gold Deck starts with +$10', () => {
-    expect(newGame('GOLD', 'gold').money).toBe(START_MONEY + 10);
+  it('Gold Deck starts with +$5', () => {
+    expect(newGame('GOLD', 'gold').money).toBe(START_MONEY + 5);
   });
 
   it('Half Deck has 26 cards of two suits and is playable', () => {

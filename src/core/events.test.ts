@@ -58,7 +58,8 @@ describe('when events happen', () => {
       const free = eventChoices(s, id).filter((c) => !c.cost && !c.minigame);
       expect(free.length, id).toBeGreaterThan(0);
       const r = chooseEvent(s, free[free.length - 1].id);
-      expect(r.state.money).toBeGreaterThanOrEqual(0);
+      // A backfire can put you in debt, but never by more than the ante's scale.
+      expect(r.state.money).toBeGreaterThanOrEqual(-eventScale(s.ante));
     }
   });
 });
@@ -107,10 +108,19 @@ describe('event choices', () => {
   it('losing a fight costs a discard next blind; winning pays', () => {
     const lost = chooseEvent(withEvent('bar_fight', 10), 'fight', { won: false });
     expect(lost.result.good).toBe(false);
-    expect(lost.state.money).toBe(8);
+    expect(lost.state.money).toBe(10 - eventScale(2) - 1);
     expect(startRound(dismissEvent(lost.state)).round!.discardsLeft).toBe(BASE_DISCARDS - 1);
     const won = chooseEvent(withEvent('bar_fight', 10), 'fight', { won: true });
     expect(won.state.money).toBe(10 + eventScale(2) + 1);
+  });
+
+  it('losing costs as much as winning pays, even into debt', () => {
+    const lost = chooseEvent(withEvent('bar_fight', 1), 'fight', { won: false });
+    expect(lost.state.money).toBe(1 - eventScale(2) - 1);
+    expect(lost.result.money).toBe(-(eventScale(2) + 1));
+    // Debt survives the next hand and earns no interest.
+    const round = startRound(dismissEvent(lost.state));
+    expect(round.money).toBe(lost.state.money);
   });
 
   it('the coin flip is double or nothing on the stake', () => {

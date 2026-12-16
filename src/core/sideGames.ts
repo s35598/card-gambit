@@ -5,7 +5,7 @@ import type { GameState } from './types';
 /**
  * Back-room side games in the shop: a dice table and a slot machine.
  *
- * Both are house games: on average they return about 83% of the stake, so they
+ * Both are house games: on average they return about 75% of the stake, so they
  * cost money in the long run and can only swing a run, never fuel it. You get
  * one play per shop and the stake is capped by the ante.
  */
@@ -50,7 +50,7 @@ export const SLOT_WEIGHTS: Record<SlotSymbol, number> = { cherry: 6, bell: 4, ba
 export const SLOT_SYMBOLS = Object.keys(SLOT_WEIGHTS) as SlotSymbol[];
 
 /** Total paid back (stake included) for three of a kind. Skulls pay nothing. */
-export const SLOT_TRIPLE_RETURN: Partial<Record<SlotSymbol, number>> = { seven: 77, bar: 20, bell: 10, cherry: 5 };
+export const SLOT_TRIPLE_RETURN: Partial<Record<SlotSymbol, number>> = { seven: 77, bar: 20, bell: 8, cherry: 4 };
 /** Exactly two cherries anywhere: stake back. */
 export const SLOT_TWO_CHERRY_RETURN = 1;
 

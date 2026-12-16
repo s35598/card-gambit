@@ -18,7 +18,7 @@ import {
   applyConsumable,
 } from './game';
 import { bestPlay } from './odds';
-import { nextBlind, scoreContext } from './game';
+import { nextBlind, scoreContext, serviceOffer } from './game';
 import { Rng } from './rng';
 import type { GameState } from './types';
 
@@ -149,11 +149,12 @@ describe('run flow', () => {
     s = buyItem(s, 1);
     s = applyConsumable(s, 0).state;
     expect(s.handLevels.flush).toBe(2);
-    const target = s.deck[0].id;
+    const target = serviceOffer(s, 2)[0];
     s = buyItem(s, 2, [target]);
     expect(s.deck).toHaveLength(53);
-    s = buyItem(s, 3, [target]);
-    expect(s.deck.find((c) => c.id === target)!.enhancement).toBe('etched');
+    const target2 = serviceOffer(s, 3)[0];
+    s = buyItem(s, 3, [target2]);
+    expect(s.deck.find((c) => c.id === target2)!.enhancement).toBe('etched');
     const money = s.money;
     s = sellWild(s, s.wilds[0].uid);
     expect(s.money).toBe(money + 1);

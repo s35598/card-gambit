@@ -94,13 +94,13 @@ for (const id of Object.keys(SERVICES) as ServiceId[]) {
   register(def, () => {
     if (def.seal) {
       const name = SEAL_TR[def.seal].name;
-      return { name, text: `Destendeki 1 karta ${name} vur (varsa eski mührün yerine geçer).` };
+      return { name, text: `Destenden rastgele 5 kart: 1 tanesine ${name} vur (varsa eski mührün yerine geçer).` };
     }
     if (def.enhancement) {
       const e = ENHANCEMENT_TR[def.enhancement];
       return {
         name: SERVICE_TR[id]?.name ?? def.name,
-        text: `Destendeki en fazla 2 kartı ${e.name} yap: ${e.text.charAt(0).toLocaleLowerCase('tr')}${e.text.slice(1)}.`,
+        text: `Destenden rastgele 5 kart: 1 tanesini ${e.name} yap: ${e.text.charAt(0).toLocaleLowerCase('tr')}${e.text.slice(1)}.`,
       };
     }
     return SERVICE_TR[id];

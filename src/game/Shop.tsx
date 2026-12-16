@@ -3,9 +3,9 @@ import { ENHANCEMENT_INFO, type Card } from '../core/cards';
 import { EDITION_INFO, SEAL_INFO } from '../core/editions';
 import { handBase } from '../core/hands';
 import { wildTrigger } from '../ui/tips';
-import { buyBlockReason, nextBlind, packPickBlockReason } from '../core/game';
+import { buyBlockReason, nextBlind, packPickBlockReason, serviceOffer } from '../core/game';
 import { PACKS } from '../core/packs';
-import { consumableName, consumableText, isPlaybook, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
+import { consumableName, consumableText, isPlaybook, MIN_DECK_SIZE, playbookType, rerollCost, SERVICE_OFFER_SIZE, SERVICES } from '../core/shop';
 import { TAGS } from '../core/tags';
 import { tarotOf } from '../core/tarot';
 import type { ConsumableId, GameState, PackFamily, PackId, ServiceId, ShopItem } from '../core/types';
@@ -217,6 +217,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         <DeckPicker
           state={state}
           service={shop.items[picking].id as ServiceId}
+          index={picking}
           onCancel={() => setPicking(null)}
           onConfirm={(ids) => {
             actions.buy(picking, ids);
@@ -346,21 +347,31 @@ function serviceText(id: ServiceId): string {
   const s = SERVICES[id];
   if (s.enhancement) {
     const e = ENHANCEMENT_INFO[s.enhancement];
-    return t('Pick up to {n} cards in your deck. They become [k:{name}]: {rule}.', { n: s.picks, name: e.name, rule: e.rich });
+    return t('{offer} random cards from your deck: pick {n}. It becomes [k:{name}]: {rule}.', {
+      offer: SERVICE_OFFER_SIZE,
+      n: s.picks,
+      name: e.name,
+      rule: e.rich,
+    });
   }
-  if (s.seal) return t('Stamp 1 card: {rule}.', { rule: SEAL_INFO[s.seal].rich });
+  if (s.seal) return t('{offer} random cards from your deck: stamp {n}: {rule}.', { offer: SERVICE_OFFER_SIZE, n: s.picks, rule: SEAL_INFO[s.seal].rich });
   return s.text;
 }
 
 interface DeckPickerProps {
   state: GameState;
   service: ServiceId;
+  /** Shop slot: decides which random deck cards are offered, and the price. */
+  index: number;
   onCancel: () => void;
   onConfirm: (ids: string[]) => void;
 }
 
-function DeckPicker({ state, service, onCancel, onConfirm }: DeckPickerProps) {
+function DeckPicker({ state, service, index, onCancel, onConfirm }: DeckPickerProps) {
   const def = SERVICES[service];
+  const price = state.shop?.items[index]?.price ?? def.price;
+  const offerIds = new Set(serviceOffer(state, index));
+  const offered = state.deck.filter((c) => offerIds.has(c.id));
   const [picked, setPicked] = useState<string[]>([]);
   const maxPick =
     service === 'shredder' ? Math.min(def.picks, Math.max(0, state.deck.length - MIN_DECK_SIZE)) : def.picks;
@@ -372,12 +383,10 @@ function DeckPicker({ state, service, onCancel, onConfirm }: DeckPickerProps) {
         <h2>{def.name}</h2>
         <p>{def.text}</p>
         <p className="t-muted">
-          {maxPick === 1
-            ? t('Choose up to {n} card ({k} selected).', { n: maxPick, k: picked.length })
-            : t('Choose up to {n} cards ({k} selected).', { n: maxPick, k: picked.length })}
+          {t('{offer} random cards from your deck. Pick {n}.', { offer: offered.length, n: maxPick })}
         </p>
-        <div className="deck-grid" style={{ '--card-w': '54px' } as CSSProperties}>
-          {sortDeck(state.deck).map((c) => (
+        <div className="deck-grid deck-offer" style={{ '--card-w': '72px' } as CSSProperties}>
+          {sortDeck(offered).map((c) => (
             <PlayingCard key={c.id} card={c} selected={picked.includes(c.id)} onClick={() => toggle(c)} tilt={false} info />
           ))}
         </div>
@@ -386,7 +395,7 @@ function DeckPicker({ state, service, onCancel, onConfirm }: DeckPickerProps) {
             {t('Cancel')}
           </button>
           <button type="button" className="btn btn-gold" disabled={picked.length === 0} onClick={() => onConfirm(picked)}>
-            {t('Buy & apply ${n}', { n: def.price })}
+            {t('Buy & apply ${n}', { n: price })}
           </button>
         </div>
       </div>

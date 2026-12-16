@@ -30,10 +30,10 @@ export function playbookPrice(ante: number): number {
   return PLAYBOOK_PRICE + Math.floor(Math.max(0, ante - 1) / 3);
 }
 export const BASE_REROLL = 5;
-/** Every shop offers two booster packs; this is the chance of a third. */
-export const SHOP_THIRD_PACK_CHANCE = 0.25;
+/** Every shop offers one booster pack; this is the chance of a second. */
+export const SHOP_SECOND_PACK_CHANCE = 0.4;
 /** Shops have one goods slot (Playbook / Tarot / service); this is the chance of a second. */
-export const SHOP_SECOND_GOODS_CHANCE = 0.35;
+export const SHOP_SECOND_GOODS_CHANCE = 0.2;
 /** Featured ante-special markup over the normal price. */
 export const ANTE_SPECIAL_MARKUP = 1;
 
@@ -42,12 +42,15 @@ export interface ServiceDef {
   name: string;
   text: string;
   price: number;
-  /** How many cards the player picks from their deck. */
+  /** How many cards the player picks from the random offer (see SERVICE_OFFER_SIZE). */
   picks: number;
   enhancement?: Enhancement;
   seal?: Seal;
   glyph: string;
 }
+
+/** Deck services show this many random cards from your deck; you pick from those. */
+export const SERVICE_OFFER_SIZE = 5;
 
 /** Chance a regular deck-service slot is swapped for a seal service. */
 export const SEAL_SERVICE_CHANCE = 0.15;
@@ -55,7 +58,7 @@ export const SEAL_SERVICE_CHANCE = 0.15;
 const seal = (sl: Seal, price: number, glyph: string): ServiceDef => ({
   id: `seal:${sl}` as ServiceId,
   name: SEAL_INFO[sl].name,
-  text: `Put a ${SEAL_INFO[sl].name} on 1 card in your deck (replaces any seal it had).`,
+  text: `5 random cards from your deck: put a ${SEAL_INFO[sl].name} on 1 (replaces any seal it had).`,
   price,
   picks: 1,
   seal: sl,
@@ -65,9 +68,9 @@ const seal = (sl: Seal, price: number, glyph: string): ServiceDef => ({
 const kit = (e: Enhancement, name: string, price: number, glyph: string): ServiceDef => ({
   id: `kit:${e}` as ServiceId,
   name,
-  text: `Make up to 2 cards in your deck ${ENHANCEMENT_INFO[e].name}: ${ENHANCEMENT_INFO[e].text}.`,
+  text: `5 random cards from your deck: make 1 ${ENHANCEMENT_INFO[e].name}: ${ENHANCEMENT_INFO[e].text}.`,
   price,
-  picks: 2,
+  picks: 1,
   enhancement: e,
   glyph,
 });
@@ -82,15 +85,15 @@ export const SERVICES: Record<ServiceId, ServiceDef> = {
   shredder: {
     id: 'shredder',
     name: 'Shredder',
-    text: 'Destroy up to 2 cards in your deck. A thinner deck draws your best cards more often.',
+    text: '5 random cards from your deck: destroy 1. A thinner deck draws your best cards more often.',
     price: 3,
-    picks: 2,
+    picks: 1,
     glyph: '✂',
   },
   copier: {
     id: 'copier',
     name: 'Copy Machine',
-    text: 'Duplicate 1 card in your deck, enhancement included.',
+    text: '5 random cards from your deck: duplicate 1, enhancement included.',
     price: 5,
     picks: 1,
     glyph: '⎘',
@@ -268,12 +271,12 @@ export function generateShop(
     } else items.push(pickServiceItem(rng, taken()));
   }
 
-  // Two or three booster packs. The very first shop of a run always offers
+  // One or two booster packs. The very first shop of a run always offers
   // a Joker Pack so the run can find its first Wild Cards.
   // Rerolls restock the shelves only: the packs stay as they were.
   if (opts.keepPacks) items.push(...opts.keepPacks.map((it) => ({ ...it })));
   else {
-    const packCount = rng.chance(SHOP_THIRD_PACK_CHANCE) ? 3 : 2;
+    const packCount = rng.chance(SHOP_SECOND_PACK_CHANCE) ? 2 : 1;
     const firstShop = ante === 1 && blindIndex === 0;
     for (let i = 0; i < packCount; i++) {
       items.push(pickPackItem(rng, ante, taken(), firstShop && i === 0 ? 'joker' : undefined));

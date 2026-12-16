@@ -14,8 +14,9 @@ import { WILDS, WILD_LIST, type Rarity } from './wildcards';
  * event offers two or three choices; two of them run a mini game (bar fight,
  * street race) whose result the UI reports back.
  *
- * Rewards scale with the ante and are roughly break-even on average, so
- * events add swings and stories, not a free economy.
+ * Rewards scale with the ante. Losing hurts as much as winning pays, and a
+ * loss can push you into debt (negative money), so events are real gambles,
+ * not a free economy.
  */
 
 export type EventId =
@@ -461,12 +462,14 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
   let good = true;
   let fatal = false;
 
+  // Losses are not capped at what you have: they can put you in debt.
   const pay = (n: number) => {
-    const amount = Math.max(-state.money, n);
-    state.money += amount;
-    money += amount;
-    return amount;
+    state.money += n;
+    money += n;
+    return n;
   };
+  /** Penalty for a "safe" choice that went wrong: half the ante's scale. */
+  const smallFine = Math.ceil(s / 2);
 
   switch (choice) {
     case 'accept': {
@@ -524,7 +527,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
         pay(s - 1);
         text = t('You cash a warm chip for ${n}.', { n: s - 1 });
       } else {
-        const lost = -pay(-2);
+        const lost = -pay(-(s - 1));
         text = lost ? t('The chip is fake! The cashier fines you ${n}.', { n: lost }) : t('The chip is fake! The cashier tears it up.');
         good = false;
       }
@@ -535,7 +538,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
         pay(s + 1);
         text = t('He hits the floor! The crowd tosses you ${n}.', { n: s + 1 });
       } else {
-        const lost = -pay(-2);
+        const lost = -pay(-(s + 1));
         mods.discards = (mods.discards ?? 0) - 1;
         text = lost ? t('Lights out. You wake up ${n} lighter, with a sore hand: -1 discard next blind.', { n: lost }) : t('Lights out. You wake up with a sore hand: -1 discard next blind.');
         good = false;
@@ -566,7 +569,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
     }
     case 'take': {
       if (backfires) {
-        const lost = -pay(-2);
+        const lost = -pay(-s);
         text = lost ? t('Wait… that was YOUR wallet he was waving. -${n}.', { n: lost }) : t('He pats your empty pockets and laughs. Nothing lost.');
         good = lost === 0;
       } else if (rng.chance(0.55) && state.consumables.length < maxConsumables) {
@@ -612,7 +615,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
         pay(3);
         text = t('Smooth. He slips you ${n} under the glass.', { n: 3 });
       } else {
-        const lost = -pay(-2);
+        const lost = -pay(-3);
         text = lost ? t('"On the house" meant YOUR house. You pay the tab: -${n}.', { n: lost }) : t('He hands you the tab, sees your empty wallet and sighs.');
         good = false;
       }
@@ -620,7 +623,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
     case 'decline':
       if (!backfires) text = t('You keep your head down and move on.');
       else if (state.event!.id === 'cup_game') {
-        const lost = -pay(-1);
+        const lost = -pay(-smallFine);
         text = lost
           ? t('"Watching is not free, friend!" Kobayashi charges you ${n} for the show.', { n: lost })
           : t('"Watching is not free!" Kobayashi checks your pockets, finds nothing and sighs.');
@@ -632,12 +635,12 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
           card.enhancement = undefined;
           text = t('He sulks, then swaps your {card} for a plain copy when you look away.', { card: cardLabel(card) });
         } else {
-          const lost = -pay(-1);
+          const lost = -pay(-smallFine);
           text = lost ? t('He sulks and lifts ${n} from your stack.', { n: lost }) : t('He sulks, but you have nothing worth taking.');
         }
         good = false;
       } else {
-        const lost = -pay(-1);
+        const lost = -pay(-smallFine);
         text = lost ? t('His bodyguard "bumps" you on the way out. -${n}.', { n: lost }) : t('His bodyguard bumps you on the way out. Rude, but free.');
         good = false;
       }
@@ -645,7 +648,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
     case 'leave':
       if (!backfires) text = t('You slip out the side door. Nobody follows.');
       else {
-        const lost = -pay(-2);
+        const lost = -pay(-smallFine);
         text = lost ? t('A bottle hits you on the way out. Doctor’s bill: ${n}.', { n: lost }) : t('A bottle whizzes past your ear. Close one.');
         good = false;
       }
@@ -653,7 +656,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
     case 'watch':
       if (!backfires) text = t('Tires smoke, engines scream. What a show.');
       else {
-        const lost = -pay(-2);
+        const lost = -pay(-smallFine);
         text = lost ? t('Great race. Someone in the crowd lifts ${n} from your pocket.', { n: lost }) : t('A pickpocket tries your pocket, finds nothing.');
         good = false;
       }
@@ -661,7 +664,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
     case 'ignore':
       if (!backfires) text = t('He hugs you and falls asleep in the cab. Good karma.');
       else {
-        const lost = -pay(-2);
+        const lost = -pay(-smallFine);
         text = lost ? t('He throws up on your shoes in the cab. Cleaning: ${n}.', { n: lost }) : t('He throws up on your shoes. Gross, but free.');
         good = false;
       }
@@ -709,7 +712,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
         const win = pay(Math.max(bet, s));
         text = t('{side}. He looks at the coin for a long time. "You won. It was not you who won." +${n}.', { side: sideName, n: win });
       } else {
-        const lost = -pay(-bet);
+        const lost = -pay(-Math.max(bet, s));
         text = lost
           ? t('{side}. "The coin did not choose you." He takes ${n} without a word.', { side: sideName, n: lost })
           : t('{side}. "You have nothing left for the coin to take." He leaves the table.', { side: sideName });
@@ -771,7 +774,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
     case 'shoo':
       if (!backfires) text = t('"Your loss! She makes great dolma!" Şakir wanders off to the next table.');
       else {
-        const lost = -pay(-2);
+        const lost = -pay(-smallFine);
         text = lost ? t('Şakir is offended. He "accidentally" eats ${n} of your chips.', { n: lost }) : t('Şakir is offended and sneezes on your cards. Gross, but free.');
         good = false;
       }
@@ -789,7 +792,7 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
         text = t('"Thank you for your interest. We decided to move forward with other candidates." Sent 4 seconds after you applied.');
         good = false;
       } else {
-        const lost = -pay(-3);
+        const lost = -pay(-(s + 2));
         text = lost
           ? t('"To see who viewed your profile, try Premium!" You tapped it by accident. -${n}.', { n: lost })
           : t('"Try Premium!" Your card is declined. Even the app feels sorry for you.');
@@ -801,15 +804,15 @@ export function applyEventChoice(state: GameState, choice: EventChoiceId, input?
         const won = pay(s);
         text = t('It goes viral! 12,000 reactions, 300 "Agree!" comments and a sponsor who sends ${n}.', { n: won });
       } else {
-        mods.discards = (mods.discards ?? 0) - 1;
-        text = t('3 likes: your mom, a bot and Şakir. You cringe so hard your hands shake: -1 discard next blind.');
+        const lost = -pay(-s);
+        text = t('3 likes: your mom, a bot and Şakir. You pay a "personal branding coach" ${n} to delete it.', { n: lost });
         good = false;
       }
       break;
     case 'close_tab':
       if (!backfires) text = t('You put the phone away. Notifications: 99+. Peace: priceless.');
       else {
-        const lost = -pay(-1);
+        const lost = -pay(-smallFine);
         text = lost
           ? t('Your thumb hit "Open to Work". The whole casino saw it. You tip the dealer ${n} out of shame.', { n: lost })
           : t('Your thumb hit "Open to Work". The whole casino saw it.');

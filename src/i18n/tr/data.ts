@@ -54,7 +54,7 @@ export const SEAL_TR: Record<Seal, { name: string; rich: string }> = {
 export const DECK_TR: Record<StartDeckId, { name: string; text: string }> = {
   standard: { name: 'Standart Deste', text: 'Klasik 52 kart. Hile yok.' },
   red: { name: 'Kırmızı Deste', text: 'Her tur +1 atma.' },
-  gold: { name: 'Altın Deste', text: 'Oyuna +$10 ile başla.' },
+  gold: { name: 'Altın Deste', text: 'Oyuna +$5 ile başla.' },
   half: { name: 'Yarım Deste', text: 'Sadece Maça ve Kupa: 26 kart, Renk kolay gelir.' },
   ghost: { name: 'Hayalet Deste', text: 'İlk mağaza her zaman nadir bir Joker sunar.' },
 };
@@ -179,9 +179,9 @@ export const SERVICE_TR: Partial<Record<ServiceId, { name: string; text?: string
   'kit:iron': { name: 'Demir Kaplama' },
   shredder: {
     name: 'Kâğıt Öğütücü',
-    text: 'Destendeki en fazla 2 kartı yok et. İnce bir deste en iyi kartlarını daha sık çeker.',
+    text: 'Destenden rastgele 5 kart: 1 tanesini yok et. İnce bir deste en iyi kartlarını daha sık çeker.',
   },
-  copier: { name: 'Fotokopi Makinesi', text: 'Destendeki 1 kartı geliştirmesiyle birlikte çoğalt.' },
+  copier: { name: 'Fotokopi Makinesi', text: 'Destenden rastgele 5 kart: 1 tanesini geliştirmesiyle birlikte çoğalt.' },
 };
 
 export const ACHIEVEMENT_TR: Record<AchievementId, { title: string; description: string; hint: string }> = {

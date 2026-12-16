@@ -636,3 +636,8 @@ img.art-pixel {
 .logo-gambit {
   color: var(--gold-bright);
 }
+
+/* Event losses can put you in debt. */
+.t-money.t-debt {
+  color: #ff5a5a;
+}
