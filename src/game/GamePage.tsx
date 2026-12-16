@@ -692,7 +692,7 @@ export default function GamePage() {
 
         {state.phase === 'blind_select' && <BlindSelect state={state} onStart={requestStart} onSkip={skip} />}
         {state.phase === 'cashout' && <CashoutScreen state={state} onCashOut={doCashOut} />}
-        {state.phase === 'shop' && <Shop state={state} actions={shopActions} />}
+        {state.phase === 'shop' && <Shop state={state} actions={{ ...shopActions, sellWild: onSellWild, sellConsumable: onSellConsumable }} />}
         {(state.phase === 'round' || (isOver && state.round)) && (
           <>
             <PlayArea state={state} anim={anim} />

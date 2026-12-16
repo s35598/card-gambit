@@ -1569,8 +1569,10 @@
 }
 .pack-open {
   width: min(920px, 100%);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
+
 .pack-open-head h2 {
   margin-bottom: 4px;
 }
@@ -1632,6 +1634,15 @@
   padding: 12px 4px 4px;
   --wc-w: 86px;
 }
+@media (max-width: 700px) {
+  .pack-fan {
+    --wc-w: 64px;
+    gap: 6px 2px;
+  }
+  .pack-option-label {
+    max-width: 100px;
+  }
+}
 .pack-option {
   appearance: none;
   border: none;
@@ -1683,6 +1694,59 @@
   .pack-rip-flash,
   .pack-option {
     animation: none;
+  }
+}
+.pack-room {
+  margin: 8px 0 4px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(255, 143, 160, 0.55);
+  background: rgba(232, 51, 79, 0.08);
+}
+.pack-room-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: #ff8fa0;
+  text-align: center;
+}
+.pack-room-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  --wc-w: 58px;
+}
+.pack-room-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 92px;
+}
+.pack-room-name {
+  font-size: 15px;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--cream);
+}
+@media (max-width: 700px) {
+  .pack-room {
+    padding: 8px 4px;
+  }
+  .pack-room-row {
+    gap: 4px;
+    --wc-w: 44px;
+  }
+  .pack-room-card {
+    width: 60px;
+  }
+  .pack-room-card .btn-sm {
+    padding: 5px 4px;
+    font-size: 7px;
+    white-space: nowrap;
+  }
+  .pack-room-name {
+    font-size: 14px;
   }
 }
 .deck-picker {

@@ -5,6 +5,8 @@ import {
   newGame,
   packPickBlockReason,
   pickFromPack,
+  sellConsumable,
+  sellWild,
   skipPack,
   MAX_WILDS,
 } from './game';
@@ -138,5 +140,34 @@ describe('pack open flow', () => {
     s = buyItem(s, 0);
     const wildIdx = s.packOffer!.options.findIndex((o) => o.kind === 'wild');
     expect(packPickBlockReason(s, wildIdx)).toMatch(/Wild Cards/i);
+  });
+
+  it('selling a Wild Card while a pack is open frees the slot for a pick', () => {
+    let s = shopWithPack();
+    s.wilds = Array.from({ length: MAX_WILDS }, (_, i) => ({
+      uid: `w${i}`,
+      id: 'copper_charm' as const,
+      counter: 0,
+    }));
+    s = buyItem(s, 0);
+    const wildIdx = s.packOffer!.options.findIndex((o) => o.kind === 'wild');
+    const money = s.money;
+    s = sellWild(s, 'w2');
+    expect(s.money).toBeGreaterThan(money);
+    expect(s.packOffer).not.toBeNull();
+    expect(packPickBlockReason(s, wildIdx)).toBeNull();
+    s = pickFromPack(s, wildIdx);
+    expect(s.wilds).toHaveLength(MAX_WILDS);
+  });
+
+  it('selling a consumable while a pack is open frees the slot for a Playbook', () => {
+    let s = shopWithPack();
+    s.consumables = ['playbook:pair', 'playbook:flush'];
+    s = buyItem(s, 1);
+    expect(packPickBlockReason(s, 0)).toMatch(/Playbooks/i);
+    s = sellConsumable(s, 0);
+    expect(packPickBlockReason(s, 0)).toBeNull();
+    s = pickFromPack(s, 0);
+    expect(s.consumables).toHaveLength(2);
   });
 });

@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
 import { cardChips, cardLabel, ENHANCEMENT_INFO } from '../core/cards';
+import { instSellValue, wildSlotsUsed } from '../core/editions';
+import { MAX_CONSUMABLES, MAX_WILDS } from '../core/game';
 import { PACKS } from '../core/packs';
 import { consumableName, consumableText } from '../core/shop';
 import type { GameState, PackOption } from '../core/types';
@@ -17,9 +19,11 @@ interface PackOpenProps {
   onPick: (optionIndex: number) => void;
   onSkip: () => void;
   pickBlock: (optionIndex: number) => string | null;
+  onSellWild?: (uid: string) => void;
+  onSellConsumable?: (index: number) => void;
 }
 
-export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
+export function PackOpen({ state, onPick, onSkip, pickBlock, onSellWild, onSellConsumable }: PackOpenProps) {
   const offer = state.packOffer!;
   const pack = PACKS[offer.packId];
   const [phase, setPhase] = useState<'rip' | 'fan'>('rip');
@@ -77,11 +81,79 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
           </div>
         )}
 
+        {phase === 'fan' && offer.picksLeft > 0 && (
+          <MakeRoom state={state} onSellWild={onSellWild} onSellConsumable={onSellConsumable} />
+        )}
+
         <div className="picker-actions">
           <button type="button" className="btn btn-ghost" onClick={onSkip}>
             {offer.picksLeft > 0 && offer.taken.length === 0 ? t('Skip pack') : t('Done')}
           </button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * When the pack offers a Wild Card or a Playbook/Tarot but those slots are full,
+ * list the owned cards with a Sell button so the player can swap without
+ * leaving the pack (the tray is hidden behind this dialog).
+ */
+function MakeRoom({
+  state,
+  onSellWild,
+  onSellConsumable,
+}: {
+  state: GameState;
+  onSellWild?: (uid: string) => void;
+  onSellConsumable?: (index: number) => void;
+}) {
+  const offer = state.packOffer!;
+  const open = offer.options.filter((_, i) => !offer.taken.includes(i));
+  const wildsFull =
+    !!onSellWild &&
+    wildSlotsUsed(state.wilds) >= MAX_WILDS &&
+    open.some((o) => o.kind === 'wild' && o.edition !== 'negative');
+  const consFull =
+    !!onSellConsumable && state.consumables.length >= MAX_CONSUMABLES && open.some((o) => o.kind === 'consumable');
+  if (!wildsFull && !consFull) return null;
+  return (
+    <div className="pack-room">
+      <p className="pack-room-title">
+        {wildsFull && consFull
+          ? t('Your slots are full. Sell a card to make room:')
+          : wildsFull
+            ? t('Your Wild Card slots are full ({n}/{max}). Sell one to make room:', {
+                n: wildSlotsUsed(state.wilds),
+                max: MAX_WILDS,
+              })
+            : t('Your Playbook/Tarot slots are full ({n}/{max}). Sell one to make room:', {
+                n: state.consumables.length,
+                max: MAX_CONSUMABLES,
+              })}
+      </p>
+      <div className="pack-room-row">
+        {wildsFull &&
+          state.wilds.map((w) => (
+            <div key={w.uid} className="pack-room-card">
+              <WildCardView def={WILDS[w.id]} inst={w} tilt={false} />
+              <span className="pack-room-name">{WILDS[w.id].name}</span>
+              <button type="button" className="btn btn-crimson btn-sm" onClick={() => onSellWild!(w.uid)}>
+                {t('Sell ${n}', { n: instSellValue(w) })}
+              </button>
+            </div>
+          ))}
+        {consFull &&
+          state.consumables.map((c, i) => (
+            <div key={`${c}-${i}`} className="pack-room-card">
+              <ConsumableCard id={c} handLevels={state.handLevels} tip />
+              <span className="pack-room-name">{consumableName(c)}</span>
+              <button type="button" className="btn btn-crimson btn-sm" onClick={() => onSellConsumable!(i)}>
+                {t('Sell ${n}', { n: 1 })}
+              </button>
+            </div>
+          ))}
       </div>
     </div>
   );

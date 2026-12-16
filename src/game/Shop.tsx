@@ -28,6 +28,9 @@ interface ShopActions {
   leave: () => void;
   pickPack: (optionIndex: number) => void;
   skipPack: () => void;
+  /** Sell owned cards from inside the pack screen when the slots are full. */
+  sellWild?: (uid: string) => void;
+  sellConsumable?: (index: number) => void;
 }
 
 export function Shop({ state, actions }: { state: GameState; actions: ShopActions }) {
@@ -185,6 +188,8 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
           state={state}
           onPick={actions.pickPack}
           onSkip={actions.skipPack}
+          onSellWild={actions.sellWild}
+          onSellConsumable={actions.sellConsumable}
           pickBlock={(i) => packPickBlockReason(state, i)}
         />
       )}
