@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { sfx } from '../audio/sfx';
 import {
-  boostedTimes,
   EVENTS,
   eventChoiceBlock,
   eventChoices,
   eventStake,
   RACE_CARS,
+  RACE_PAYS,
+  raceFinishTime,
+  racePosition,
+  raceSpeeds,
   type EventChoiceDef,
   type EventChoiceId,
   type EventResult,
@@ -81,7 +84,14 @@ export function EventPanel({ state, onChoose, onClose }: { state: GameState; onC
               title={block ?? undefined}
               onClick={() => pick(c)}
             >
-              <span className="event-choice-label pixel">{c.label}</span>
+              <span className="event-choice-head">
+                <span className="event-choice-label pixel">{c.label}</span>
+                {c.minigame ? (
+                  <span className="event-risk skill pixel">{t('Skill')}</span>
+                ) : c.risk ? (
+                  <span className={`event-risk pixel ${c.risk >= 0.3 ? 'high' : ''}`}>{t('Risk {n}%', { n: Math.round(c.risk * 100) })}</span>
+                ) : null}
+              </span>
               <span className="event-choice-text">
                 <RichText text={block ?? c.text} />
               </span>
@@ -285,17 +295,12 @@ function HpBar({ label, hp, right }: { label: string; hp: number; right?: boolea
 
 /* ---------- Street race ---------- */
 
-const MAX_TAPS = 30;
-/** Real milliseconds per second of race time. */
-const RACE_MS = 1000;
-
 function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input: RaceInput) => void; onBack: () => void }) {
   const [car, setCar] = useState<number | null>(null);
   const [stage, setStage] = useState<'pick' | 'count' | 'run' | 'done'>('pick');
   const [count, setCount] = useState(3);
   const [progress, setProgress] = useState<number[]>(RACE_CARS.map(() => 0));
-  const [taps, setTaps] = useState(0);
-  const tapsRef = useRef(0);
+  const [finished, setFinished] = useState<number[]>([]);
   const raf = useRef<number | null>(null);
   const stake = eventStake(state);
 
@@ -319,27 +324,36 @@ function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input:
       if (n === 0) {
         window.clearInterval(id);
         sfx.engine();
-        run();
+        run(car);
       }
     }, 650);
   };
 
-  const run = () => {
+  const run = (mine: number) => {
     setStage('run');
+    const speeds = raceSpeeds(state);
+    const finish = speeds.map(raceFinishTime);
+    const order = finish.map((tm, i) => ({ tm, i })).sort((a, z) => a.tm - z.tm).map((x) => x.i);
+    const end = Math.max(...finish) + 0.4;
     const t0 = performance.now();
     let lastEngine = t0;
+    let crossed = 0;
     const frame = (now: number) => {
-      const boost = tapsRef.current / MAX_TAPS;
-      const times = boostedTimes(state, car!, boost);
-      const elapsed = (now - t0) / RACE_MS;
-      setProgress(times.map((tm) => Math.min(1, elapsed / tm)));
+      const elapsed = (now - t0) / 1000;
+      setProgress(speeds.map((v) => racePosition(v, elapsed)));
+      const done = order.filter((i) => finish[i] <= elapsed);
+      if (done.length !== crossed) {
+        crossed = done.length;
+        setFinished(done);
+        if (crossed === 1) (done[0] === mine ? sfx.sideWin : sfx.reelStop)();
+      }
       if (now - lastEngine > 900) {
         sfx.engine();
         lastEngine = now;
       }
-      if (elapsed >= Math.max(...times) + 0.15) {
+      if (elapsed >= end) {
         setStage('done');
-        window.setTimeout(() => onDone({ car: car!, boost }), 700);
+        window.setTimeout(() => onDone({ car: mine }), 900);
         return;
       }
       raf.current = requestAnimationFrame(frame);
@@ -347,34 +361,19 @@ function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input:
     raf.current = requestAnimationFrame(frame);
   };
 
-  const gas = useCallback(() => {
-    if (tapsRef.current >= MAX_TAPS) return;
-    tapsRef.current += 1;
-    setTaps(tapsRef.current);
-  }, []);
-
-  useEffect(() => {
-    if (stage !== 'run') return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') {
-        e.preventDefault();
-        if (!e.repeat) gas();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [stage, gas]);
+  // Live standings: finished cars in order, then the rest by distance.
+  const standings = [...finished, ...progress.map((p, i) => ({ p, i })).filter((x) => !finished.includes(x.i)).sort((a, z) => z.p - a.p).map((x) => x.i)];
 
   return (
     <div className="race">
       <div className="race-track">
         {RACE_CARS.map((c, i) => (
           <div key={c.id} className={`race-lane ${car === i ? 'mine' : ''}`}>
-            <span className="race-lane-n pixel">{i + 1}</span>
+            <span className="race-lane-n pixel">{stage === 'pick' ? i + 1 : standings.indexOf(i) + 1}</span>
             <div className="race-car" style={{ left: `calc(${progress[i]} * (94% - 16px))`, transform: `translateX(-${progress[i] * 100}%)` }}>
               <CarSprite color={c.id} />
-              {car === i && stage === 'run' && taps > 0 && <span className="race-puff" key={taps} />}
             </div>
+            {finished[0] === i && <span className="race-flag pixel">🏁</span>}
           </div>
         ))}
         <div className="race-finish" />
@@ -383,7 +382,7 @@ function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input:
 
       {stage === 'pick' ? (
         <>
-          <p className="race-help">{t('Pick a car for ${n}. Long shots pay more. During the race, mash GAS to push your car a little.', { n: stake })}</p>
+          <p className="race-help">{t('Pick a car for ${n}. Every car has the same chance. The winner pays ×{x}.', { n: stake, x: RACE_PAYS })}</p>
           <div className="race-picks">
             {RACE_CARS.map((c, i) => (
               <button key={c.id} type="button" className={`race-pick ${car === i ? 'on' : ''}`} onClick={() => setCar(i)}>
@@ -391,7 +390,7 @@ function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input:
                   <CarSprite color={c.id} />
                 </span>
                 <span className="race-pick-name pixel">{t(c.name)}</span>
-                <span className="race-pick-pay">{t('pays ×{n}', { n: c.pays })}</span>
+                <span className="race-pick-pay">{t('pays ×{n}', { n: RACE_PAYS })}</span>
               </button>
             ))}
           </div>
@@ -405,16 +404,14 @@ function RaceGame({ state, onDone, onBack }: { state: GameState; onDone: (input:
           </div>
         </>
       ) : (
-        <div className="race-controls">
-          <div className="race-boost">
-            <span className="pixel">{t('Boost')}</span>
-            <span className="race-boost-bar">
-              <span style={{ width: `${(taps / MAX_TAPS) * 100}%` }} />
-            </span>
-          </div>
-          <button type="button" className="btn btn-crimson race-gas" onPointerDown={gas} data-sfx="off" disabled={stage !== 'run' || taps >= MAX_TAPS}>
-            {t('GAS!')}
-          </button>
+        <div className="race-status pixel">
+          {finished.length > 0
+            ? finished[0] === car
+              ? t('{car} WINS!', { car: t(RACE_CARS[car!].name) })
+              : t('{car} wins…', { car: t(RACE_CARS[finished[0]].name) })
+            : stage === 'run'
+              ? t('Your car: {car} · place {n}', { car: t(RACE_CARS[car!].name), n: standings.indexOf(car!) + 1 })
+              : '\u00a0'}
         </div>
       )}
     </div>

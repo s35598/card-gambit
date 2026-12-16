@@ -4,8 +4,10 @@ import {
   EVENT_IDS,
   eventChoices,
   eventScale,
-  RACE_CARS,
   raceFinish,
+  raceFinishTime,
+  racePosition,
+  raceSpeeds,
   rollEvent,
   type EventId,
 } from './events';
@@ -62,11 +64,42 @@ describe('when events happen', () => {
 });
 
 describe('event choices', () => {
-  it('lucky table gives an extra hand next blind, once', () => {
-    const s = dismissEvent(chooseEvent(withEvent('lucky_table'), 'extra_hand').state);
-    const round = startRound(s);
-    expect(round.round!.handsLeft).toBe(BASE_HANDS + 1);
-    expect(round.nextBlindMods).toBeNull();
+  it('lucky table gives an extra hand next blind, once (unless it is rigged)', () => {
+    let extra = 0;
+    let rigged = 0;
+    for (let i = 0; i < 80; i++) {
+      const r = chooseEvent(withEvent('lucky_table', 20, 2, `LUCK-${i}`), 'extra_hand');
+      const round = startRound(dismissEvent(r.state));
+      expect(round.nextBlindMods).toBeNull();
+      if (r.result.good) {
+        expect(round.round!.handsLeft).toBe(BASE_HANDS + 1);
+        extra++;
+      } else {
+        expect(round.round!.discardsLeft).toBe(BASE_DISCARDS - 1);
+        rigged++;
+      }
+    }
+    expect(extra).toBeGreaterThan(rigged);
+    expect(rigged).toBeGreaterThan(0);
+  });
+
+  it('every non-mini-game choice can backfire, at about its listed risk', () => {
+    for (const id of EVENT_IDS) {
+      for (const c of eventChoices(withEvent(id), id)) {
+        if (c.minigame) continue;
+        expect(c.risk, `${id}/${c.id}`).toBeGreaterThan(0);
+        let bad = 0;
+        const n = 400;
+        for (let i = 0; i < n; i++) {
+          const r = chooseEvent(withEvent(id, 40, 2, `RISK-${id}-${i}`), c.id);
+          if (!r.result.good && r.result.choice === c.id) bad++;
+        }
+        // Bribes and hiding always cost something; others are good unless they backfire.
+        if (c.id === 'bribe' || c.id === 'hide') continue;
+        expect(bad / n, `${id}/${c.id}`).toBeGreaterThan(c.risk! * 0.6);
+        expect(bad / n, `${id}/${c.id}`).toBeLessThan(c.risk! * 1.5);
+      }
+    }
   });
 
   it('losing a fight costs a discard next blind; winning pays', () => {
@@ -113,23 +146,53 @@ describe('event choices', () => {
     expect(total(r.state)).toBe(total(s) + 1);
   });
 
-  it('the race pays the car odds and loses money without boost on average', () => {
+  it('every car wins about 1 in 4, the winner pays ×3.5, and racing loses a little on average', () => {
+    const wins = [0, 0, 0, 0];
     let net = 0;
-    let boosted = 0;
-    for (let i = 0; i < 1500; i++) {
-      const car = i % RACE_CARS.length;
+    const n = 4000;
+    for (let i = 0; i < n; i++) {
       const s = withEvent('street_race', 40, 2, `RACE-${i}`);
-      net += chooseEvent(s, 'race', { car, boost: 0 }).result.money;
-      boosted += chooseEvent(s, 'race', { car, boost: 1 }).result.money;
+      wins[raceFinish(s)[0]]++;
+      net += chooseEvent(s, 'race', { car: i % 4 }).result.money;
     }
-    expect(net).toBeLessThan(0);
-    expect(boosted).toBeGreaterThan(net);
-    // Even a perfect boost stays close to break-even.
-    expect(boosted / (1500 * eventScale(2))).toBeLessThan(0.25);
+    for (const w of wins) {
+      expect(w / n).toBeGreaterThan(0.21);
+      expect(w / n).toBeLessThan(0.29);
+    }
+    const stake = eventScale(2);
+    expect(net / (n * stake)).toBeLessThan(0);
+    expect(net / (n * stake)).toBeGreaterThan(-0.25);
+  });
+
+  it('a race lasts about ten seconds and the lead changes', () => {
+    let leadChanges = 0;
+    for (let i = 0; i < 50; i++) {
+      const sp = raceSpeeds(withEvent('street_race', 20, 2, `LONG-${i}`));
+      const times = sp.map(raceFinishTime);
+      expect(Math.min(...times)).toBeGreaterThan(7);
+      expect(Math.max(...times)).toBeLessThan(15);
+      let leader = -1;
+      for (let t = 1; t < Math.min(...times); t += 0.5) {
+        const pos = sp.map((v) => racePosition(v, t));
+        const now = pos.indexOf(Math.max(...pos));
+        if (leader >= 0 && now !== leader) leadChanges++;
+        leader = now;
+      }
+    }
+    expect(leadChanges / 50).toBeGreaterThan(1);
+  });
+
+  it('positions match the finish times', () => {
+    const sp = raceSpeeds(withEvent('street_race'));
+    for (const v of sp) {
+      const ft = raceFinishTime(v);
+      expect(racePosition(v, ft - 0.05)).toBeLessThan(1);
+      expect(racePosition(v, ft + 0.05)).toBe(1);
+    }
   });
 
   it('race result is the same for the same seed, car and boost', () => {
     const s = withEvent('street_race');
-    expect(raceFinish(s, 1, 0.5)).toEqual(raceFinish(s, 1, 0.5));
+    expect(raceFinish(s)).toEqual(raceFinish(s));
   });
 });
