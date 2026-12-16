@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generates indie-pixel 60×90 Wild Card portraits for wild-33 … wild-60.
+ * Generates indie-pixel 60×90 Wild Card portraits for wild-33 … wild-63.
  * Palette matches public/art/manifest.json. Re-run safely (overwrites).
  */
 import { mkdir } from 'node:fs/promises';
@@ -258,10 +258,39 @@ const SUBJECTS = {
     disc(d, 38, 36, 5, P.cream);
     fillRect(d, 26, 34, 8, 4, P.gold);
   },
+  61: (d) => {
+    // rainbow hustle: four suit-coloured bands in an arch
+    disc(d, 30, 46, 20, P.crimson);
+    disc(d, 30, 46, 16, P.gold);
+    disc(d, 30, 46, 12, P.teal);
+    disc(d, 30, 46, 8, P.dark);
+    disc(d, 30, 46, 4, P.cream);
+    fillRect(d, 8, 47, 44, 20, P.cream);
+  },
+  62: (d) => {
+    // kindred ranks: two matching cards side by side
+    fillRect(d, 14, 24, 16, 24, P.ink);
+    fillRect(d, 15, 25, 14, 22, P.teal);
+    fillRect(d, 30, 28, 16, 24, P.ink);
+    fillRect(d, 31, 29, 14, 22, P.crimson);
+    fillRect(d, 19, 31, 6, 2, P.gold);
+    fillRect(d, 19, 37, 6, 2, P.gold);
+    fillRect(d, 35, 35, 6, 2, P.gold);
+    fillRect(d, 35, 41, 6, 2, P.gold);
+  },
+  63: (d) => {
+    // underdog: a little fish
+    disc(d, 28, 38, 9, P.teal);
+    for (let i = 0; i < 8; i++) fillRect(d, 36 + i, 38 - i, 1, i * 2 + 1, P.gold);
+    disc(d, 24, 36, 2, P.ink);
+    fillRect(d, 20, 50, 4, 4, P.dark);
+    fillRect(d, 30, 54, 3, 3, P.dark);
+  },
 };
 
 await mkdir(root, { recursive: true });
-for (let n = 33; n <= 60; n++) {
+// 33–60 were later hand-redrawn (PR #10); only generate slots that have no drawn art yet.
+for (let n = 61; n <= 63; n++) {
   const data = buf();
   frame(data);
   SUBJECTS[n](data);
@@ -273,4 +302,4 @@ for (let n = 33; n <= 60; n++) {
     .toFile(file);
   console.log('[art] wrote', path.basename(file));
 }
-console.log('[art] expansion wild cards 33–60 ready.');
+console.log('[art] expansion wild cards 33–63 ready.');

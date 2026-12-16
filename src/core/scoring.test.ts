@@ -40,8 +40,8 @@ describe('base scoring', () => {
     expect(score('KS 3D KH').total).toBe(60);
   });
 
-  it('flush: (35 + 2 + 6 + 9 + 10 + 10) x 4', () => {
-    expect(score('2H 6H 9H JH KH').total).toBe(72 * 4);
+  it('flush: (30 + 2 + 6 + 9 + 10 + 10) x 3', () => {
+    expect(score('2H 6H 9H JH KH').total).toBe(67 * 3);
   });
 
   it('aces are worth 11 chips', () => {
@@ -50,9 +50,9 @@ describe('base scoring', () => {
 
   it('hand levels raise base chips and mult', () => {
     const r = score('KS KH', ctx({ handLevels: levels({ pair: 3 }) }));
-    expect(r.baseChips).toBe(10 + 2 * 15);
+    expect(r.baseChips).toBe(10 + 2 * 20);
     expect(r.baseMult).toBe(2 + 2 * 1);
-    expect(r.total).toBe((40 + 20) * 4);
+    expect(r.total).toBe((50 + 20) * 4);
   });
 
   it('royal flush outscores a straight flush', () => {
@@ -89,7 +89,7 @@ describe('enhancements', () => {
 
 describe('wild cards', () => {
   it('every wild card has unique id, art slot and text', () => {
-    expect(WILD_LIST.length).toBe(60);
+    expect(WILD_LIST.length).toBe(63);
     expect(new Set(WILD_LIST.map((w) => w.id)).size).toBe(WILD_LIST.length);
     expect(new Set(WILD_LIST.map((w) => w.art)).size).toBe(WILD_LIST.length);
     for (const w of WILD_LIST) expect(w.text.length).toBeGreaterThan(5);
@@ -100,8 +100,8 @@ describe('wild cards', () => {
     const flush = '2H 6H 9H JH KH';
     const a = score(flush, ctx({ wilds: [wild('copper_charm'), wild('riptide')] }));
     const b = score(flush, ctx({ wilds: [wild('riptide'), wild('copper_charm')] }));
-    expect(a.total).toBe(72 * ((4 + 4) * 2));
-    expect(b.total).toBe(72 * (4 * 2 + 4));
+    expect(a.total).toBe(67 * ((3 + 4) * 2));
+    expect(b.total).toBe(67 * (3 * 2 + 4));
   });
 
   it('suit wild cards trigger per scored card', () => {
@@ -113,9 +113,9 @@ describe('wild cards', () => {
   });
 
   it('hand-type wild cards check contained hands', () => {
-    expect(score('QS QH QD 3C 3S', ctx({ wilds: [wild('double_vision')] })).mult).toBe(4 + 8);
-    expect(score('7S 7H 7D', ctx({ wilds: [wild('hat_trick')] })).mult).toBe(6);
-    expect(score('5C 6D 7H 8S 9C', ctx({ wilds: [wild('knights_table')] })).chips).toBe(30 + 35 + 100);
+    expect(score('QS QH QD 3C 3S', ctx({ wilds: [wild('double_vision')] })).mult).toBe(5 + 8);
+    expect(score('7S 7H 7D', ctx({ wilds: [wild('hat_trick')] })).mult).toBe(8);
+    expect(score('5C 6D 7H 8S 9C', ctx({ wilds: [wild('knights_table')] })).chips).toBe(40 + 35 + 100);
   });
 
   it('scaling wild cards use their counters', () => {
@@ -155,8 +155,8 @@ describe('wild cards', () => {
   });
 
   it('expansion hand-type and scaling wilds apply', () => {
-    expect(score('8S 8D 4C 4H', ctx({ wilds: [wild('twin_suns')] })).mult).toBe(4);
-    expect(score('QS QH QD 3C 3S', ctx({ wilds: [wild('house_band')] })).mult).toBe(10);
+    expect(score('8S 8D 4C 4H', ctx({ wilds: [wild('twin_suns')] })).mult).toBe(6);
+    expect(score('QS QH QD 3C 3S', ctx({ wilds: [wild('house_band')] })).mult).toBe(12.5);
     expect(score('9S 9H 9D 9C', ctx({ wilds: [wild('quad_stack')] })).mult).toBe(21);
     expect(score('KS KH', ctx({ wilds: [wild('blue_chip')] })).chips).toBe(55);
     expect(score('AS AH', ctx({ wilds: [wild('ace_high')] })).chips).toBe(10 + 22 + 100);

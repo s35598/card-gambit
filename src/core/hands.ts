@@ -24,12 +24,12 @@ export interface HandInfo {
 
 export const HAND_INFO: Record<HandType, HandInfo> = {
   high_card: { name: 'High Card', chips: 5, mult: 1, levelChips: 10, levelMult: 1, example: 'AS 9D 7C 4H 2S' },
-  pair: { name: 'Pair', chips: 10, mult: 2, levelChips: 15, levelMult: 1, example: 'KS KH' },
-  two_pair: { name: 'Two Pair', chips: 20, mult: 2, levelChips: 20, levelMult: 1, example: '8S 8D 4C 4H' },
-  three_kind: { name: 'Three of a Kind', chips: 30, mult: 3, levelChips: 20, levelMult: 2, example: '7S 7H 7D' },
-  straight: { name: 'Straight', chips: 30, mult: 4, levelChips: 30, levelMult: 3, example: '5C 6D 7H 8S 9C' },
-  flush: { name: 'Flush', chips: 35, mult: 4, levelChips: 15, levelMult: 2, example: '2H 6H 9H JH KH' },
-  full_house: { name: 'Full House', chips: 40, mult: 4, levelChips: 25, levelMult: 2, example: 'QS QH QD 3C 3S' },
+  pair: { name: 'Pair', chips: 10, mult: 2, levelChips: 20, levelMult: 1, example: 'KS KH' },
+  two_pair: { name: 'Two Pair', chips: 25, mult: 3, levelChips: 20, levelMult: 1, example: '8S 8D 4C 4H' },
+  three_kind: { name: 'Three of a Kind', chips: 35, mult: 4, levelChips: 25, levelMult: 2, example: '7S 7H 7D' },
+  straight: { name: 'Straight', chips: 40, mult: 4, levelChips: 30, levelMult: 3, example: '5C 6D 7H 8S 9C' },
+  flush: { name: 'Flush', chips: 30, mult: 3, levelChips: 15, levelMult: 1, example: '2H 6H 9H JH KH' },
+  full_house: { name: 'Full House', chips: 45, mult: 5, levelChips: 25, levelMult: 2, example: 'QS QH QD 3C 3S' },
   four_kind: { name: 'Four of a Kind', chips: 60, mult: 7, levelChips: 30, levelMult: 3, example: '9S 9H 9D 9C' },
   straight_flush: { name: 'Straight Flush', chips: 100, mult: 8, levelChips: 40, levelMult: 4, example: '6S 7S 8S 9S TS' },
   royal_flush: { name: 'Royal Flush', chips: 120, mult: 10, levelChips: 50, levelMult: 4, example: 'TD JD QD KD AD' },

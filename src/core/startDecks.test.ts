@@ -62,7 +62,8 @@ describe('starting decks', () => {
     const first = firstShop(newGame(seed, 'ghost'));
     first.money = 100;
     const rerolled = rerollShop(first).shop!;
-    expect(rerolled.items).toEqual(generateShop(seed, 1, 0, 1, first.wilds, first.stats.typeCounts).items);
+    const packs = first.shop!.items.filter((it) => it.kind === 'pack');
+    expect(rerolled.items).toEqual(generateShop(seed, 1, 0, 1, first.wilds, first.stats.typeCounts, { keepPacks: packs }).items);
   });
 
   it('old saves without a deck field load as Standard', () => {

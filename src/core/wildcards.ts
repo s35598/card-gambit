@@ -906,6 +906,54 @@ const defs: WildDef[] = [
       if (x > 1) emit('xmult', x, `×${x.toFixed(2)} Mirror`);
     },
   },
+  // ----- Off-suit support (wild-61..63): reasons to play something other than a Flush -----
+  {
+    id: 'rainbow_hustle',
+    name: 'Rainbow Hustle',
+    art: 'wild-61',
+    rarity: 'common',
+    cost: 5,
+    text: '[m:+4 Mult] for each different suit among scored cards, if the hand is not a Flush.',
+    flavor: 'Four colours, one pocket.',
+    glyph: '✣',
+    colors: ['#5e0f1f', '#0c2a3a'],
+    onHand: (h, _i, emit) => {
+      if (h.contains.has('flush')) return;
+      const suits = new Set(h.scoring.map((c) => c.suit));
+      if (h.scoring.some((c) => c.enhancement === 'prism')) suits.add('S').add('H').add('C').add('D');
+      if (suits.size) emit('mult', 4 * suits.size, `+${4 * suits.size} Rainbow`);
+    },
+  },
+  {
+    id: 'kindred_ranks',
+    name: 'Kindred Ranks',
+    art: 'wild-62',
+    rarity: 'uncommon',
+    cost: 6,
+    text: 'Each scored card that shares its rank with another scored card gives [c:+15 Chips] and [m:+2 Mult].',
+    flavor: 'Blood is thicker than suits.',
+    glyph: '≡',
+    colors: ['#3a2a12', '#2a1240'],
+    onScoredCard: (card, h, _i, emit) => {
+      if (!h.scoring.some((o) => o !== card && o.rank === card.rank)) return;
+      emit('chips', 15, '+15 Chips');
+      emit('mult', 2, '+2 Mult');
+    },
+  },
+  {
+    id: 'underdog',
+    name: 'Underdog',
+    art: 'wild-63',
+    rarity: 'uncommon',
+    cost: 7,
+    text: '[x:×1.75 Mult] if the hand is a Pair, Two Pair or Three of a Kind.',
+    flavor: 'Nobody bets on the little guy. Bet on the little guy.',
+    glyph: '⋈',
+    colors: ['#0f4a46', '#3a0d1a'],
+    onHand: (h, _i, emit) => {
+      if (h.type === 'pair' || h.type === 'two_pair' || h.type === 'three_kind') emit('xmult', 1.75, '×1.75 Underdog');
+    },
+  },
 ];
 
 export const WILDS: Record<WildId, WildDef> = Object.fromEntries(defs.map((d) => [d.id, d])) as Record<WildId, WildDef>;
