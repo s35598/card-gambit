@@ -6,10 +6,8 @@ one is missing, the game skips that effect.
 | File | Used for |
 | --- | --- |
 | `joker-trigger.webm` | Overlay on a Wild Card each time its effect triggers |
-| `joker-trigger.ogg` | Sound for the same moment |
 | `big-win.webm` | Overlay over the table when a hand scores at least half the blind, or beats it |
-| `big-win.ogg` | Sound for the same moment, replacing the synth "win" jingle |
-| `boss-intro.webm` / `.ogg` | Generic boss flash (legacy); portrait bosses use their own intro in the Boss Intro screen |
+| `boss-intro.webm` | Generic boss flash (legacy); portrait bosses use their own intro in the Boss Intro screen |
 | `depo-{intro,laugh,defeat}.*` | Depo Canavarı cinematic pack |
 | `tenma-{intro,laugh,defeat}.*` | Doktor cinematic pack |
 | `evgenci-{intro,laugh,defeat}.*` | Ev Genci cinematic pack |
@@ -17,11 +15,16 @@ one is missing, the game skips that effect.
 | `megadepo-{intro,laugh,defeat}.*` | Mega Depo Canavarı cinematic pack |
 | `jojo-{intro,laugh,defeat}.*` | JoJo cinematic pack (defeat = crying scream) |
 | `kopek-{intro,laugh,defeat}.*` | Beyefendi Köpek cinematic pack |
-| `card-burn.webm` / `.ogg` | Over a card that is destroyed or sold (Crystal shatter, Shredder, selling a Wild Card or Playbook, the Ashen Phoenix). The clip is stretched so its card (x 103–255, y 63–297 of the 360 px frame) covers the real card exactly |
-| `game-over.webm` / `.ogg` | Behind the run summary when a run is lost, holding its last frame (the scattered chips) until the summary closes |
-| `level-up.webm` / `.ogg` | Over a Playbook when it levels up a hand type |
-| `shop-buy.webm` / `.ogg` | Over a shop item on any purchase. The coins linger on the last frame, so the overlay fades out over the final ~0.5 s |
+| `card-burn.webm` | Over a card that is destroyed or sold (Crystal shatter, Shredder, selling a Wild Card or Playbook, the Ashen Phoenix). The clip is stretched so its card (x 103–255, y 63–297 of the 360 px frame) covers the real card exactly |
+| `game-over.webm` | Behind the run summary when a run is lost, holding its last frame (the scattered chips) until the summary closes |
+| `level-up.webm` | Over a Playbook when it levels up a hand type |
+| `shop-buy.webm` | Over a shop item on any purchase. The coins linger on the last frame, so the overlay fades out over the final ~0.5 s |
 | `*.mp4`, `*.m4a` | Fallbacks (H.264 / AAC) for browsers without VP9 WebM or Ogg Opus |
+
+The generic clips (joker, big win, burn, game over, level up, shop buy) have
+no audio files of their own: their sound is the matching chiptune SFX slot
+(`joker`, `big_win`, `burn`, `game_over`, `playbook`, `buy`), which a file in
+`src/sfx/` can replace. Only the portrait-boss packs below carry recorded audio.
 
 ## Portrait-boss packs
 

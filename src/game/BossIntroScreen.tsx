@@ -118,7 +118,7 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
     at(timing.portraitMs, () => setShowPortrait(true));
 
     // Heavier slam on the first letter beat
-    at(timing.nameStartMs, () => sfx.total());
+    at(timing.nameStartMs, () => sfx.bossSlam());
 
     letters.forEach((ch, i) => {
       at(timing.nameStartMs + i * timing.letterMs, () => {

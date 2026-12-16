@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { sfx } from '../audio/sfx';
 import { cardChips, cardLabel, ENHANCEMENT_INFO } from '../core/cards';
 import { PACKS } from '../core/packs';
 import { consumableName, consumableText } from '../core/shop';
@@ -22,6 +23,7 @@ export function PackOpen({ state, onPick, onSkip, pickBlock }: PackOpenProps) {
   const [phase, setPhase] = useState<'rip' | 'fan'>('rip');
 
   useEffect(() => {
+    sfx.packOpen();
     const t = window.setTimeout(() => setPhase('fan'), 700);
     return () => window.clearTimeout(t);
   }, [offer.packId, offer.shopIndex]);

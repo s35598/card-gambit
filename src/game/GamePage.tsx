@@ -113,11 +113,11 @@ const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
  * state change removes their elements. Plays the sound once for the batch and
  * returns whether it played.
  */
-function burnCards(targets: { key: string; el: Element | null }[]): boolean {
+function burnCards(targets: { key: string; el: Element | null }[], gain = 1): boolean {
   let sound: boolean | null = null;
   for (const { key, el } of targets) {
     if (!el) continue;
-    const played = playFx('card-burn', el, { key: `burn-${key}`, fit: CARD_BURN_FIT, gain: sound === null ? 1 : 0 });
+    const played = playFx('card-burn', el, { key: `burn-${key}`, fit: CARD_BURN_FIT, gain: sound === null ? gain : 0 });
     sound ??= played;
   }
   return sound ?? false;
@@ -230,7 +230,7 @@ export default function GamePage() {
         const def = ACHIEVEMENT_BY_ID[id];
         if (!def) continue;
         pushAchievement(def);
-        sfx.levelUp();
+        sfx.achievement();
       }
     },
     [pushAchievement],
@@ -310,7 +310,8 @@ export default function GamePage() {
       else if (ev.kind === 'xmult') sfx.xmult();
       else if (ev.kind === 'money') sfx.money();
       else if (ev.kind === 'shatter') {
-        if (!burnCards([{ key: id, el: document.querySelector(`.play-slot [data-card-id="${id}"]`) }])) sfx.shatter();
+        burnCards([{ key: id, el: document.querySelector(`.play-slot [data-card-id="${id}"]`) }], 0);
+        sfx.shatter();
       } else if (ev.kind === 'retrigger') sfx.click();
       else if (ev.kind === 'debuffed') sfx.error();
       await wait(perEvent);
@@ -493,7 +494,7 @@ export default function GamePage() {
       if (busy || bossIntro) return;
       const report = skipBlind(state);
       commit(report.state);
-      sfx.money();
+      sfx.skip();
       push(report.message, 'good');
     });
 
@@ -550,7 +551,8 @@ export default function GamePage() {
       commit(report.state);
       if (report.tarot) {
         if (report.tarot.maxCards > 0) setSelected([]);
-        if (!playFx('level-up', el, { scale: 2.2, maxSize: 360 })) sfx.levelUp();
+        playFx('level-up', el, { scale: 2.2, maxSize: 360, gain: 0 });
+        sfx.tarot();
         push(report.message, 'good');
         return;
       }
@@ -576,8 +578,7 @@ export default function GamePage() {
     reroll: () =>
       guard(() => {
         commit(rerollShop(state));
-        sfx.deal(0);
-        sfx.click();
+        sfx.reroll();
       }),
     leave: () =>
       guard(() => {
@@ -595,7 +596,7 @@ export default function GamePage() {
         const next = pickFromPack(state, optionIndex);
         commit(next);
         notifyUnlocks(trackProgress({ type: 'shop', before, after: next }));
-        sfx.buy();
+        sfx.packPick();
       }),
     skipPack: () =>
       guard(() => {
