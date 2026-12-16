@@ -76,6 +76,7 @@ export function CashoutScreen({ state, onCashOut }: { state: GameState; onCashOu
       <div className="panel cashout-panel">
         <h2>{state.notice ? 'Saved by the Phoenix!' : 'Blind cleared!'}</h2>
         {state.notice && <p className="t-muted">{state.notice}</p>}
+        {state.sealNote && <p className="cashout-seal">{state.sealNote}</p>}
         <div className="cashout-lines">
           {lines.map((l, i) => (
             <div key={l.label} className="cashout-line" style={{ animationDelay: `${0.15 + i * 0.25}s` }}>

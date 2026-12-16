@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ENHANCEMENT_INFO, type Card } from '../core/cards';
+import { EDITION_INFO, SEAL_INFO } from '../core/editions';
 import { handBase } from '../core/hands';
 import { wildTrigger } from '../ui/tips';
 import { buyBlockReason, nextBlind, packPickBlockReason } from '../core/game';
@@ -69,13 +70,19 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
               {featured && !item.sold && <div className="ante-special-badge pixel">Ante Special</div>}
               {item.kind === 'wild' ? (
                 <>
-                  <WildCardView def={WILDS[item.id]} price={item.price} featured={featured} />
+                  <WildCardView def={WILDS[item.id]} price={item.price} featured={featured} edition={item.edition} />
                   <ShopInfo
                     name={WILDS[item.id].name}
-                    kind={`${WILDS[item.id].rarity} wild card`}
+                    kind={`${item.edition ? `${EDITION_INFO[item.edition].name} · ` : ''}${WILDS[item.id].rarity} wild card`}
                     kindClass={`r-${WILDS[item.id].rarity}`}
                     text={WILDS[item.id].text}
-                    note={wildTrigger(WILDS[item.id])}
+                    note={
+                      item.edition ? (
+                        <RichText text={`${EDITION_INFO[item.edition].name}: ${EDITION_INFO[item.edition].short}`} />
+                      ) : (
+                        wildTrigger(WILDS[item.id])
+                      )
+                    }
                   />
                 </>
               ) : item.kind === 'consumable' ? (
@@ -211,6 +218,7 @@ function serviceText(id: ServiceId): string {
     const e = ENHANCEMENT_INFO[s.enhancement];
     return `Pick up to ${s.picks} cards in your deck. They become [k:${e.name}]: ${e.rich}.`;
   }
+  if (s.seal) return `Stamp 1 card: ${SEAL_INFO[s.seal].rich}.`;
   return s.text;
 }
 

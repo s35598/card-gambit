@@ -1,4 +1,5 @@
 import { memo, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { SEAL_INFO } from '../core/editions';
 import { ENHANCEMENT_INFO, isFace, isRed, rankLabel, rankName, SUIT_NAME, type Card } from '../core/cards';
 import { ArtImage, ART_PATHS } from '../art/art';
 import { SuitIcon } from './SuitIcon';
@@ -73,7 +74,7 @@ function PlayingCardImpl({
   const ref = useRef<HTMLDivElement>(null);
   const tip = useCardTip(
     info ? () => <PlayingCardTip card={card} debuffed={debuffed} frozen={frozen} faceDown={faceDown} /> : null,
-    card.enhancement ? 'gold' : 'teal',
+    card.enhancement || card.seal ? 'gold' : 'teal',
   );
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -95,7 +96,7 @@ function PlayingCardImpl({
 
   const red = isRed(card.suit);
   const enh = card.enhancement;
-  const label = `${rankName(card.rank)} of ${SUIT_NAME[card.suit]}${enh ? ` (${ENHANCEMENT_INFO[enh].name})` : ''}`;
+  const label = `${rankName(card.rank)} of ${SUIT_NAME[card.suit]}${enh ? ` (${ENHANCEMENT_INFO[enh].name})` : ''}${card.seal ? `, ${SEAL_INFO[card.seal].name}` : ''}`;
   const classes = [
     'pc',
     red ? 'pc-red' : 'pc-black',
@@ -166,6 +167,7 @@ function PlayingCardImpl({
               <SuitIcon suit={card.suit} className="pc-corner-suit" />
             </div>
             {enh && <div className="pc-enh-badge">{ENHANCEMENT_INFO[enh].name}</div>}
+            {card.seal && <SealMark seal={card.seal} />}
             <div className="pc-shine" />
           </div>
         )}
@@ -176,6 +178,27 @@ function PlayingCardImpl({
 }
 
 export const PlayingCard = memo(PlayingCardImpl);
+
+/** 7×7 pixel wax seal stamped on the card's right edge. */
+const SEAL_GRID = ['..aaa..', '.abbba.', 'abbcbba', 'abcccba', 'abbcbba', '.abbba.', '..aaa..'];
+const SEAL_COLORS = {
+  red: { a: '#5e0f1f', b: '#e8334f', c: '#ffb3c0' },
+  gold: { a: '#6b4a12', b: '#e0a83a', c: '#fff1a8' },
+  blue: { a: '#0e2a66', b: '#2f6fe0', c: '#b8d4ff' },
+} as const;
+
+export function SealMark({ seal, className = '' }: { seal: NonNullable<Card['seal']>; className?: string }) {
+  const c = SEAL_COLORS[seal];
+  return (
+    <svg className={`pc-seal pc-seal-${seal} ${className}`} viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden>
+      {SEAL_GRID.flatMap((row, y) =>
+        [...row].map((ch, x) =>
+          ch === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={c[ch as 'a' | 'b' | 'c']} />,
+        ),
+      )}
+    </svg>
+  );
+}
 
 export function CardBack() {
   return (
