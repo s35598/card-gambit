@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ENHANCEMENT_INFO, type Card } from '../core/cards';
 import { EDITION_INFO, SEAL_INFO } from '../core/editions';
 import { handBase } from '../core/hands';
@@ -28,6 +28,9 @@ interface ShopActions {
   leave: () => void;
   pickPack: (optionIndex: number) => void;
   skipPack: () => void;
+  /** Sell owned cards from inside the pack screen when the slots are full. */
+  sellWild?: (uid: string) => void;
+  sellConsumable?: (index: number) => void;
 }
 
 export function Shop({ state, actions }: { state: GameState; actions: ShopActions }) {
@@ -37,6 +40,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   const next = nextBlind(state);
   const nextLabel = next.kind === 'small' ? `Ante ${next.ante}` : blindDisplayName(next);
   const packOpen = !!state.packOffer;
+  const { gridRef, more, scrollMore } = useMoreBelow(shop.items.length);
 
   const tryBuy = (index: number) => {
     const item = shop.items[index];
@@ -62,7 +66,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         </div>
       </div>
 
-      <div className="shop-grid">
+      <div className="shop-grid" ref={gridRef}>
         {shop.items.map((item, i) => {
           const block = buyBlockReason(state, i);
           const affordable = state.money >= item.price;
@@ -152,6 +156,13 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
           );
         })}
       </div>
+      {more && !packOpen && picking === null && (
+        <div className="shop-more-anchor">
+          <button type="button" className="shop-more pixel" onClick={scrollMore}>
+            ▼ {t('More below')}
+          </button>
+        </div>
+      )}
 
       <p className="screen-hint t-muted">
         {t('Interest: earn $1 for every $5 you hold when a round ends. Wild Cards sell for half their price. Next blind:')}{' '}
@@ -177,11 +188,42 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
           state={state}
           onPick={actions.pickPack}
           onSkip={actions.skipPack}
+          onSellWild={actions.sellWild}
+          onSellConsumable={actions.sellConsumable}
           pickBlock={(i) => packPickBlockReason(state, i)}
         />
       )}
     </div>
   );
+}
+
+/** Shows a "more below" cue while the shop grid has items scrolled out of view. */
+function useMoreBelow(itemCount: number) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const check = useCallback(() => {
+    const el = gridRef.current;
+    if (el) setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 6);
+  }, []);
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', check);
+    return () => {
+      el.removeEventListener('scroll', check);
+      ro?.disconnect();
+      window.removeEventListener('resize', check);
+    };
+  }, [check, itemCount]);
+  const scrollMore = () => {
+    const el = gridRef.current;
+    el?.scrollBy({ top: el.clientHeight * 0.8, behavior: 'smooth' });
+  };
+  return { gridRef, more, scrollMore };
 }
 
 function ShopInfo({
