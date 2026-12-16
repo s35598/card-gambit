@@ -360,12 +360,16 @@ export const CHIP_RECIPES: Record<SfxSlot, (p: ChipParams) => ChipSound> = {
     ],
   }),
 
+  /** Achievement unlocked: sparkle run, then a bright bell chord that rings out. */
   achievement: () => ({
-    gain: 0.42,
+    gain: 0.5,
     notes: [
-      ...run('pulse25', [79, 84, 88], 0.06, 0.06, 0.6),
-      ...echo({ wave: 'pulse25', midi: 91, t: 0.18, d: 0.3, v: 0.6, vib: 0.25, hold: 0.3 }, 0.09, 0.3),
-      ...run('triangle', [55, 60, 64, 67], 0.06, 0.08, 0.6),
+      ...run('pulse12', [84, 88, 91, 96], 0.04, 0.05, 0.55),
+      ...echo({ wave: 'pulse25', midi: 91, t: 0.18, d: 0.55, v: 0.75, vib: 0.2, hold: 0.25 }, 0.12, 0.35),
+      ...echo({ wave: 'pulse12', midi: 95, t: 0.18, d: 0.55, v: 0.45, arp: [0, 0, 5, 5], hold: 0.25 }, 0.12, 0.3),
+      { wave: 'triangle', midi: 55, t: 0, d: 0.16, v: 0.7, slide: 12 },
+      { wave: 'triangle', midi: 67, t: 0.18, d: 0.5, v: 0.8 },
+      { wave: 'noise', midi: 100, t: 0.18, d: 0.4, v: 0.18 },
     ],
   }),
 

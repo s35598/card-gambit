@@ -157,77 +157,157 @@
   line-height: 1;
 }
 
-/* Floating achievement unlock toast — non-blocking */
+/* Floating achievement unlock toast — non-blocking, click to dismiss */
 .ach-toasts {
+  --ach-life: 7s;
   position: fixed;
   top: 60px;
   right: 14px;
   z-index: 320;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   pointer-events: none;
-  width: min(300px, calc(100vw - 28px));
+  width: min(360px, calc(100vw - 28px));
 }
 
 .ach-toast {
+  position: relative;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: 44px 1fr;
-  gap: 10px;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
   align-items: center;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(3, 16, 18, 0.96);
-  border: 2px solid var(--ach-color, var(--gold-bright));
+  padding: 14px 16px 16px;
+  border-radius: 10px;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--ach-color, var(--gold)) 22%, transparent), transparent 60%),
+    #031012;
+  border: 3px solid var(--ach-color, var(--gold-bright));
   box-shadow:
-    0 8px 22px rgba(0, 0, 0, 0.55),
-    0 0 14px color-mix(in srgb, var(--ach-color, var(--gold)) 35%, transparent);
-  animation: ach-toast-in 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
+    0 10px 28px rgba(0, 0, 0, 0.6),
+    0 0 22px color-mix(in srgb, var(--ach-color, var(--gold)) 50%, transparent);
+  animation:
+    ach-toast-in 0.55s cubic-bezier(0.2, 1.4, 0.3, 1),
+    ach-toast-glow 1.4s ease-in-out 0.55s 3,
+    ach-toast-out 0.45s ease-in calc(var(--ach-life) - 0.45s) forwards;
   image-rendering: pixelated;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* One light sweep across the card as it lands. */
+.ach-toast::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 244, 200, 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: ach-toast-shine 1.1s ease-out 0.35s;
+  pointer-events: none;
 }
 
 .ach-toast-glyph {
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 2px solid color-mix(in srgb, var(--ach-color, var(--gold)) 75%, #000);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--ach-color, var(--gold)) 40%, #031012), #061a1c);
-  font-size: 20px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ach-color, var(--gold)) 45%, #031012), #061a1c);
+  font-size: 28px;
+  animation: ach-glyph-pop 0.7s cubic-bezier(0.2, 1.6, 0.3, 1) 0.15s both;
 }
 
 .ach-toast-eyebrow {
   font-family: var(--font-pixel);
-  font-size: 8px;
+  font-size: 9px;
   color: var(--gold-bright);
-  letter-spacing: 0.06em;
-  margin-bottom: 4px;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+
+.ach-toast-eyebrow::before,
+.ach-toast-eyebrow::after {
+  content: '★';
+  margin: 0 6px 0 0;
+}
+
+.ach-toast-eyebrow::after {
+  margin: 0 0 0 6px;
 }
 
 .ach-toast-title {
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--cream);
-  margin: 0 0 2px;
+  margin: 0 0 4px;
 }
 
 .ach-toast-desc {
   margin: 0;
-  font-size: 15px;
+  font-size: 17px;
   color: var(--cream-dim);
   line-height: 1.2;
 }
 
+/* Shrinking bar: how long the toast stays. */
+.ach-toast-timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--ach-color, var(--gold-bright));
+  transform-origin: left;
+  animation: ach-toast-timer var(--ach-life) linear forwards;
+}
+
 @keyframes ach-toast-in {
-  from {
+  0% {
     opacity: 0;
-    transform: translateX(28px) scale(0.92);
+    transform: translateX(60px) scale(0.8);
   }
-  to {
+  100% {
     opacity: 1;
     transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes ach-toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@keyframes ach-toast-glow {
+  50% {
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.6),
+      0 0 38px color-mix(in srgb, var(--ach-color, var(--gold)) 85%, transparent);
+  }
+}
+
+@keyframes ach-toast-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes ach-glyph-pop {
+  0% {
+    transform: scale(0.3) rotate(-20deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes ach-toast-timer {
+  to {
+    transform: scaleX(0);
   }
 }
 
@@ -247,7 +327,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ach-toast {
+  .ach-toast,
+  .ach-toast::before,
+  .ach-toast-glyph {
     animation: none;
   }
   .ach-badge {
