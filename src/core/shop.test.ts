@@ -4,6 +4,7 @@ import { Rng } from './rng';
 import {
   generateAnteSpecial,
   generateShop,
+  isPlaybook,
   MAX_SHOP_PLAYBOOKS,
   playbookPrice,
   playbookWeights,
@@ -63,8 +64,8 @@ describe('playbook weighting by most-played hand', () => {
 });
 
 describe('booster pack odds', () => {
-  it('defines four families and three sizes with sensible prices', () => {
-    expect(Object.keys(PACKS)).toHaveLength(12);
+  it('defines five families and three sizes with sensible prices', () => {
+    expect(Object.keys(PACKS)).toHaveLength(15);
     expect(PACKS.joker_normal.options).toBe(3);
     expect(PACKS.joker_normal.picks).toBe(1);
     expect(PACKS.joker_jumbo.options).toBe(5);
@@ -125,7 +126,7 @@ describe('playbook scarcity', () => {
       for (let ante = 1; ante <= 8; ante++) {
         for (let reroll = 0; reroll < 3; reroll++) {
           const shop = generateShop(`SCARCE-${s}`, ante, 1, reroll, [], { two_pair: 6 });
-          const n = shop.items.filter((i) => i.kind === 'consumable').length;
+          const n = shop.items.filter((i) => i.kind === 'consumable' && isPlaybook(i.id)).length;
           expect(n).toBeLessThanOrEqual(MAX_SHOP_PLAYBOOKS);
           if (n > 0) shopsWithPlaybook += 1;
           total += 1;
@@ -143,7 +144,7 @@ describe('playbook scarcity', () => {
     expect(playbookPrice(8)).toBeGreaterThan(playbookPrice(4));
     const shop = generateShop('PRICE', 7, 0, 0, []);
     for (const it of shop.items) {
-      if (it.kind === 'consumable') expect(it.price).toBeGreaterThanOrEqual(playbookPrice(7));
+      if (it.kind === 'consumable' && isPlaybook(it.id)) expect(it.price).toBeGreaterThanOrEqual(playbookPrice(7));
     }
   });
 });

@@ -230,6 +230,10 @@ export interface LifetimeStats {
   packsOpened: number;
   wildsDiscovered: WildId[];
   handsPlayed: number;
+  /** Wild Cards the player has laid eyes on (shop, packs, tray) — powers the Collection. */
+  wildsSeen: WildId[];
+  /** Bosses the player has faced or seen on the blind select — powers the Collection. */
+  bossesSeen: BossId[];
 }
 
 export interface AchievementsSave {
@@ -251,6 +255,8 @@ export function emptyLifetimeStats(): LifetimeStats {
     packsOpened: 0,
     wildsDiscovered: [],
     handsPlayed: 0,
+    wildsSeen: [],
+    bossesSeen: [],
   };
 }
 
@@ -294,7 +300,7 @@ export function loadAchievements(): AchievementsSave {
   if (!raw || typeof raw !== 'object') return base;
   return {
     unlocked: { ...base.unlocked, ...(raw.unlocked ?? {}) },
-    stats: { ...base.stats, ...(raw.stats ?? {}), bossesBeaten: { ...base.stats.bossesBeaten, ...(raw.stats?.bossesBeaten ?? {}) }, typeCounts: { ...base.stats.typeCounts, ...(raw.stats?.typeCounts ?? {}) }, wildsDiscovered: Array.isArray(raw.stats?.wildsDiscovered) ? raw.stats.wildsDiscovered : [] },
+    stats: { ...base.stats, ...(raw.stats ?? {}), bossesBeaten: { ...base.stats.bossesBeaten, ...(raw.stats?.bossesBeaten ?? {}) }, typeCounts: { ...base.stats.typeCounts, ...(raw.stats?.typeCounts ?? {}) }, wildsDiscovered: Array.isArray(raw.stats?.wildsDiscovered) ? raw.stats.wildsDiscovered : [], wildsSeen: Array.isArray(raw.stats?.wildsSeen) ? raw.stats.wildsSeen : [], bossesSeen: Array.isArray(raw.stats?.bossesSeen) ? raw.stats.bossesSeen : [] },
   };
 }
 
@@ -427,6 +433,8 @@ export function applyProgress(prev: AchievementsSave, event: ProgressEvent): { s
       bossesBeaten: { ...prev.stats.bossesBeaten },
       typeCounts: { ...prev.stats.typeCounts },
       wildsDiscovered: [...prev.stats.wildsDiscovered],
+      wildsSeen: [...(prev.stats.wildsSeen ?? [])],
+      bossesSeen: [...(prev.stats.bossesSeen ?? [])],
     },
   };
   const newly: AchievementId[] = [];

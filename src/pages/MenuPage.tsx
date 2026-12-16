@@ -8,6 +8,7 @@ import { normalizeSeed, randomSeed } from '../core/rng';
 import { WILDS, WILD_LIST } from '../core/wildcards';
 import { clearGame, loadGame, loadRecords, setPendingSeed } from '../game/save';
 import { fmtInt } from '../game/format';
+import { resetTutorial } from '../game/tutorial';
 import { href, navigate } from '../router';
 import { DeckBackArt } from '../ui/DeckArt';
 import { Logo } from '../ui/Logo';
@@ -159,9 +160,29 @@ export function MenuPage() {
               <PlayingCard key={c.id} card={c} />
             ))}
           </div>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm how-tutorial"
+            onClick={() => {
+              sfx.click();
+              resetTutorial();
+              navigate('play');
+            }}
+          >
+            Replay the tutorial
+          </button>
         </div>
 
         <div className="menu-side">
+          <a className="panel menu-link" href={href('collection')}>
+            <span className="menu-link-icon">▦</span>
+            <span>
+              <h3>Collection</h3>
+              <span className="t-muted">
+                Every Wild Card and boss you have met. Unseen ones stay as dark silhouettes until you find them.
+              </span>
+            </span>
+          </a>
           <a className="panel menu-link" href={href('achievements')}>
             <span className="menu-link-icon">★</span>
             <span>

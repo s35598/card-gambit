@@ -1,0 +1,132 @@
+/* ================= First-run tutorial coach ================= */
+.coach {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.coach-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(1, 8, 9, 0.55);
+}
+.coach-spot {
+  position: absolute;
+  border-radius: 10px;
+  border: 2px dashed var(--gold-bright);
+  box-shadow:
+    0 0 0 9999px rgba(1, 8, 9, 0.55),
+    var(--glow-gold);
+  transition:
+    top 0.2s ease-out,
+    left 0.2s ease-out,
+    width 0.2s ease-out,
+    height 0.2s ease-out;
+  animation: coach-pulse 1.4s steps(4) infinite;
+}
+@keyframes coach-pulse {
+  50% {
+    border-color: var(--cream);
+  }
+}
+.coach-bubble {
+  position: fixed;
+  pointer-events: auto;
+  width: min(340px, calc(100vw - 16px));
+  padding: 12px 14px 10px;
+  border: 2px solid var(--gold);
+  box-shadow:
+    0 6px 0 #020a0b,
+    0 0 24px rgba(0, 0, 0, 0.6);
+  animation: coach-in 0.18s steps(3) both;
+}
+@keyframes coach-in {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+.coach-bubble::after {
+  content: '';
+  position: absolute;
+  left: var(--coach-arrow, 50%);
+  width: 12px;
+  height: 12px;
+  background: inherit;
+  border: 2px solid var(--gold);
+  transform: translateX(-50%) rotate(45deg);
+}
+.coach-bubble[data-side='below']::after {
+  top: -8px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.coach-bubble[data-side='above']::after {
+  bottom: -8px;
+  border-left: 0;
+  border-top: 0;
+}
+.coach-bubble[data-side='over']::after {
+  display: none;
+}
+.coach-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.coach-eyebrow {
+  font-size: 8px;
+  color: var(--teal-bright);
+  letter-spacing: 0.06em;
+}
+.coach-skip {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  font-family: var(--font-body);
+  font-size: 18px;
+  color: var(--muted);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.coach-skip:hover {
+  color: var(--cream);
+}
+.coach-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--gold-bright);
+  text-shadow: var(--glow-gold);
+}
+.coach-body {
+  margin: 0 0 10px;
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--cream);
+}
+.coach-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.coach-dots {
+  display: flex;
+  gap: 4px;
+}
+.coach-dots span {
+  width: 6px;
+  height: 6px;
+  background: rgba(127, 163, 157, 0.4);
+}
+.coach-dots span.on {
+  background: var(--gold-bright);
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach-spot,
+  .coach-bubble {
+    animation: none;
+    transition: none;
+  }
+}

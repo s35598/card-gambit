@@ -4,28 +4,42 @@ import { sfx } from '../audio/sfx';
 import { BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
 import { startDeckOf } from '../core/decks';
 import { upcomingBlinds } from '../core/game';
+import { blindTag, TAGS } from '../core/tags';
 import { HAND_INFO, type HandType } from '../core/hands';
 import type { GameState } from '../core/types';
 import { WILDS } from '../core/wildcards';
 import { playFx, stopFx } from '../fx/fx';
 import { FacePortrait } from '../ui/FacePortrait';
+import { RichText } from '../ui/RichText';
+import { TagBadge } from '../ui/TagBadge';
 import { WildCardView } from '../ui/WildCardView';
 import { fmtInt } from './format';
 import { pickBossLine } from './bossDialogue';
 
-export function BlindSelect({ state, onStart }: { state: GameState; onStart: () => void }) {
+export function BlindSelect({ state, onStart, onSkip }: { state: GameState; onStart: () => void; onSkip: () => void }) {
   const blinds = upcomingBlinds(state);
+  const pending = state.tags ?? [];
   return (
     <div className="screen blind-select">
       <h2 className="screen-title">
         Ante {state.ante}
         <span className="t-muted"> / {FINAL_ANTE}</span>
       </h2>
+      {pending.length > 0 && (
+        <div className="pending-tags" aria-label="Tags waiting">
+          <span className="t-muted">Tags waiting:</span>
+          {pending.map((id, i) => (
+            <TagBadge key={`${id}-${i}`} id={id} size={33} />
+          ))}
+        </div>
+      )}
       <div className="blind-row">
         {blinds.map((b, i) => {
           const boss = b.boss ? BOSSES[b.boss] : null;
           const status = i < state.blindIndex ? 'done' : i === state.blindIndex ? 'current' : 'later';
           const portraitMood = status === 'done' ? 'defeated' : 'menacing';
+          const skippable = !boss && status !== 'done' && !(status === 'current' && state.retryBlind);
+          const tag = skippable ? TAGS[blindTag(state.seed, state.ante, i)] : null;
           return (
             <div
               key={b.kind}
@@ -51,19 +65,43 @@ export function BlindSelect({ state, onStart }: { state: GameState; onStart: () 
                 <span className="pixel">{fmtInt(b.target)}</span>
               </div>
               <div className="blind-reward t-money">Reward: ${b.reward}</div>
-              {status === 'current' && (
-                <button type="button" className="btn btn-crimson btn-lg" onClick={onStart} autoFocus>
-                  Play
-                </button>
+              {tag && (
+                <div className="blind-skip-tag" style={{ '--tag': tag.color } as CSSProperties}>
+                  <TagBadge id={tag.id} size={36} />
+                  <div className="blind-skip-text">
+                    <span className="blind-skip-name pixel">{tag.name}</span>
+                    <RichText text={tag.text} />
+                  </div>
+                </div>
               )}
-              {status === 'done' && <div className="blind-status pixel">Defeated</div>}
+              {status === 'current' && (
+                <div className="blind-actions">
+                  <button type="button" className="btn btn-crimson btn-lg" onClick={onStart} autoFocus>
+                    Play
+                  </button>
+                  {tag && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost blind-skip-btn"
+                      onClick={onSkip}
+                      title="No reward, no cash-out, no shop. Take the tag instead."
+                    >
+                      Skip
+                    </button>
+                  )}
+                </div>
+              )}
+              {status === 'done' && (
+                <div className="blind-status pixel">{state.skippedBlinds?.includes(i) ? 'Skipped' : 'Defeated'}</div>
+              )}
               {status === 'later' && <div className="blind-status t-muted pixel">Up next</div>}
             </div>
           );
         })}
       </div>
       <p className="screen-hint t-muted">
-        Beat every blind to clear the ante. Clear the boss of Ante {FINAL_ANTE} to win the run.
+        Beat every blind to clear the ante. Skipping a Small or Big Blind gives up its reward and the shop after it, but
+        earns its tag. Clear the boss of Ante {FINAL_ANTE} to win the run.
       </p>
     </div>
   );
@@ -77,6 +115,7 @@ export function CashoutScreen({ state, onCashOut }: { state: GameState; onCashOu
       <div className="panel cashout-panel">
         <h2>{state.notice ? 'Saved by the Phoenix!' : 'Blind cleared!'}</h2>
         {state.notice && <p className="t-muted">{state.notice}</p>}
+        {state.sealNote && <p className="cashout-seal">{state.sealNote}</p>}
         <div className="cashout-lines">
           {lines.map((l, i) => (
             <div key={l.label} className="cashout-line" style={{ animationDelay: `${0.15 + i * 0.25}s` }}>

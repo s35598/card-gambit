@@ -1,4 +1,5 @@
 import { cardChips, isFace, type Card } from './cards';
+import { GOLD_SEAL_MONEY } from './editions';
 import { evaluateHand } from './evaluator';
 import { containedHands, handBase } from './hands';
 import type { Rng } from './rng';
@@ -133,9 +134,11 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
       continue;
     }
     const extras = extraTriggers.get(card.id) ?? [];
-    const triggers = 1 + extras.length;
+    const redSeal = card.seal === 'red' ? 1 : 0;
+    const triggers = 1 + redSeal + extras.length;
     for (let t = 0; t < triggers; t++) {
-      if (t > 0) push('retrigger', 0, { type: 'wild', uid: extras[t - 1] }, 'Again!');
+      if (t > 0 && t <= redSeal) push('retrigger', 0, src, 'Red Seal!');
+      else if (t > 0) push('retrigger', 0, { type: 'wild', uid: extras[t - 1 - redSeal] }, 'Again!');
       push('chips', cardChips(card.rank), src, `+${cardChips(card.rank)}`);
       switch (card.enhancement) {
         case 'etched':
@@ -151,6 +154,7 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
           push('money', 2, src, '+$2');
           break;
       }
+      if (card.seal === 'gold') push('money', GOLD_SEAL_MONEY, src, `+$${GOLD_SEAL_MONEY} Gold Seal`);
       for (const w of wilds) {
         const def = WILDS[w.id];
         def.onScoredCard?.(card, h, w, (kind, amount, label) => push(kind, amount, { type: 'wild', uid: w.uid }, label), rng);
@@ -161,14 +165,23 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
   for (const card of held) {
     if (isDebuffed(card, ctx)) continue;
     const src: ScoreSource = { type: 'card', id: card.id };
-    if (card.enhancement === 'iron') push('xmult', 1.5, src, '×1.5 Iron');
-    for (const w of wilds) {
-      WILDS[w.id].onHeldCard?.(card, h, w, (kind, amount, label) => push(kind, amount, src, label), rng);
+    const heldTriggers = card.seal === 'red' ? 2 : 1;
+    for (let t = 0; t < heldTriggers; t++) {
+      if (t > 0) push('retrigger', 0, src, 'Red Seal!');
+      if (card.enhancement === 'iron') push('xmult', 1.5, src, '×1.5 Iron');
+      for (const w of wilds) {
+        WILDS[w.id].onHeldCard?.(card, h, w, (kind, amount, label) => push(kind, amount, src, label), rng);
+      }
     }
   }
 
   for (const w of wilds) {
-    WILDS[w.id].onHand?.(h, w, (kind, amount, label) => push(kind, amount, { type: 'wild', uid: w.uid }, label), rng);
+    const wsrc: ScoreSource = { type: 'wild', uid: w.uid };
+    // Editions: Foil / Holo add before the card's own effect, Polychrome multiplies after.
+    if (w.edition === 'foil') push('chips', 50, wsrc, '+50 Foil');
+    else if (w.edition === 'holo') push('mult', 10, wsrc, '+10 Holo');
+    WILDS[w.id].onHand?.(h, w, (kind, amount, label) => push(kind, amount, wsrc, label), rng);
+    if (w.edition === 'polychrome') push('xmult', 1.5, wsrc, '×1.5 Polychrome');
   }
 
   if (ctx.boss === 'the_contrarian' && ctx.playedTypes?.includes(evaluation.type)) {

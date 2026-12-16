@@ -30,11 +30,13 @@ import {
   startRound,
   applyConsumable,
   pickFromPack,
+  skipBlind,
   skipPack,
   type PlayReport,
 } from '../core/game';
 import { HAND_INFO, handBase, type HandType } from '../core/hands';
 import { randomSeed } from '../core/rng';
+import { TAGS } from '../core/tags';
 import type { GameState, ScoreEvent, ScoreResult } from '../core/types';
 import { WILD_LIST } from '../core/wildcards';
 import { BossIntroScreen } from './BossIntroScreen';
@@ -47,6 +49,7 @@ import { PlayArea } from './PlayArea';
 import { ScoreFly } from './ScoreFly';
 import {
   ACHIEVEMENT_BY_ID,
+  loadAchievements,
   trackProgress,
   type AchievementId,
 } from './achievements';
@@ -57,8 +60,13 @@ import { useFaceMood } from './useFaceMood';
 import { useToasts } from './useToasts';
 import { WildTray, type TrayGhost } from './WildTray';
 import { DeckView, RunInfo } from './Modals';
+import { trackSeen } from './collection';
+import { TutorialCoach } from './TutorialCoach';
+import { advanceTutorial, currentTutorialStep, loadTutorial, saveTutorial, skipTutorial, syncTutorial, type TutorialProgress } from './tutorial';
 import '../styles/game.css';
 import '../styles/achievements.css';
+import '../styles/tutorial.css';
+import '../styles/tags.css';
 
 /** Whole scoring sequence budget at 1× (ms). Speed 2×/4× divides waits. */
 const SCORING_BUDGET_MS = 2000;
@@ -171,7 +179,20 @@ export default function GamePage() {
 
   useEffect(() => {
     syncGameMusic(state);
+    trackSeen(state);
   }, [state]);
+
+  const [tutorial, setTutorial] = useState<TutorialProgress>(() => {
+    const { stats } = loadAchievements();
+    return syncTutorial(loadTutorial(stats.runsPlayed > 0 || stats.handsPlayed > 0), state.phase);
+  });
+  useEffect(() => saveTutorial(tutorial), [tutorial]);
+  const [tutorialPhase, setTutorialPhase] = useState(state.phase);
+  if (tutorialPhase !== state.phase) {
+    // Adjust during render (React's pattern for state derived from props).
+    setTutorialPhase(state.phase);
+    setTutorial(syncTutorial(tutorial, state.phase));
+  }
 
   const commit = useCallback((next: GameState) => {
     setState(next);
@@ -467,6 +488,15 @@ export default function GamePage() {
     start();
   };
 
+  const skip = () =>
+    guard(() => {
+      if (busy || bossIntro) return;
+      const report = skipBlind(state);
+      commit(report.state);
+      sfx.money();
+      push(report.message, 'good');
+    });
+
   const finishBossIntro = () => {
     if (!bossIntro) return;
     setBossIntro(null);
@@ -479,6 +509,7 @@ export default function GamePage() {
       const next = cashOut(state);
       commit(next);
       sfx.money();
+      announceShopTags(before, next);
       notifyUnlocks(trackProgress({ type: 'cashout', before, after: next }));
       if (next.phase === 'victory') {
         sfx.win();
@@ -486,6 +517,17 @@ export default function GamePage() {
         notifyUnlocks(trackProgress({ type: 'run_end', state: next, won: true }));
       }
     });
+
+  /** Toast each skip tag that just paid out into the shop. */
+  const announceShopTags = (before: GameState, after: GameState) => {
+    const was = before.tags ?? [];
+    const left = [...(after.tags ?? [])];
+    for (const id of was) {
+      const at = left.indexOf(id);
+      if (at >= 0) left.splice(at, 1);
+      else push(`${TAGS[id].name} used!`, 'good');
+    }
+  };
 
   const newRun = (seed?: string) => {
     clearGame();
@@ -499,11 +541,22 @@ export default function GamePage() {
 
   const onUseConsumable = (index: number) =>
     guard(() => {
+      if (busy) return;
       const el = document.querySelector(`[data-consumable-index="${index}"]`);
-      const { state: next, type } = applyConsumable(state, index);
-      commit(next);
+      const report = applyConsumable(state, index, selected);
+      if (report.destroyed.length) {
+        burnCards(report.destroyed.map((id) => ({ key: id, el: document.querySelector(`.hand-area [data-card-id="${id}"]`) })));
+      }
+      commit(report.state);
+      if (report.tarot) {
+        if (report.tarot.maxCards > 0) setSelected([]);
+        if (!playFx('level-up', el, { scale: 2.2, maxSize: 360 })) sfx.levelUp();
+        push(report.message, 'good');
+        return;
+      }
+      const type = report.type!;
       if (!playFx('level-up', el, { scale: 2.2, maxSize: 360 })) sfx.levelUp();
-      push(`${HAND_INFO[type].name} leveled up to Lv.${next.handLevels[type]}!`, 'good');
+      push(`${HAND_INFO[type].name} leveled up to Lv.${report.state.handLevels[type]}!`, 'good');
     });
 
   const shopActions = {
@@ -591,6 +644,7 @@ export default function GamePage() {
   const playedIds = useMemo(() => new Set(anim?.played.map((c) => c.id) ?? []), [anim]);
   const visibleHand = anim ? hand.filter((c) => !playedIds.has(c.id)) : hand;
   const isOver = state.phase === 'game_over' || state.phase === 'victory';
+  const tutorialStep = currentTutorialStep(tutorial, state.phase);
 
   return (
     <div className={`game phase-${state.phase} ${shake}`}>
@@ -626,13 +680,14 @@ export default function GamePage() {
           popup={anim?.popup ?? null}
           canSell={state.phase === 'shop'}
           busy={busy}
+          selected={state.phase === 'round' ? selected : []}
           onSellWild={onSellWild}
           onMoveWild={onMoveWild}
           onUseConsumable={onUseConsumable}
           onSellConsumable={onSellConsumable}
         />
 
-        {state.phase === 'blind_select' && <BlindSelect state={state} onStart={requestStart} />}
+        {state.phase === 'blind_select' && <BlindSelect state={state} onStart={requestStart} onSkip={skip} />}
         {state.phase === 'cashout' && <CashoutScreen state={state} onCashOut={doCashOut} />}
         {state.phase === 'shop' && <Shop state={state} actions={shopActions} />}
         {(state.phase === 'round' || (isOver && state.round)) && (
@@ -668,9 +723,19 @@ export default function GamePage() {
             guard(() => {
               const next = continueEndless(state);
               commit(next);
+              announceShopTags(state, next);
               notifyUnlocks(trackProgress({ type: 'endless_continue', state: next }));
             })
           }
+        />
+      )}
+
+      {tutorialStep && !bossIntro && !modal && !anim && !isOver && (
+        <TutorialCoach
+          step={tutorialStep}
+          progress={tutorial}
+          onNext={() => setTutorial(advanceTutorial(tutorial))}
+          onSkip={() => setTutorial(skipTutorial())}
         />
       )}
 
