@@ -284,10 +284,63 @@
 /* ================= Shop items ================= */
 .shop-item {
   --shop-accent: var(--teal-bright);
-  border-left: 3px solid var(--shop-accent);
+  border-color: color-mix(in srgb, var(--shop-accent) 45%, transparent);
+  border-left: 4px solid var(--shop-accent);
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--shop-accent) 10%, transparent), transparent 45%),
+    linear-gradient(90deg, color-mix(in srgb, var(--shop-accent) 14%, transparent), transparent 55%),
     var(--panel-bg);
+}
+/* Kind line reads as a colored type chip (Wild Card / Playbook / Tarot / Service / Pack). */
+.shop-item .shop-item-kind {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+.shop-item.shop-consumable:has(.k-tarot) {
+  --shop-accent: #8f7bff;
+}
+
+/* Section headers: span the whole grid row above each group. */
+.shop-section-head {
+  --sec: var(--teal-bright);
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 -4px;
+  padding: 0 2px 2px;
+  line-height: 1;
+  border-bottom: 2px solid color-mix(in srgb, var(--sec) 45%, transparent);
+}
+.shop-section-head.sec-goods {
+  --sec: #c084fc;
+}
+.shop-section-head.sec-pack {
+  --sec: var(--crimson-bright);
+}
+.shop-section-name {
+  font-size: 10px;
+  color: var(--sec);
+  letter-spacing: 0.04em;
+}
+.shop-section-hint {
+  font-size: 17px;
+  color: var(--cream-dim);
+}
+@media (max-width: 860px) {
+  .shop-section-name {
+    font-size: 9px;
+  }
+  .shop-section-hint {
+    font-size: 15px;
+  }
+  .shop-section-head {
+    margin: 2px 0 0;
+    gap: 2px 8px;
+  }
 }
 .shop-item.shop-consumable {
   --shop-accent: #c084fc;
@@ -353,7 +406,7 @@
   }
   .game:has(.screen.shop) {
     /* Smaller owned trays while shopping leave room for readable item text. */
-    --tray-h: 12dvh;
+    --tray-h: 11dvh;
   }
   .table > .tray {
     container-type: inline-size;
@@ -420,7 +473,7 @@
     --tray-h: 12.75vh;
   }
   .game:has(.screen.shop) {
-    --tray-h: 12dvh;
+    --tray-h: 11dvh;
   }
 }
 @media (min-width: 861px) and (max-height: 600px) {
@@ -440,4 +493,13 @@
   .table > .tray .tray-consumables {
     margin-left: auto;
   }
+}
+
+/* Packs explain themselves with a short line: keep their tiles compact so the
+ * whole grouped shop still fits on common desktop windows. */
+.shop-item.shop-pack {
+  --wc-w: clamp(36px, 6.4dvh, 60px);
+}
+.shop-item.shop-pack .shop-item-text {
+  font-size: clamp(16px, 2.1dvh, 18px);
 }

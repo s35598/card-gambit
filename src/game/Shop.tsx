@@ -8,7 +8,7 @@ import { PACKS } from '../core/packs';
 import { consumableName, consumableText, isPlaybook, MIN_DECK_SIZE, playbookType, rerollCost, SERVICES } from '../core/shop';
 import { TAGS } from '../core/tags';
 import { tarotOf } from '../core/tarot';
-import type { ConsumableId, GameState, PackFamily, PackId, ServiceId } from '../core/types';
+import type { ConsumableId, GameState, PackFamily, PackId, ServiceId, ShopItem } from '../core/types';
 import { WILDS } from '../core/wildcards';
 import { ConsumableCard, PackCard, ServiceCard } from '../ui/GoodsCards';
 import { TagBadge } from '../ui/TagBadge';
@@ -87,6 +87,16 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
       </div>
 
       <div className="shop-grid" ref={gridRef}>
+        {SHOP_SECTIONS.filter((sec) => shop.items.some((it) => sectionOf(it) === sec.id)).map((sec) => (
+          <div
+            key={`sec-${sec.id}`}
+            className={`shop-section-head sec-${sec.id}`}
+            style={{ order: sectionOrder(sec.id, -1) }}
+          >
+            <span className="shop-section-name pixel">{t(sec.name)}</span>
+            <span className="shop-section-hint">{t(sec.hint)}</span>
+          </div>
+        ))}
         {shop.items.map((item, i) => {
           const block = buyBlockReason(state, i);
           const affordable = state.money >= item.price;
@@ -95,7 +105,8 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
             <div
               key={`${item.kind}-${item.id}-${i}`}
               className={`shop-item panel shop-${item.kind} ${item.sold ? 'sold' : ''} ${featured ? 'ante-special' : ''}`}
-              style={{ '--i': i } as CSSProperties}
+              data-shop-index={i}
+              style={{ '--i': i, order: sectionOrder(sectionOf(item), i) } as CSSProperties}
             >
               {featured && !item.sold && <div className="ante-special-badge pixel">{t('Ante Special')}</div>}
               {item.tag && !item.sold && (
@@ -219,6 +230,26 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
       )}
     </div>
   );
+}
+
+type ShopSection = 'wild' | 'goods' | 'pack';
+
+/** Shop items are grouped by type so Wild Cards, one-use goods and packs read apart at a glance. */
+const SHOP_SECTIONS: { id: ShopSection; name: string; hint: string }[] = [
+  { id: 'wild', name: 'Wild Cards', hint: 'Stay in your tray and work every hand' },
+  { id: 'goods', name: 'Playbooks, Tarots & services', hint: 'One-time upgrades for your hands and deck' },
+  { id: 'pack', name: 'Booster packs', hint: 'Open now, keep the best cards' },
+];
+
+function sectionOf(item: ShopItem): ShopSection {
+  if (item.kind === 'wild') return 'wild';
+  if (item.kind === 'pack') return 'pack';
+  return 'goods';
+}
+
+/** CSS grid `order`: keeps DOM order (buy indices, effects) while showing items grouped. */
+function sectionOrder(sec: ShopSection, index: number): number {
+  return SHOP_SECTIONS.findIndex((s) => s.id === sec) * 100 + index + 1;
 }
 
 /** Shows a "more below" cue while the shop grid has items scrolled out of view. */
