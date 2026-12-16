@@ -121,6 +121,7 @@ export const GAME: Record<string, string> = {
   'Charisma −{n} Mult': 'Karizma −{n} Çarpan',
   'Reward ${n}': 'Ödül ${n}',
   'The Shop': 'Mağaza',
+  'More below': 'Aşağıda daha fazlası var',
   'Choose your blind': 'Körünü seç',
   'Ante {n} · next up: {name}': 'Ante {n} · sırada: {name}',
   You: 'Sen',
