@@ -55,6 +55,27 @@
   text-align: left;
   padding: 10px 12px;
 }
+.event-choice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.event-risk {
+  flex-shrink: 0;
+  font-size: 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: rgba(3, 16, 18, 0.55);
+  color: var(--gold-bright);
+}
+.event-risk.high {
+  color: #ff9aa8;
+}
+.event-risk.skill {
+  color: var(--teal-bright);
+}
 .event-choice-label {
   font-size: clamp(9px, 1.7vw, 12px);
 }

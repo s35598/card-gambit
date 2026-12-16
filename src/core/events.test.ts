@@ -62,11 +62,42 @@ describe('when events happen', () => {
 });
 
 describe('event choices', () => {
-  it('lucky table gives an extra hand next blind, once', () => {
-    const s = dismissEvent(chooseEvent(withEvent('lucky_table'), 'extra_hand').state);
-    const round = startRound(s);
-    expect(round.round!.handsLeft).toBe(BASE_HANDS + 1);
-    expect(round.nextBlindMods).toBeNull();
+  it('lucky table gives an extra hand next blind, once (unless it is rigged)', () => {
+    let extra = 0;
+    let rigged = 0;
+    for (let i = 0; i < 80; i++) {
+      const r = chooseEvent(withEvent('lucky_table', 20, 2, `LUCK-${i}`), 'extra_hand');
+      const round = startRound(dismissEvent(r.state));
+      expect(round.nextBlindMods).toBeNull();
+      if (r.result.good) {
+        expect(round.round!.handsLeft).toBe(BASE_HANDS + 1);
+        extra++;
+      } else {
+        expect(round.round!.discardsLeft).toBe(BASE_DISCARDS - 1);
+        rigged++;
+      }
+    }
+    expect(extra).toBeGreaterThan(rigged);
+    expect(rigged).toBeGreaterThan(0);
+  });
+
+  it('every non-mini-game choice can backfire, at about its listed risk', () => {
+    for (const id of EVENT_IDS) {
+      for (const c of eventChoices(withEvent(id), id)) {
+        if (c.minigame) continue;
+        expect(c.risk, `${id}/${c.id}`).toBeGreaterThan(0);
+        let bad = 0;
+        const n = 400;
+        for (let i = 0; i < n; i++) {
+          const r = chooseEvent(withEvent(id, 40, 2, `RISK-${id}-${i}`), c.id);
+          if (!r.result.good && r.result.choice === c.id) bad++;
+        }
+        // Bribes and hiding always cost something; others are good unless they backfire.
+        if (c.id === 'bribe' || c.id === 'hide') continue;
+        expect(bad / n, `${id}/${c.id}`).toBeGreaterThan(c.risk! * 0.6);
+        expect(bad / n, `${id}/${c.id}`).toBeLessThan(c.risk! * 1.5);
+      }
+    }
   });
 
   it('losing a fight costs a discard next blind; winning pays', () => {

@@ -81,7 +81,14 @@ export function EventPanel({ state, onChoose, onClose }: { state: GameState; onC
               title={block ?? undefined}
               onClick={() => pick(c)}
             >
-              <span className="event-choice-label pixel">{c.label}</span>
+              <span className="event-choice-head">
+                <span className="event-choice-label pixel">{c.label}</span>
+                {c.minigame ? (
+                  <span className="event-risk skill pixel">{t('Skill')}</span>
+                ) : c.risk ? (
+                  <span className={`event-risk pixel ${c.risk >= 0.3 ? 'high' : ''}`}>{t('Risk {n}%', { n: Math.round(c.risk * 100) })}</span>
+                ) : null}
+              </span>
               <span className="event-choice-text">
                 <RichText text={block ?? c.text} />
               </span>
