@@ -256,6 +256,18 @@ describe('varied boss talk', () => {
     }
   });
 
+  it('gattozu0 never says "kanka" (Eren, 2026-12-16)', () => {
+    const g = 'gattozu' as const;
+    const lines = [
+      ...introPool(g).flat().map((l) => introText(l)),
+      ...banterPool(g).flat(),
+      ...hurtPool(g).flat(),
+      ...lastHandPool(g).flat(),
+      ...(['taunt', 'defeat', 'victory'] as const).flatMap((k) => linePool(g, k)),
+    ];
+    for (const line of lines) expect(line, line).not.toMatch(/kanka/i);
+  });
+
   it('keeps Avdol and Pornolef in every Avdol intro', () => {
     for (const script of introPool('avdol')) {
       expect(introSpeaker(script[0], 'avdol')).toBe('pornolef');
