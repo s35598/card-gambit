@@ -69,7 +69,10 @@ export type WildId =
   | 'echo_chamber'
   | 'wild_stack'
   | 'felt_legend'
-  | 'infinity_mirror';
+  | 'infinity_mirror'
+  | 'rainbow_hustle'
+  | 'kindred_ranks'
+  | 'underdog';
 
 /** Rare shiny Wild Card variants (see core/editions.ts). */
 export type WildEdition = 'foil' | 'holo' | 'polychrome' | 'negative';

@@ -75,9 +75,10 @@ describe('outs math', () => {
 });
 
 describe('suggestDiscards', () => {
-  it('chases the four-card flush by discarding off-suit cards', () => {
+  it('chases the four-card flush by discarding off-suit cards (with a Flush joker)', () => {
     const hand = parseCards('AH KH 7H 3H 2C 5D 9S JC');
-    const advice = suggestDiscards({ hand, drawPile: pileWithout(hand), handSize: 8, ctx, needed: 300 }, { samples: 150 });
+    const flushCtx: ScoreContext = { ...ctx, wilds: [{ uid: 'w1', id: 'riptide', counter: 0 }] };
+    const advice = suggestDiscards({ hand, drawPile: pileWithout(hand), handSize: 8, ctx: flushCtx, needed: 300 }, { samples: 150 });
     expect(advice.best).not.toBeNull();
     const hearts = new Set(['AH', 'KH', '7H', '3H']);
     expect(advice.best!.discardIds.some((id) => hearts.has(id))).toBe(false);

@@ -9,6 +9,14 @@ import { useEffect, useState, type ReactNode } from 'react';
  * one under the same name, is enough; URLs carry the content hash so browsers
  * never show a cached old version. See public/art/README.md for the filenames.
  */
+/**
+ * Per-boss expression swaps. Beyefendi Köpek's wide-mouthed laugh read as scary
+ * (Eren, 2026-12-16), so his laugh shows the calm smug grin instead.
+ */
+const BOSS_MOOD_ALIAS: Record<string, Record<string, string>> = {
+  kopek: { laughing: 'menacing' },
+};
+
 export const ART_PATHS = {
   logo: 'art/logo',
   cardBack: 'art/card-back',
@@ -19,8 +27,10 @@ export const ART_PATHS = {
    * `assetKey` defaults to the shared `boss` pack; portrait bosses pass their own.
    * Pass `full: true` for `{assetKey}-{mood}-full` (Boss Intro / large display).
    */
-  bossFace: (mood: string, assetKey = 'boss', full = false) =>
-    full ? `art/faces/${assetKey}-${mood}-full` : `art/faces/${assetKey}-${mood}`,
+  bossFace: (mood: string, assetKey = 'boss', full = false) => {
+    const m = BOSS_MOOD_ALIAS[assetKey]?.[mood] ?? mood;
+    return full ? `art/faces/${assetKey}-${m}-full` : `art/faces/${assetKey}-${m}`;
+  },
 } as const;
 
 export function artUrl(path: string): string {

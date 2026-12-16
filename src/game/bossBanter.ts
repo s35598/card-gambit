@@ -141,18 +141,18 @@ export const BOSS_BANTER: Partial<Record<BossId, BossBanter>> = {
     gloat: ['Denetim kapandı.', 'Faturayı sana kesiyorum.'],
   },
   gattozu: {
-    intro: ['Kanka As senin mi? Benim artık.', P('Geri ver kanka.'), 'You are gooner.'],
+    intro: ['As senin mi? Benim artık.', P('Geri ver.'), 'You are gooner.'],
     banter: [
-      ['You are gooner.', 'Sensin gooner kanka.'],
-      ['Bu ne kanka, you are gooner.', 'Cebini boşalt bakalım.'],
+      ['You are gooner.', 'Sensin gooner.'],
+      ['Bu ne, you are gooner.', 'Cebini boşalt bakalım.'],
       ['Hahaha, gooner.', 'Gülme, sıra sende.'],
-      ['Kartın nerede gooner? Cebimde.', 'Cebini de alırım kanka.'],
+      ['Kartın nerede gooner? Cebimde.', 'Cebini de alırım.'],
     ],
     hurt: [
-      ['Al sana gooner.', 'Kanka bu haksızlık ya, gooner.'],
+      ['Al sana gooner.', 'Bu haksızlık ya, gooner.'],
       ['Who is gooner now?', 'Hâlâ sensin gooner! Değil mi?'],
     ],
-    gloat: ['Kim gooner şimdi kanka?', 'Cebindekileri geri al.'],
+    gloat: ['Kim gooner şimdi?', 'Cebindekileri geri al.'],
   },
   finn: {
     intro: ['İsmin listede yok.', P('Listeyi ben yazdım.'), 'Komik. Kapı orada.'],
