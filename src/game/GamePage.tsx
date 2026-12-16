@@ -50,6 +50,7 @@ import { WILD_LIST } from '../core/wildcards';
 import { BossIntroScreen } from './BossIntroScreen';
 import { BossSpeech, type BossLine } from './BossSpeech';
 import { bossDialogue, pickBanter, pickDefeat, pickHurt, pickLastHand } from './bossDialogue';
+import { dialogueMemory } from './dialogueMemory';
 import { BlindSelect, CashoutScreen, EndScreen } from './screens';
 import { HandArea } from './HandArea';
 import { OddsLab } from './OddsLab';
@@ -366,7 +367,7 @@ export default function GamePage() {
       if (report.outcome === 'won') {
         if (bossDef.laughClip) stopFx(bossDef.laughClip);
         if (bossDef.defeatClip) playFx(bossDef.defeatClip as FxName, null, { viewport: true, scale: 0.9, maxSize: 640 });
-        const turns = pickDefeat(bossId, state.seed, state.ante);
+        const turns = pickDefeat(bossId, state.seed, state.ante, dialogueMemory);
         if (turns.length) setBossLine({ boss: bossId, turns, mood: 'defeated', playerMood: 'ecstatic', token: Date.now() });
       } else if (report.outcome !== 'lost') {
         const laughTick = tickBossLaughCooldown(
@@ -385,15 +386,15 @@ export default function GamePage() {
               durationMs: 5000,
             });
           }
-          const turns = pickBanter(bossId, state.seed, state.ante, bossTaunts.current++);
+          const turns = pickBanter(bossId, state.seed, state.ante, bossTaunts.current++, dialogueMemory);
           if (turns.length) setBossLine({ boss: bossId, turns, mood: 'laughing', playerMood: 'angry', token: Date.now() });
         } else if (talks && target > 0 && result.total / target >= BOSS_HURT_SHARE && bossHurts.current < BOSS_HURTS_PER_ROUND) {
-          const turns = pickHurt(bossId, state.seed, state.ante, bossHurts.current++);
+          const turns = pickHurt(bossId, state.seed, state.ante, bossHurts.current++, dialogueMemory);
           if (turns.length) setBossLine({ boss: bossId, turns, mood: 'shocked', playerMood: 'ecstatic', token: Date.now() });
         } else if (talks && !bossLastHand.current && report.state.round?.handsLeft === 1) {
           // Down to the final hand: the boss smells blood, the player stands firm.
           bossLastHand.current = true;
-          const turns = pickLastHand(bossId, state.seed, state.ante);
+          const turns = pickLastHand(bossId, state.seed, state.ante, dialogueMemory);
           if (turns.length) setBossLine({ boss: bossId, turns, mood: 'smug', playerMood: 'nervous', token: Date.now() });
         }
       } else if (bossDef.laughClip) {

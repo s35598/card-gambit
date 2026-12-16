@@ -15,10 +15,19 @@ import {
   pickHurt,
   pickLastHand,
   PLAYER_VOICE,
+  introPool,
+  banterPool,
+  hurtPool,
+  lastHandPool,
+  linePool,
+  gloatPool,
+  INTRO_OPENER,
   typedChars,
 } from './bossDialogue';
 import { BOSS_BANTER } from './bossBanter';
 import { BOSS_BANTER_MORE } from './bossBanterMore';
+import { BOSS_TALK_EXTRA } from './bossTalkExtra';
+import { createLineMemory } from './dialogueMemory';
 
 const portraitBosses = (Object.keys(BOSSES) as BossId[]).filter((id) => BOSSES[id].hasPortrait);
 
@@ -60,8 +69,8 @@ describe('boss dialogue', () => {
     expect(pickBossIntro('kenji', 'SEED1', 3)).toEqual(pickBossIntro('kenji', 'SEED1', 3));
     expect(pickBossLine('jojo', 'defeat', 'SEED1', 4)).toBe(pickBossLine('jojo', 'defeat', 'SEED1', 4));
     const intros = new Set(Array.from({ length: 60 }, (_, i) => JSON.stringify(pickBossIntro('kopek', `S${i}`, 3))));
-    // Its own scripts plus the two where the player talks back.
-    expect(intros.size).toBe(BOSS_DIALOGUE.kopek!.intro.length + 2);
+    // Every distinct script in the pool shows up.
+    expect(intros.size).toBe(new Set(introPool('kopek').map((s) => JSON.stringify(s))).size);
   });
 
   it("opens Avdol's intro with Pornolef calling his name", () => {
@@ -165,5 +174,93 @@ describe('more boss talk', () => {
     const timbres = new Set(portraitBosses.map((id) => bossTimbre(id)));
     expect(timbres.size).toBeGreaterThanOrEqual(4);
     expect(bossTimbre('player')).toBe('pulse25');
+  });
+});
+
+describe('varied boss talk', () => {
+  it('every character boss has a big pool of lines', () => {
+    for (const id of portraitBosses) {
+      expect(BOSS_TALK_EXTRA[id], id).toBeTruthy();
+      expect(new Set(introPool(id).map((s) => JSON.stringify(s))).size, id).toBeGreaterThanOrEqual(6);
+      expect(banterPool(id).length, id).toBeGreaterThanOrEqual(10);
+      expect(hurtPool(id).length, id).toBeGreaterThanOrEqual(6);
+      expect(lastHandPool(id).length, id).toBeGreaterThanOrEqual(4);
+      expect(linePool(id, 'defeat').length, id).toBeGreaterThanOrEqual(5);
+      expect(linePool(id, 'victory').length, id).toBeGreaterThanOrEqual(5);
+      expect(gloatPool(id).length, id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('keeps the new lines bubble-sized and the intros 2–4 lines long', () => {
+    for (const extra of Object.values(BOSS_TALK_EXTRA)) {
+      for (const script of extra!.intro) {
+        expect(script.length).toBeGreaterThanOrEqual(2);
+        expect(script.length).toBeLessThanOrEqual(4);
+      }
+      const lines = [
+        ...extra!.intro.flat().map(introText),
+        ...extra!.banter.flat(),
+        ...extra!.hurt.flat(),
+        ...extra!.lastHand.flat(),
+        ...extra!.taunt,
+        ...extra!.defeat,
+        ...extra!.victory,
+        ...extra!.gloat,
+      ];
+      for (const line of lines) {
+        expect(line.length, line).toBeLessThanOrEqual(64);
+        expect(line.trim()).toBe(line);
+      }
+    }
+  });
+
+  it('with a memory, goes through the whole pool before repeating', () => {
+    const memo = createLineMemory();
+    const pool = banterPool('mei');
+    const seen = Array.from({ length: pool.length }, (_, n) => pickBanter('mei', 'SAME', 1, n, memo)[0].text);
+    expect(new Set(seen).size).toBe(pool.length);
+    // Same seed + ante every fight: intros still rotate.
+    const intros = new Set(Array.from({ length: 4 }, () => JSON.stringify(pickBossIntro('kenji', 'SAME', 2, memo))));
+    expect(intros.size).toBe(4);
+    const wins = new Set(Array.from({ length: 5 }, () => pickBossLine('lou', 'victory', 'SAME', 3, 0, memo)));
+    expect(wins.size).toBe(5);
+  });
+
+  it('after a full cycle, the oldest line comes back first', () => {
+    const memo = createLineMemory();
+    const n = linePool('zora', 'defeat').length;
+    const first = Array.from({ length: n }, () => pickBossLine('zora', 'defeat', 'Z', 1, 0, memo));
+    expect(pickBossLine('zora', 'defeat', 'Z', 1, 0, memo)).toBe(first[0]);
+  });
+
+  it('Ev Genci always opens with his line', () => {
+    expect(INTRO_OPENER.ev_genci).toBe('PİŞŞT...BENİ SİK');
+    const memo = createLineMemory();
+    for (let i = 0; i < 20; i++) {
+      const script = pickBossIntro('ev_genci', `EG${i}`, 2, i % 2 ? memo : undefined);
+      expect(introText(script[0])).toBe('PİŞŞT...BENİ SİK');
+      expect(introSpeaker(script[0], 'ev_genci')).toBe('ev_genci');
+      expect(script.length).toBeGreaterThan(1);
+    }
+  });
+
+  it('gattozu0 says gooner in everything he says', () => {
+    const g = 'gattozu' as const;
+    const has = (s: string) => /gooner/i.test(s);
+    for (const script of introPool(g)) expect(script.some((l) => has(introText(l))), JSON.stringify(script)).toBe(true);
+    for (const [jab] of banterPool(g)) expect(has(jab), jab).toBe(true);
+    for (const pair of hurtPool(g)) expect(has(pair.join(' ')), pair.join(' / ')).toBe(true);
+    for (const [push] of lastHandPool(g)) expect(has(push), push).toBe(true);
+    for (const kind of ['taunt', 'defeat', 'victory'] as const) {
+      for (const line of linePool(g, kind)) expect(has(line), line).toBe(true);
+    }
+  });
+
+  it('keeps Avdol and Pornolef in every Avdol intro', () => {
+    for (const script of introPool('avdol')) {
+      expect(introSpeaker(script[0], 'avdol')).toBe('pornolef');
+      expect(introText(script[0])).toBe('MUHAMMAD AVDOL!!');
+      expect(introText(script[1])).toBe('YES I AM!');
+    }
   });
 });
