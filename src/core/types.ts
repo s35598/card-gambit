@@ -256,6 +256,8 @@ export interface GameState {
   eventsSeen?: EventId[];
   /** Event effects for the next blind's round (+/- hands, discards). */
   nextBlindMods?: BlindMods | null;
+  /** How the run ended when it was not a lost blind (missing = a lost blind). */
+  endCause?: 'roulette' | null;
 }
 
 /** Everything scoring needs to know about the run, independent of React. */

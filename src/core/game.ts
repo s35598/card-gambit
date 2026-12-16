@@ -28,6 +28,7 @@ import {
   applyEventChoice,
   eventChoiceBlock,
   rollEvent,
+  type CupsInput,
   type EventChoiceId,
   type EventResult,
   type FightInput,
@@ -1097,7 +1098,7 @@ export interface EventReport {
 }
 
 /** Makes a choice in the current casino event. Mini games pass their outcome in `input`. */
-export function chooseEvent(prev: GameState, choice: EventChoiceId, input?: FightInput | RaceInput): EventReport {
+export function chooseEvent(prev: GameState, choice: EventChoiceId, input?: FightInput | RaceInput | CupsInput): EventReport {
   const block = eventChoiceBlock(prev, choice);
   if (block) fail(block);
   const state = clone(prev);
@@ -1111,7 +1112,12 @@ export function dismissEvent(prev: GameState): GameState {
   if (!prev.event) return prev;
   if (!prev.event.result) fail(t('Make a choice first.'));
   const state = clone(prev);
+  const fatal = !!prev.event.result.fatal;
   state.event = null;
+  if (fatal) {
+    state.phase = 'game_over';
+    state.endCause = 'roulette';
+  }
   return state;
 }
 
