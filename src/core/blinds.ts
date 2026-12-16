@@ -40,7 +40,8 @@ export type BossMusicThemeId =
   | 'boss_henrik'
   | 'boss_toni'
   | 'boss_pornolef'
-  | 'boss_avdol';
+  | 'boss_avdol'
+  | 'boss_cowboy';
 
 export type BlindKind = 'small' | 'big' | 'boss';
 export const BLIND_KINDS: readonly BlindKind[] = ['small', 'big', 'boss'];
@@ -88,7 +89,8 @@ export type BossId =
   | 'henrik'
   | 'toni'
   | 'pornolef'
-  | 'avdol';
+  | 'avdol'
+  | 'cowboy';
 
 /** Portrait mood keys under public/art/faces/{assetKey}-{mood}.* */
 export type BossPortraitMood = 'menacing' | 'laughing' | 'angry' | 'defeated' | 'smug' | 'nervous' | 'shocked';
@@ -151,6 +153,9 @@ export interface BossDef {
    */
   musicTheme?: BossMusicThemeId;
 }
+
+/** Cowboy: how many of the highest played cards Dead Eye shoots each hand. */
+export const COWBOY_SHOTS = 2;
 
 /** Shared cinematic pack helper — keeps JoJo / future bosses one-liners. */
 function cinematicPack(
@@ -556,6 +561,18 @@ export const BOSSES: Record<BossId, BossDef> = {
     special: true,
     musicTheme: 'boss_avdol',
   },
+  cowboy: {
+    id: 'cowboy',
+    name: 'Cowboy',
+    title: 'The Outlaw',
+    rule: `Dead Eye: each hand, the ${COWBOY_SHOTS} highest-ranked cards you play are shot and score nothing.`,
+    targetMult: 2.5,
+    color: '#7a4a24',
+    glyph: '✧',
+    ...facePack('cowboy'),
+    special: true,
+    musicTheme: 'boss_cowboy',
+  },
   the_house: {
     id: 'the_house',
     name: 'Victor Graves',
@@ -663,6 +680,7 @@ const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = {
   toni: 5,
   pornolef: 5,
   avdol: 5,
+  cowboy: 5,
 };
 
 /** Emlakçı: how much the target grows after each hand that does not clear it (share of the opening target). */

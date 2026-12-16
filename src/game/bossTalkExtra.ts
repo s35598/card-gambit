@@ -744,6 +744,32 @@ export const BOSS_TALK_EXTRA: Partial<Record<BossId, BossTalkExtra>> = {
     victory: ['Kehanet tamam. Yandın.', 'Ateş her şeyi gördü.', 'YES I AM! Kazandım!'],
     gloat: ['Ateşini söndürdüm.', 'Kehanetin yanlış çıktı, Avdol.'],
   },
+  cowboy: {
+    intro: [
+      ['Borç toplamaya geldim.', P('Ben kimseye borçlu değilim.'), 'Herkes öyle der. Sonra öder.'],
+      ['Atımı dışarı bağladım. Acelem var.', P('Kalabilirsin, bir el daha oyna.'), 'Bir el. Ondan sonra gidiyorum.'],
+    ],
+    banter: [
+      ['Pekâlâ... bu kadar mı?', 'Daha yeni ısınıyorum.'],
+      ['Bu eli günlüğüme çizeceğim. Kötü.', 'Güzel çiz, hatıra kalsın.'],
+      ['İyi adam değilim ama bu el daha kötü.', 'O zaman ikimiz de kötüyüz.'],
+      ['Batakta bile daha iyi kart bulunur.', 'Batağı sana bırakıyorum.'],
+      ['Kasabanın şerifi bile güler buna.', 'Şerif benim tarafımda.'],
+    ],
+    hurt: [
+      ['Ölü gözün kör mü oldu?', 'Bu... iyiydi. Kabul.'],
+      ['Şapkan düştü, kovboy.', 'Şapkama dokunma!'],
+      ['Bu el ödül posterine girer.', 'Kahretsin, aranan benim değil mi?'],
+    ],
+    lastHand: [
+      ['Son el. Atımı eğerliyorum.', 'Eğeri bana bırak.'],
+      ['Bir kurşun kaldı, dostum.', 'Bir el yeter.'],
+    ],
+    taunt: ['Pekâlâ... yazık.', 'Atım bile güldü.'],
+    defeat: ['Kaderimden kaçamadım herhalde.', 'Atımı al. Bana bir şey kalmadı.', 'Şapkayı sana bırakıyorum, hak ettin.'],
+    victory: ['Borç tahsil edildi.', 'Atıma bin, yola çıkıyorum.', 'Kişisel değildi, dostum.'],
+    gloat: ['Ölü gözün bugün kapalıydı.', 'Borcu ben tahsil ettim, kovboy.'],
+  },
   the_house: {
     intro: [
       ['Kumarhanemin her köşesinde gözüm var.', P('Bu köşede de mi?'), 'Özellikle orada.'],

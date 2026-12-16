@@ -284,6 +284,16 @@ export const BOSS_DIALOGUE: Partial<Record<BossId, BossDialogue>> = {
     defeat: ['Ateşim... söndü mü?', 'Kehanetimde bir hata vardı.'],
     victory: ['Kehanetim gerçekleşti. Yandın.', 'YES I AM... kazandım.'],
   },
+  cowboy: {
+    intro: [
+      ['Pekâlâ... bu masada da mı borçlu var?', 'Her elde en iyi iki kartını vururum.', 'Kişisel bir şey değil.'],
+      ['Uzun yoldan geldim, atım yorgun.', 'Ölü gözüm değil. En yüksek kartların benim.'],
+      ['Şapkamı çıkarmam, uzun sürmez.', 'İki kurşun, iki kart. Gerisi senin derdin.'],
+    ],
+    taunt: ['Pekâlâ. Bu bir şakaydı herhalde.', 'Bu elle at bile çalamazsın.', 'Senin gibileri çok gördüm. Çoğu gömüldü.'],
+    defeat: ['Hah... iyi oynadın. Hakkını vereyim.', 'Belki de gerçekten yoruldum.', 'Pekâlâ... bu sefer sen kazandın.'],
+    victory: ['Söylemiştim, uzun sürmeyecekti.', 'Bunu da günlüğüme yazarım.'],
+  },
   the_house: {
     intro: [
       ['Ah, sonunda geldin.', 'Bu kumarhanenin sahibi benim. Her el, elin biraz daha küçülür.', 'Kasa her zaman kazanır.'],
@@ -324,6 +334,7 @@ const BOSS_VOICE: Partial<Record<BossId, number>> = {
   toni: 0.9,
   pornolef: 1.15,
   avdol: 0.7,
+  cowboy: 0.62,
   the_house: 0.6,
 };
 
@@ -359,6 +370,7 @@ const BOSS_TIMBRE: Partial<Record<BossId, ChipWave>> = {
   toni: 'pulse25',
   pornolef: 'metal',
   avdol: 'square',
+  cowboy: 'triangle',
   the_house: 'square',
 };
 

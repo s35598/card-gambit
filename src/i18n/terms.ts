@@ -64,6 +64,7 @@ const LABEL_WHOLE: Record<string, string> = {
   'Repeated hand ×0': 'Tekrar el ×0',
   'Shattered!': 'Kırıldı!',
   'Sliced!': 'Kesildi!',
+  'Shot!': 'Vuruldu!',
   'Broke ×0.5': 'Meteliksiz ×0.5',
   'Foreseen ×0': 'Kehanet ×0',
 };

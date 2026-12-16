@@ -346,6 +346,18 @@ export const BOSS_BANTER_MORE: Partial<Record<BossId, BossBanterMore>> = {
       ['Ateşim seni yakacak.', 'Ben ateşe dayanıklıyım.'],
     ],
   },
+  cowboy: {
+    intro: ['Planı olan adamlara güvenmem artık.', P('Benim planım basit: kazanmak.'), 'Hepsi böyle der. Hepsi.'],
+    banter: [
+      ['Kamp ateşinde bundan iyi el oynanır.', 'Ateşi de ben yakarım.'],
+      ['Kartların tozlu, dostum.', 'Toz kalkınca görürsün.'],
+    ],
+    hurt: [['Mahmuzların titriyor, kovboy.', 'Titremiyor! Sadece... yorgunum.']],
+    lastHand: [
+      ['Son mermi. Son el.', 'Son mermi bende.'],
+      ['Güneş batıyor, dostum.', 'Gün doğumunu ben görürüm.'],
+    ],
+  },
   the_house: {
     intro: ['Buraya kadar geldin.', P('Buradan da gideceğim. Kasayla.'), 'Kasa yerinden oynamaz.'],
     banter: [

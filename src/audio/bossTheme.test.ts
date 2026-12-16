@@ -31,6 +31,7 @@ const THEMED_BOSSES: Array<{ id: BossId; theme: BossMusicThemeId }> = [
   { id: 'toni', theme: 'boss_toni' },
   { id: 'pornolef', theme: 'boss_pornolef' },
   { id: 'avdol', theme: 'boss_avdol' },
+  { id: 'cowboy', theme: 'boss_cowboy' },
   { id: 'the_house', theme: 'boss_house' },
 ];
 

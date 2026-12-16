@@ -1,7 +1,7 @@
 import { cardChips, isFace, type Card } from './cards';
 import { GOLD_SEAL_MONEY } from './editions';
 import { evaluateHand } from './evaluator';
-import { bossRule, TONI_FEE } from './blinds';
+import { bossRule, COWBOY_SHOTS, TONI_FEE } from './blinds';
 import { containedHands, handBase } from './hands';
 import type { Rng } from './rng';
 import type { ScoreContext, ScoreEvent, ScoreEventKind, ScoreResult, ScoreSource } from './types';
@@ -41,6 +41,16 @@ export function okeyTakenCard(played: Card[]): Card | null {
     if (played[i].rank > highest.rank) highest = played[i];
   }
   return highest;
+}
+
+/**
+ * Cowboy's Dead Eye: the `count` highest-ranked played cards are shot (score
+ * nothing). Ties go to the card played first.
+ */
+export function cowboyShotCards(played: Card[], count = COWBOY_SHOTS): Card[] {
+  const order = played.map((c, i) => ({ c, i }));
+  order.sort((a, b) => b.c.rank - a.c.rank || a.i - b.i);
+  return order.slice(0, Math.max(0, count)).map((o) => o.c);
 }
 
 /** Kaynana: enhancements do nothing, so score plain copies (same ids). */
@@ -117,8 +127,9 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
   const frozen = ctx.boss === 'jojo' ? jojoFrozenCard(played) : null;
   const taken = bossRule(ctx.boss) === 'okey_dayi' ? okeyTakenCard(played) : null;
   const sliced = ctx.boss === 'pornolef' && played.length > 0 ? rng.pick(played) : null;
+  const shot = ctx.boss === 'cowboy' ? cowboyShotCards(played) : [];
   const debuffed = played.filter(
-    (c) => isDebuffed(c, ctx) || c === operated || c === frozen || c === taken || c === sliced,
+    (c) => isDebuffed(c, ctx) || c === operated || c === frozen || c === taken || c === sliced || shot.includes(c),
   );
   const scoring = evaluation.scoring;
   const h: HandCtx = {
@@ -155,7 +166,9 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
               ? 'Okey!'
               : card === sliced
                 ? 'Sliced!'
-                : 'Debuffed';
+                : shot.includes(card)
+                  ? 'Shot!'
+                  : 'Debuffed';
       push('debuffed', 0, src, label);
       continue;
     }
