@@ -99,6 +99,10 @@ export const SFX_SLOTS = [
   'side_win',
   'side_lose',
   'jackpot',
+  'event_sting',
+  'punch',
+  'block',
+  'engine',
 ] as const;
 
 export type SfxSlot = (typeof SFX_SLOTS)[number];
@@ -524,6 +528,45 @@ export const CHIP_RECIPES: Record<SfxSlot, (p: ChipParams) => ChipSound> = {
       ...run('metal', [92, 94, 92, 94, 92, 94], 0.09, 0.04, 0.28, {}, 0.42),
       ...run('triangle', [48, 52, 55, 60], 0.12, 0.12, 0.7),
       { wave: 'triangle', midi: 60, t: 0.48, d: 0.45, v: 0.7 },
+    ],
+  }),
+
+  /** A casino event opens: a sly little "dun-dun-DUN". */
+  event_sting: () => ({
+    gain: 0.4,
+    notes: [
+      ...run('pulse25', [67, 66, 67], 0.1, 0.09, 0.55, { hold: 0.6 }),
+      { wave: 'pulse25', midi: 74, t: 0.3, d: 0.3, v: 0.6, vib: 0.3, hold: 0.4 },
+      ...run('triangle', [43, 42, 43], 0.1, 0.09, 0.7),
+      { wave: 'triangle', midi: 38, t: 0.3, d: 0.3, v: 0.7 },
+    ],
+  }),
+
+  /** A punch lands. */
+  punch: () => ({
+    gain: 0.42,
+    notes: [
+      { wave: 'noise', midi: 60, t: 0, d: 0.09, v: 0.9, slide: -10 },
+      { wave: 'triangle', midi: 45, t: 0, d: 0.12, v: 0.8, slide: -9 },
+      { wave: 'square', midi: 57, t: 0, d: 0.04, v: 0.4, slide: -7 },
+    ],
+  }),
+
+  /** Fists hit a raised guard. */
+  block: () => ({
+    gain: 0.38,
+    notes: [
+      { wave: 'metal', midi: 80, t: 0, d: 0.05, v: 0.6 },
+      { wave: 'triangle', midi: 52, t: 0, d: 0.07, v: 0.6, slide: -3 },
+    ],
+  }),
+
+  /** Engine revving (one burst). */
+  engine: () => ({
+    gain: 0.3,
+    notes: [
+      { wave: 'pulse12', midi: 40, t: 0, d: 0.45, v: 0.55, slide: 9, vib: 0.6 },
+      { wave: 'noise', midi: 52, t: 0, d: 0.4, v: 0.3, slide: 8 },
     ],
   }),
 };

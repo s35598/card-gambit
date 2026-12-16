@@ -1,4 +1,5 @@
 import type { SideGameOutcome } from './sideGames';
+import type { ActiveEvent, BlindMods, EventId } from './events';
 import type { BossId, BlindInfo } from './blinds';
 import type { Card, Enhancement, Suit } from './cards';
 import type { StartDeckId } from './decks';
@@ -201,6 +202,8 @@ export interface RunStats {
   sideGamesPlayed?: number;
   /** Money won minus money lost on side games. */
   sideGameNet?: number;
+  /** Casino events resolved (missing in old saves). */
+  eventsSeen?: number;
 }
 
 export type Phase = 'blind_select' | 'round' | 'cashout' | 'shop' | 'game_over' | 'victory';
@@ -241,6 +244,12 @@ export interface GameState {
   skippedBlinds?: number[];
   /** Blue Seal reward line for the cash-out screen (cleared on cash out). */
   sealNote?: string | null;
+  /** Casino event waiting on the blind select screen (missing = none). */
+  event?: ActiveEvent | null;
+  /** Events already met this run, so they do not repeat too soon. */
+  eventsSeen?: EventId[];
+  /** Event effects for the next blind's round (+/- hands, discards). */
+  nextBlindMods?: BlindMods | null;
 }
 
 /** Everything scoring needs to know about the run, independent of React. */

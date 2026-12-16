@@ -1,0 +1,448 @@
+import { t } from '../i18n/lang';
+import { ENHANCEMENT_INFO, rankLabel, type Card, type Enhancement } from './cards';
+import { HAND_INFO, HAND_TYPES, type HandType } from './hands';
+import { streamRng, type Rng } from './rng';
+import { mostPlayedHand } from './shopOdds';
+import { rollTarot, tarotConsumable, tarotOf, type TarotId } from './tarot';
+import type { GameState } from './types';
+
+/**
+ * Casino events: short random scenes between blinds. One always follows a
+ * beaten boss (new ante); after other blinds there is a small chance. Each
+ * event offers two or three choices; two of them run a mini game (bar fight,
+ * street race) whose result the UI reports back.
+ *
+ * Rewards scale with the ante and are roughly break-even on average, so
+ * events add swings and stories, not a free economy.
+ */
+
+export type EventId =
+  | 'stranger_bet'
+  | 'police_raid'
+  | 'lucky_table'
+  | 'bar_fight'
+  | 'street_race'
+  | 'drunk_tycoon'
+  | 'card_sharp'
+  | 'bartender';
+
+export type EventChoiceId =
+  | 'accept'
+  | 'decline'
+  | 'run'
+  | 'bribe'
+  | 'hide'
+  | 'extra_hand'
+  | 'cash'
+  | 'fight'
+  | 'leave'
+  | 'race'
+  | 'watch'
+  | 'take'
+  | 'ignore'
+  | 'deal'
+  | 'level'
+  | 'tip';
+
+export type MiniGame = 'fight' | 'race';
+
+export interface EventChoiceDef {
+  id: EventChoiceId;
+  label: string;
+  text: string;
+  /** Money needed to pick this choice (0 = free). */
+  cost?: number;
+  minigame?: MiniGame;
+}
+
+export interface EventDef {
+  id: EventId;
+  title: string;
+  /** Scene text when the event opens. */
+  text: string;
+  glyph: string;
+}
+
+export interface EventResult {
+  choice: EventChoiceId;
+  /** Money change (already applied). */
+  money: number;
+  /** Outcome text for the result panel. */
+  text: string;
+  good: boolean;
+}
+
+export interface ActiveEvent {
+  id: EventId;
+  /** Set once a choice was made; the panel then shows it until dismissed. */
+  result?: EventResult | null;
+}
+
+/** Applied to the next blind's round, then cleared. */
+export interface BlindMods {
+  hands?: number;
+  discards?: number;
+}
+
+export const EVENT_IDS: readonly EventId[] = [
+  'stranger_bet',
+  'police_raid',
+  'lucky_table',
+  'bar_fight',
+  'street_race',
+  'drunk_tycoon',
+  'card_sharp',
+  'bartender',
+];
+
+/** Chance of an event after a Small or Big Blind (always one after a boss). */
+export const EVENT_CHANCE = 0.2;
+
+export const EVENTS: Record<EventId, EventDef> = {
+  stranger_bet: {
+    id: 'stranger_bet',
+    title: 'A Stranger’s Bet',
+    text: 'A man in a velvet suit flips a gold coin across his knuckles. "Heads I pay, tails you do. Double or nothing, friend?"',
+    glyph: '◎',
+  },
+  police_raid: {
+    id: 'police_raid',
+    title: 'Police Raid!',
+    text: 'Sirens. Flashlights through the smoke. Somebody yells "COPS!" and every table empties at once.',
+    glyph: '🚨',
+  },
+  lucky_table: {
+    id: 'lucky_table',
+    title: 'The Lucky Table',
+    text: 'One table in the corner hums. The felt is warm, the dealer smiles, and the chips seem to stack themselves.',
+    glyph: '✦',
+  },
+  bar_fight: {
+    id: 'bar_fight',
+    title: 'Bar Fight',
+    text: 'A big guy says you bumped his drink. You did not. He cracks his knuckles anyway. The crowd starts chanting.',
+    glyph: '✊',
+  },
+  street_race: {
+    id: 'street_race',
+    title: 'Street Race',
+    text: 'Out back, four souped-up cars rev under a flickering sign. Bets are open. Pick a car before the flag drops.',
+    glyph: '⚑',
+  },
+  drunk_tycoon: {
+    id: 'drunk_tycoon',
+    title: 'The Drunk Tycoon',
+    text: 'A rich old man stumbles into you, laughing. "You look lucky, kid! Here, take something!" His wallet is wide open.',
+    glyph: '$',
+  },
+  card_sharp: {
+    id: 'card_sharp',
+    title: 'The Card Sharp',
+    text: 'A quiet woman shuffles one-handed. "For a little cash I can make one of your cards… special. Nobody will notice."',
+    glyph: '♠',
+  },
+  bartender: {
+    id: 'bartender',
+    title: 'On the House',
+    text: 'The bartender slides a glass over. "Saw your last hand. Nice. This one is on me — or I can share a trick."',
+    glyph: '🍸',
+  },
+};
+
+/** Money scale for rewards and penalties at this ante. */
+export function eventScale(ante: number): number {
+  return 2 + Math.max(1, ante);
+}
+
+export const RACE_CARS = [
+  { id: 'red', name: 'Red Comet', mean: 5.0, pays: 2 },
+  { id: 'blue', name: 'Blue Rocket', mean: 5.08, pays: 3 },
+  { id: 'green', name: 'Green Turtle', mean: 5.16, pays: 4.5 },
+  { id: 'yellow', name: 'Yellow Cab', mean: 5.26, pays: 8 },
+] as const;
+
+/** Most a full boost can shave off your car's time (share of its time). */
+export const RACE_MAX_BOOST = 0.012;
+/** Spread of each car's time around its mean (seconds). */
+export const RACE_SPREAD = 0.9;
+
+/** Fight: what the mini game reports. */
+export interface FightInput {
+  won: boolean;
+}
+
+/** Race: picked car (index into RACE_CARS) and boost used, 0..1. */
+export interface RaceInput {
+  car: number;
+  boost: number;
+}
+
+function eventRng(state: GameState, ...parts: (string | number)[]): Rng {
+  return streamRng(state.seed, 'event', state.ante, state.blindIndex, state.endless ? 1 : 0, ...parts);
+}
+
+/** Stake for the stranger's coin flip and the race. */
+export function eventStake(state: GameState): number {
+  return Math.max(0, Math.min(state.money, eventScale(state.ante)));
+}
+
+export function bribeCost(ante: number): number {
+  return 1 + Math.max(1, ante);
+}
+
+export function sharpCost(ante: number): number {
+  return 3 + Math.floor(Math.max(1, ante) / 2);
+}
+
+/** The hand the bartender's trick levels up. */
+export function bartenderHand(state: GameState): HandType {
+  return mostPlayedHand(state.stats.typeCounts) ?? HAND_TYPES[1] ?? 'pair';
+}
+
+export function eventChoices(state: GameState, id: EventId): EventChoiceDef[] {
+  const s = eventScale(state.ante);
+  const stake = eventStake(state);
+  switch (id) {
+    case 'stranger_bet':
+      return [
+        { id: 'accept', label: t('Flip for ${n}', { n: stake }), text: t('50/50: win ${n} or lose ${n}.', { n: stake }), cost: Math.max(1, stake) },
+        { id: 'decline', label: t('Walk away'), text: t('Keep your money.') },
+      ];
+    case 'police_raid':
+      return [
+        { id: 'run', label: t('Run for it'), text: t('Usually works. If they catch you, a ${n} fine.', { n: s }) },
+        { id: 'bribe', label: t('Bribe ${n}', { n: bribeCost(state.ante) }), text: t('Pay and walk out the front door.'), cost: bribeCost(state.ante) },
+        { id: 'hide', label: t('Hide under a table'), text: t('Safe, but you lose a hand next blind.') },
+      ];
+    case 'lucky_table':
+      return [
+        { id: 'extra_hand', label: t('Sit down'), text: t('[k:+1 hand] next blind.') },
+        { id: 'cash', label: t('Cash a chip'), text: t('Take ${n} now.', { n: s - 1 }) },
+      ];
+    case 'bar_fight':
+      return [
+        { id: 'fight', label: t('Fight!'), text: t('Win: ${n}. Lose: ${k} and a discard next blind.', { n: s + 1, k: 2 }), minigame: 'fight' },
+        { id: 'leave', label: t('Back off'), text: t('Slip out the side door.') },
+      ];
+    case 'street_race':
+      return [
+        { id: 'race', label: t('Bet ${n} on a car', { n: stake }), text: t('Pick a car, then mash the boost.'), cost: Math.max(1, stake), minigame: 'race' },
+        { id: 'watch', label: t('Just watch'), text: t('Enjoy the show for free.') },
+      ];
+    case 'drunk_tycoon':
+      return [
+        { id: 'take', label: t('Take a gift'), text: t('Could be a Tarot, could be cash. He is very drunk.') },
+        { id: 'ignore', label: t('Help him to a cab'), text: t('Do the decent thing.') },
+      ];
+    case 'card_sharp':
+      return [
+        { id: 'deal', label: t('Deal ${n}', { n: sharpCost(state.ante) }), text: t('A random card in your deck gets enhanced. Risky.'), cost: sharpCost(state.ante) },
+        { id: 'decline', label: t('No thanks'), text: t('Keep your deck honest.') },
+      ];
+    case 'bartender': {
+      const hand = bartenderHand(state);
+      return [
+        { id: 'level', label: t('Learn the trick'), text: t('Level up {hand} by 1.', { hand: HAND_INFO[hand].name }) },
+        { id: 'tip', label: t('Take the drink'), text: t('He tips you ${n}.', { n: 3 }) },
+      ];
+    }
+  }
+}
+
+/** Picks the event for this blind change, or null. Mutates nothing. */
+export function rollEvent(state: GameState, afterBoss: boolean): EventId | null {
+  const rng = eventRng(state, 'roll');
+  if (!afterBoss && !rng.chance(EVENT_CHANCE)) return null;
+  const seen = new Set(state.eventsSeen ?? []);
+  let pool = EVENT_IDS.filter((id) => !seen.has(id));
+  if (pool.length === 0) pool = [...EVENT_IDS];
+  return rng.pick(pool);
+}
+
+export function eventChoiceBlock(state: GameState, choice: EventChoiceId): string | null {
+  const ev = state.event;
+  if (!ev || ev.result) return t('No event right now.');
+  const def = eventChoices(state, ev.id).find((c) => c.id === choice);
+  if (!def) return t('That is not an option.');
+  if (def.cost && state.money < def.cost) return t('You need ${n}.', { n: def.cost });
+  return null;
+}
+
+const ENHANCEMENTS: Enhancement[] = ['etched', 'charged', 'crystal', 'gilded', 'prism', 'iron'];
+
+/**
+ * Applies a choice to an already cloned state (mutates it) and returns the
+ * result. `input` carries the mini game outcome for fights and races.
+ */
+export function applyEventChoice(state: GameState, choice: EventChoiceId, input?: FightInput | RaceInput, maxConsumables = 2): EventResult {
+  const ev = state.event!;
+  const s = eventScale(state.ante);
+  const rng = eventRng(state, ev.id, choice);
+  const mods: BlindMods = { ...(state.nextBlindMods ?? {}) };
+  let money = 0;
+  let text = '';
+  let good = true;
+
+  const pay = (n: number) => {
+    const amount = Math.max(-state.money, n);
+    state.money += amount;
+    money += amount;
+    return amount;
+  };
+
+  switch (choice) {
+    case 'accept': {
+      const stake = eventStake(state);
+      if (rng.chance(0.5)) {
+        pay(stake);
+        text = t('Heads! He tips his hat and pays ${n}.', { n: stake });
+      } else {
+        pay(-stake);
+        text = t('Tails. He pockets your ${n} with a wink.', { n: stake });
+        good = false;
+      }
+      break;
+    }
+    case 'run':
+      if (rng.chance(0.65)) text = t('You vault the bar and vanish into the alley. Clean getaway!');
+      else {
+        const fine = -pay(-s);
+        text = t('A cop grabs your collar. Fine: ${n}.', { n: fine });
+        good = false;
+      }
+      break;
+    case 'bribe': {
+      const cost = bribeCost(state.ante);
+      pay(-cost);
+      text = t('The sergeant pockets ${n} and holds the door for you.', { n: cost });
+      good = false;
+      break;
+    }
+    case 'hide':
+      mods.hands = (mods.hands ?? 0) - 1;
+      text = t('Dusty, cramped, but safe. You lose a hand next blind.');
+      good = false;
+      break;
+    case 'extra_hand':
+      mods.hands = (mods.hands ?? 0) + 1;
+      text = t('The dealer winks. [k:+1 hand] next blind.');
+      break;
+    case 'cash':
+      pay(s - 1);
+      text = t('You cash a warm chip for ${n}.', { n: s - 1 });
+      break;
+    case 'fight': {
+      const won = !!(input as FightInput | undefined)?.won;
+      if (won) {
+        pay(s + 1);
+        text = t('He hits the floor! The crowd tosses you ${n}.', { n: s + 1 });
+      } else {
+        const lost = -pay(-2);
+        mods.discards = (mods.discards ?? 0) - 1;
+        text = lost ? t('Lights out. You wake up ${n} lighter, with a sore hand: -1 discard next blind.', { n: lost }) : t('Lights out. You wake up with a sore hand: -1 discard next blind.');
+        good = false;
+      }
+      break;
+    }
+    case 'race': {
+      const r = input as RaceInput | undefined;
+      const car = Math.max(0, Math.min(RACE_CARS.length - 1, Math.floor(r?.car ?? 0)));
+      const stake = eventStake(state);
+      const order = raceFinish(state, car, r?.boost ?? 0);
+      const name = t(RACE_CARS[car].name);
+      if (order[0] === car) {
+        const win = Math.floor(stake * (RACE_CARS[car].pays - 1));
+        pay(win);
+        text = t('{car} takes the flag! You win ${n}.', { car: name, n: win });
+      } else {
+        pay(-stake);
+        text = t('{winner} wins. {car} comes in #{place}. -${n}.', {
+          winner: t(RACE_CARS[order[0]].name),
+          car: name,
+          place: order.indexOf(car) + 1,
+          n: stake,
+        });
+        good = false;
+      }
+      break;
+    }
+    case 'take': {
+      const roll = rng.next();
+      if (roll < 0.45 && state.consumables.length < maxConsumables) {
+        const id: TarotId = rollTarot(rng);
+        state.consumables.push(tarotConsumable(id));
+        text = t('He presses a card into your hand: {name}!', { name: tarotOf(tarotConsumable(id))!.name });
+      } else if (roll < 0.85) {
+        pay(s);
+        text = t('He stuffs ${n} into your pocket and wanders off singing.', { n: s });
+      } else {
+        const lost = -pay(-2);
+        text = lost ? t('Wait… that was YOUR wallet he was waving. -${n}.', { n: lost }) : t('He pats your empty pockets and laughs. Nothing lost.');
+        good = lost === 0;
+      }
+      break;
+    }
+    case 'deal': {
+      const cost = sharpCost(state.ante);
+      pay(-cost);
+      if (rng.chance(0.2)) {
+        text = t('Security spots her. She bolts — with your ${n}.', { n: cost });
+        good = false;
+      } else {
+        const plain = state.deck.filter((c) => !c.enhancement);
+        const pool = plain.length ? plain : state.deck;
+        const card = rng.pick(pool);
+        const enh = rng.pick(ENHANCEMENTS);
+        card.enhancement = enh;
+        text = t('Done. Your {card} is now [k:{enh}].', { card: cardLabel(card), enh: ENHANCEMENT_INFO[enh].name });
+      }
+      break;
+    }
+    case 'level': {
+      const hand = bartenderHand(state);
+      state.handLevels[hand] += 1;
+      text = t('{hand} is now Lv.{n}.', { hand: HAND_INFO[hand].name, n: state.handLevels[hand] });
+      break;
+    }
+    case 'tip':
+      pay(3);
+      text = t('Smooth. He slips you ${n} under the glass.', { n: 3 });
+      break;
+    case 'decline':
+    case 'leave':
+    case 'watch':
+    case 'ignore':
+      text = choice === 'watch' ? t('Tires smoke, engines scream. What a show.') : choice === 'ignore' ? t('He hugs you and falls asleep in the cab. Good karma.') : t('You keep your head down and move on.');
+      break;
+  }
+
+  if (mods.hands || mods.discards) state.nextBlindMods = mods;
+  state.stats.eventsSeen = (state.stats.eventsSeen ?? 0) + 1;
+  return { choice, money, text, good };
+}
+
+function cardLabel(card: Card): string {
+  const suits: Record<string, string> = { S: '♠', H: '♥', D: '♦', C: '♣' };
+  return `${rankLabel(card.rank)}${suits[card.suit] ?? card.suit}`;
+}
+
+/** Base race times for this event (seconds), one per car. Same for a seed and blind. */
+export function raceTimes(state: GameState): number[] {
+  const rng = eventRng(state, 'race');
+  return RACE_CARS.map((c) => c.mean + (rng.next() - 0.5) * RACE_SPREAD);
+}
+
+/** Finish order (car indices) once your car's boost (0..1) is applied. */
+export function raceFinish(state: GameState, car: number, boost: number): number[] {
+  const times = raceTimes(state);
+  const b = Math.max(0, Math.min(1, boost));
+  times[car] *= 1 - RACE_MAX_BOOST * b;
+  return times.map((tm, i) => ({ tm, i })).sort((a, z) => a.tm - z.tm).map((x) => x.i);
+}
+
+/** Race times after boost, for the animation. */
+export function boostedTimes(state: GameState, car: number, boost: number): number[] {
+  const times = raceTimes(state);
+  times[car] *= 1 - RACE_MAX_BOOST * Math.max(0, Math.min(1, boost));
+  return times;
+}

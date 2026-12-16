@@ -23,6 +23,15 @@ import { generatePackOptions, PACKS } from './packs';
 import { generateShop, isPlaybook, MIN_DECK_SIZE, pickRareWildItem, playbookType, rerollCost, SERVICES } from './shop';
 import { blindTag, FREE_REROLLS, scholarHand, TAGS, WINDFALL_MONEY, type TagDef, type TagId } from './tags';
 import { rollSideGame, sideGameBlockReason, type DiceBet, type SideGameId, type SideGameOutcome } from './sideGames';
+import {
+  applyEventChoice,
+  eventChoiceBlock,
+  rollEvent,
+  type EventChoiceId,
+  type EventResult,
+  type FightInput,
+  type RaceInput,
+} from './events';
 import { PURSE_MAX, tarotOf, transformCards, type TarotDef } from './tarot';
 import type {
   CashoutLine,
@@ -205,6 +214,7 @@ function refreshKopekFaceDown(round: RoundState): void {
 
 export function startRound(prev: GameState): GameState {
   if (prev.phase !== 'blind_select') fail('Not choosing a blind right now.');
+  if (prev.event) fail(t('Deal with the event first.'));
   const state = clone(prev);
   const blind = currentBlind(state);
   const wilds = state.wilds;
@@ -218,6 +228,12 @@ export function startRound(prev: GameState): GameState {
   }
   let discards = BASE_DISCARDS + sumModifier(wilds, 'discards') + startDeckOf(state).discardBonus;
   if (bossRule(blind.boss) === 'the_miser') discards = 0;
+  const mods = state.nextBlindMods;
+  if (mods) {
+    hands += mods.hands ?? 0;
+    discards += mods.discards ?? 0;
+    state.nextBlindMods = null;
+  }
   let handSize = BASE_HAND_SIZE + sumModifier(wilds, 'handSize');
   if (bossRule(blind.boss) === 'the_squeeze' || blind.boss === 'ev_genci') handSize -= 1;
 
@@ -968,6 +984,7 @@ export function skipTag(state: GameState): TagId | null {
 
 export function skipBlockReason(state: GameState): string | null {
   if (state.phase !== 'blind_select') return t('Not choosing a blind right now.');
+  if (state.event) return t('Deal with the event first.');
   if (state.blindIndex > 1) return t('The boss blind cannot be skipped.');
   if (state.retryBlind) return t('This blind cannot be skipped.');
   return null;
@@ -1050,12 +1067,42 @@ export function leaveShop(prev: GameState): GameState {
     return state;
   }
   state.blindIndex += 1;
-  if (state.blindIndex > 2) {
+  const afterBoss = state.blindIndex > 2;
+  if (afterBoss) {
     state.blindIndex = 0;
     state.ante += 1;
     state.skippedBlinds = [];
   }
   state.phase = 'blind_select';
+  const event = rollEvent(state, afterBoss);
+  if (event) {
+    state.event = { id: event, result: null };
+    state.eventsSeen = [...(state.eventsSeen ?? []), event];
+  }
+  return state;
+}
+
+export interface EventReport {
+  state: GameState;
+  result: EventResult;
+}
+
+/** Makes a choice in the current casino event. Mini games pass their outcome in `input`. */
+export function chooseEvent(prev: GameState, choice: EventChoiceId, input?: FightInput | RaceInput): EventReport {
+  const block = eventChoiceBlock(prev, choice);
+  if (block) fail(block);
+  const state = clone(prev);
+  const result = applyEventChoice(state, choice, input, MAX_CONSUMABLES);
+  state.event = { ...state.event!, result };
+  return { state, result };
+}
+
+/** Closes the event panel once its result was shown. */
+export function dismissEvent(prev: GameState): GameState {
+  if (!prev.event) return prev;
+  if (!prev.event.result) fail(t('Make a choice first.'));
+  const state = clone(prev);
+  state.event = null;
   return state;
 }
 

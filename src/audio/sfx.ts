@@ -496,6 +496,11 @@ export const sfx = {
   sideWin: () => playSlot('side_win'),
   sideLose: () => playSlot('side_lose'),
   jackpot: () => playSlot('jackpot'),
+  /** Casino events. */
+  eventSting: () => playSlot('event_sting'),
+  punch: () => playSlot('punch'),
+  block: () => playSlot('block'),
+  engine: () => playSlot('engine'),
 };
 
 export type BossVoiceKind = 'laugh' | 'angry' | 'shock' | 'defeat';

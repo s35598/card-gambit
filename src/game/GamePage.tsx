@@ -1,4 +1,6 @@
 import type { DiceBet, SideGameId, SideGameOutcome } from '../core/sideGames';
+import type { EventResult } from '../core/events';
+import { EventPanel, type ChooseEvent } from './EventPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n/lang';
 import { scoreLabel } from '../i18n/terms';
@@ -27,6 +29,8 @@ import {
   playHand,
   reorderHand,
   rerollShop,
+  chooseEvent,
+  dismissEvent,
   playSideGame,
   sellConsumable,
   sellWild,
@@ -520,6 +524,21 @@ export default function GamePage() {
       push(report.message, 'good');
     });
 
+  const onChooseEvent: ChooseEvent = (choice, input) => {
+    let result: EventResult | null = null;
+    guard(() => {
+      const report = chooseEvent(state, choice, input);
+      commit(report.state);
+      result = report.result;
+    });
+    return result;
+  };
+
+  const onCloseEvent = () =>
+    guard(() => {
+      commit(dismissEvent(state));
+    });
+
   const finishBossIntro = () => {
     if (!bossIntro) return;
     setBossIntro(null);
@@ -722,6 +741,7 @@ export default function GamePage() {
         />
 
         {state.phase === 'blind_select' && <BlindSelect state={state} onStart={requestStart} onSkip={skip} />}
+        {state.phase === 'blind_select' && state.event && <EventPanel state={state} onChoose={onChooseEvent} onClose={onCloseEvent} />}
         {state.phase === 'cashout' && <CashoutScreen state={state} onCashOut={doCashOut} />}
         {state.phase === 'shop' && <Shop state={state} actions={{ ...shopActions, sellWild: onSellWild, sellConsumable: onSellConsumable }} />}
         {(state.phase === 'round' || (isOver && state.round)) && (
