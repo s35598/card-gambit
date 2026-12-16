@@ -590,7 +590,7 @@ export default function GamePage() {
         if (item?.kind === 'service' && item.id === 'shredder' && cardIds) {
           burnCards(cardIds.map((id) => ({ key: id, el: document.querySelector(`.deck-picker [data-card-id="${id}"]`) })));
         }
-        const el = document.querySelectorAll('.shop-grid .shop-item')[index] ?? null;
+        const el = document.querySelector(`.shop-grid [data-shop-index="${index}"]`);
         commit(next);
         notifyUnlocks(trackProgress({ type: 'shop', before, after: next }));
         if (!playFx('shop-buy', el, { scale: 0.85, maxSize: 420 })) sfx.buy();

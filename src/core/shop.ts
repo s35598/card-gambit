@@ -7,7 +7,7 @@ import { PACKS, rollPackId } from './packs';
 import { streamRng } from './rng';
 import { mostPlayedHand, playbookWeights, rarityWeights } from './shopOdds';
 import { rollTarot, tarotConsumable, tarotOf, tarotPrice } from './tarot';
-import type { ConsumableId, PackId, ServiceId, ShopItem, ShopState, WildId, WildInstance } from './types';
+import type { ConsumableId, PackFamily, PackId, ServiceId, ShopItem, ShopState, WildId, WildInstance } from './types';
 import { sumModifier, WILD_LIST, type Rarity } from './wildcards';
 
 export { playbookWeights, rarityWeights, mostPlayedHand } from './shopOdds';
@@ -30,6 +30,8 @@ export function playbookPrice(ante: number): number {
   return PLAYBOOK_PRICE + Math.floor(Math.max(0, ante - 1) / 3);
 }
 export const BASE_REROLL = 5;
+/** Every shop offers two booster packs; this is the chance of a third. */
+export const SHOP_THIRD_PACK_CHANCE = 0.4;
 /** Featured ante-special markup over the normal price. */
 export const ANTE_SPECIAL_MARKUP = 1;
 
@@ -179,8 +181,10 @@ function pickServiceItem(rng: ReturnType<typeof streamRng>, taken: Set<string>, 
   return { kind: 'service', id, price: SERVICES[id].price, sold: false };
 }
 
-function pickPackItem(rng: ReturnType<typeof streamRng>): ShopItem {
-  const id = rollPackId(rng);
+function pickPackItem(rng: ReturnType<typeof streamRng>, ante: number, taken: Set<string>, family?: PackFamily): ShopItem {
+  let id = rollPackId(rng, ante, { family });
+  // A few re-rolls to avoid two identical packs side by side.
+  for (let tries = 0; tries < 4 && taken.has(id); tries++) id = rollPackId(rng, ante, { family });
   return { kind: 'pack', id, price: PACKS[id].price, sold: false };
 }
 
@@ -261,9 +265,13 @@ export function generateShop(
     } else items.push(pickServiceItem(rng, taken()));
   }
 
-  // One or two booster packs.
-  const packCount = rng.chance(0.35) ? 2 : 1;
-  for (let i = 0; i < packCount; i++) items.push(pickPackItem(rng));
+  // Two or three booster packs. The very first shop of a run always offers
+  // a Joker Pack so the run can find its first Wild Cards.
+  const packCount = rng.chance(SHOP_THIRD_PACK_CHANCE) ? 3 : 2;
+  const firstShop = ante === 1 && blindIndex === 0;
+  for (let i = 0; i < packCount; i++) {
+    items.push(pickPackItem(rng, ante, taken(), firstShop && i === 0 ? 'joker' : undefined));
+  }
 
   // Editions and seal services use their own streams so the base shop layout
   // for a seed stays the same as before they existed.

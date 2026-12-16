@@ -148,3 +148,55 @@ describe('playbook scarcity', () => {
     }
   });
 });
+
+describe('shop booster packs by stage', () => {
+  const packsOf = (shop: ReturnType<typeof generateShop>) => shop.items.filter((it) => it.kind === 'pack');
+
+  it('always offers two or three packs', () => {
+    const counts = new Set<number>();
+    for (let s = 0; s < 120; s++) {
+      for (const ante of [1, 4, 8]) {
+        const n = packsOf(generateShop(`PACKS-${s}`, ante, 1, s % 3, [])).length;
+        expect(n).toBeGreaterThanOrEqual(2);
+        expect(n).toBeLessThanOrEqual(3);
+        counts.add(n);
+      }
+    }
+    expect(counts).toEqual(new Set([2, 3]));
+  });
+
+  it('the first shop of a run always has a Joker Pack', () => {
+    for (let s = 0; s < 60; s++) {
+      for (const reroll of [0, 1, 2]) {
+        const packs = packsOf(generateShop(`FIRST-${s}`, 1, 0, reroll, []));
+        expect(packs.some((p) => PACKS[p.id as keyof typeof PACKS].family === 'joker')).toBe(true);
+      }
+    }
+  });
+
+  it('early shops favour Joker packs, late shops favour Playbook and Arcana packs', () => {
+    const tally = (ante: number) => {
+      const fam: Record<string, number> = {};
+      for (let s = 0; s < 300; s++) {
+        for (const p of packsOf(generateShop(`STAGE-${s}`, ante, 2, 0, []))) {
+          const f = PACKS[p.id as keyof typeof PACKS].family;
+          fam[f] = (fam[f] ?? 0) + 1;
+        }
+      }
+      return fam;
+    };
+    const early = tally(1);
+    const late = tally(7);
+    expect(early.joker).toBeGreaterThan(late.joker);
+    expect(late.playbook + late.arcana).toBeGreaterThan(early.playbook + early.arcana);
+  });
+
+  it('avoids most duplicate packs in one shop', () => {
+    let dupes = 0;
+    for (let s = 0; s < 200; s++) {
+      const ids = packsOf(generateShop(`DUPE-${s}`, 1, 1, 0, [])).map((p) => p.id);
+      if (new Set(ids).size < ids.length) dupes++;
+    }
+    expect(dupes).toBeLessThan(40);
+  });
+});

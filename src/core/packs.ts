@@ -113,16 +113,38 @@ export const PACK_SIZE_WEIGHTS: Record<PackSize, number> = {
 
 const ENHANCEMENTS = Object.keys(ENHANCEMENT_INFO) as Enhancement[];
 
-export function rollPackId(rng: Rng): PackId {
-  const families = Object.keys(PACK_FAMILY_WEIGHTS) as PackFamily[];
-  const sizes = Object.keys(PACK_SIZE_WEIGHTS) as PackSize[];
-  const family = rng.weighted(
+/**
+ * Pack family odds by stage of the run. Early shops lean on Joker packs so a
+ * run can find its engine; later shops shift toward Playbooks, Tarots and
+ * enhancement kits that scale an existing build.
+ */
+export function packFamilyWeights(ante: number): Record<PackFamily, number> {
+  if (ante <= 1) return { joker: 50, standard: 20, playbook: 8, enhancement: 14, arcana: 8 };
+  if (ante <= 3) return { joker: 35, standard: 22, playbook: 14, enhancement: 17, arcana: 12 };
+  if (ante <= 5) return { ...PACK_FAMILY_WEIGHTS };
+  return { joker: 24, standard: 14, playbook: 24, enhancement: 20, arcana: 18 };
+}
+
+/** Pack size odds by ante: Jumbo and Mega packs grow more common later. */
+export function packSizeWeights(ante: number): Record<PackSize, number> {
+  if (ante <= 2) return { normal: 72, jumbo: 22, mega: 6 };
+  if (ante <= 5) return { ...PACK_SIZE_WEIGHTS };
+  return { normal: 45, jumbo: 35, mega: 20 };
+}
+
+export function rollPackId(rng: Rng, ante?: number, opts: { family?: PackFamily } = {}): PackId {
+  const famW = ante === undefined ? PACK_FAMILY_WEIGHTS : packFamilyWeights(ante);
+  const sizeW = ante === undefined ? PACK_SIZE_WEIGHTS : packSizeWeights(ante);
+  const families = Object.keys(famW) as PackFamily[];
+  const sizes = Object.keys(sizeW) as PackSize[];
+  const rolled = rng.weighted(
     families,
-    families.map((f) => PACK_FAMILY_WEIGHTS[f]),
+    families.map((f) => famW[f]),
   );
+  const family = opts.family ?? rolled;
   const size = rng.weighted(
     sizes,
-    sizes.map((s) => PACK_SIZE_WEIGHTS[s]),
+    sizes.map((s) => sizeW[s]),
   );
   return makeId(family, size);
 }
