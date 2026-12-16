@@ -18,11 +18,11 @@ import { okeyTakenCard, scoreHand } from './scoring';
 import type { GameState, ScoreContext } from './types';
 
 const NEW_BOSSES: { id: BossId; key: string; minAnte: number }[] = [
-  { id: 'emlakci', key: 'emlakci', minAnte: 3 },
-  { id: 'hoca', key: 'hoca', minAnte: 2 },
-  { id: 'bekci', key: 'bekci', minAnte: 2 },
-  { id: 'okey_dayi', key: 'okeydayi', minAnte: 2 },
-  { id: 'kaynana', key: 'kaynana', minAnte: 4 },
+  { id: 'emlakci', key: 'crane', minAnte: 3 },
+  { id: 'hoca', key: 'hale', minAnte: 2 },
+  { id: 'bekci', key: 'crowe', minAnte: 2 },
+  { id: 'okey_dayi', key: 'marcello', minAnte: 2 },
+  { id: 'kaynana', key: 'gris', minAnte: 4 },
 ];
 
 function forceBoss(seed: string, boss: BossId, target = 1e9): GameState {
@@ -81,17 +81,17 @@ describe('neighbourhood bosses: data', () => {
     for (const { id } of NEW_BOSSES) expect(seen.has(id), id).toBe(true);
   });
 
-  it('do not make the targets softer than a regular 2× boss (Emlakçı catches up after a few hands)', () => {
+  it('do not make the targets softer than a regular 2× boss (Baron Crane catches up after a few hands)', () => {
     expect(BOSSES.hoca.targetMult).toBeGreaterThanOrEqual(2);
     expect(BOSSES.bekci.targetMult).toBeGreaterThanOrEqual(2);
     expect(BOSSES.okey_dayi.targetMult).toBeGreaterThanOrEqual(2);
     expect(BOSSES.kaynana.targetMult).toBeGreaterThan(2);
-    // Emlakçı opens lower but passes a 2× boss after 3 uncleared hands.
+    // Baron Crane opens lower but passes a 2× boss after 3 uncleared hands.
     expect(BOSSES.emlakci.targetMult * (1 + 3 * RENT_RAISE_SHARE)).toBeGreaterThan(2);
   });
 });
 
-describe('Emlakçı (Kira Zammı)', () => {
+describe('Baron Crane (Compound Interest)', () => {
   it('raises the target by 10% of the opening target after every hand that falls short', () => {
     let g = forceBoss('EMLAK', 'emlakci');
     const opening = blindInfo(g.seed, g.ante, 'boss').target;
@@ -111,7 +111,7 @@ describe('Emlakçı (Kira Zammı)', () => {
   });
 });
 
-describe('Matematik Hocası (Yoklama)', () => {
+describe('Professor Hale (Perfect Proof)', () => {
   it('blocks hands that are not exactly 5 cards', () => {
     const g = forceBoss('HOCA', 'hoca');
     expect(playBlockReason(g, g.round!.hand.slice(0, 1))).toMatch(/exactly 5/);
@@ -135,7 +135,7 @@ describe('Matematik Hocası (Yoklama)', () => {
   });
 });
 
-describe('Gece Bekçisi (Düdük)', () => {
+describe('Silas Crowe (Curfew)', () => {
   it('chases off 2 random held cards after a hand and refills from the deck', () => {
     const g = forceBoss('BEKCI', 'bekci');
     const handSize = g.round!.handSize;
@@ -174,7 +174,7 @@ describe('Gece Bekçisi (Düdük)', () => {
   });
 });
 
-describe('Okey Dayı (Okey!)', () => {
+describe('Marcello Vane (Grand Larceny)', () => {
   it('takes the highest-ranked played card (ties keep play order)', () => {
     const played = [
       card({ id: 'a', rank: 9, suit: 'H' }),
@@ -202,11 +202,11 @@ describe('Okey Dayı (Okey!)', () => {
     const played = [card({ id: 'a1', rank: 14, suit: 'H' }), card({ id: 'a2', rank: 14, suit: 'S' })];
     const result = scoreHand(ctx('okey_dayi'), played, [], new Rng(1));
     expect(result.debuffedIds).toEqual(['a1']);
-    expect(result.events.some((e) => e.label === 'Okey!')).toBe(true);
+    expect(result.events.some((e) => e.label === 'Stolen')).toBe(true);
   });
 });
 
-describe('Kaynana (Çeyiz Kontrolü)', () => {
+describe('Madame Gris (Disinheritance)', () => {
   it('turns off enhancements on played and held cards', () => {
     const played = [
       card({ id: 'x', rank: 10, suit: 'H', enhancement: 'charged' }),

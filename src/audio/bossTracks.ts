@@ -552,7 +552,7 @@ const KOPEK_TRACK: TrackDef = {
   ],
 };
 
-/* ---------- Emlakçı: smug lounge-office shuffle ~116 BPM (major 7ths, cash-register hats) ---------- */
+/* ---------- Baron Crane: smug lounge-office shuffle ~116 BPM (major 7ths, cash-register hats) ---------- */
 
 const EMLAKCI_BARS = 16;
 const EMLAKCI_STEPS = EMLAKCI_BARS * 16;
@@ -620,7 +620,7 @@ const EMLAKCI_TRACK: TrackDef = {
   ],
 };
 
-/* ---------- Matematik Hocası: strict ticking-clock march ~104 BPM ---------- */
+/* ---------- Professor Hale: strict ticking-clock march ~104 BPM ---------- */
 
 const HOCA_BARS = 16;
 const HOCA_STEPS = HOCA_BARS * 16;
@@ -685,7 +685,7 @@ const HOCA_TRACK: TrackDef = {
   ],
 };
 
-/* ---------- Gece Bekçisi: sparse night patrol ~70 BPM, whistle calls ---------- */
+/* ---------- Silas Crowe: sparse night patrol ~70 BPM, whistle calls ---------- */
 
 const BEKCI_BARS = 16;
 const BEKCI_STEPS = BEKCI_BARS * 16;
@@ -757,7 +757,7 @@ const BEKCI_TRACK: TrackDef = {
   ],
 };
 
-/* ---------- Okey Dayı: kahvehane Hicaz groove ~132 BPM (2+2+2+2 with a limp) ---------- */
+/* ---------- Marcello Vane: kahvehane Hicaz groove ~132 BPM (2+2+2+2 with a limp) ---------- */
 
 const OKEY_BARS = 16;
 const OKEY_STEPS = OKEY_BARS * 16;
@@ -822,7 +822,7 @@ const OKEY_TRACK: TrackDef = {
   ],
 };
 
-/* ---------- Kaynana: soap-opera melodrama ~96 BPM (harmonic minor stabs) ---------- */
+/* ---------- Madame Gris: soap-opera melodrama ~96 BPM (harmonic minor stabs) ---------- */
 
 const KAYNANA_BARS = 16;
 const KAYNANA_STEPS = KAYNANA_BARS * 16;

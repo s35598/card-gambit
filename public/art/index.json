@@ -17,42 +17,6 @@
     "w": 60,
     "h": 90
   },
-  "faces/bekci-angry": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "9a94fb11b2",
-    "w": 64,
-    "h": 64
-  },
-  "faces/bekci-defeated": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "d2db32add6",
-    "w": 64,
-    "h": 64
-  },
-  "faces/bekci-laughing": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "78dfc80c29",
-    "w": 64,
-    "h": 64
-  },
-  "faces/bekci-menacing": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "4e342f5c90",
-    "w": 64,
-    "h": 64
-  },
   "faces/bingol-angry": {
     "files": [
       "webp",
@@ -125,39 +89,75 @@
     "w": 64,
     "h": 64
   },
-  "faces/emlakci-angry": {
+  "faces/crane-angry": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "2477769c9b",
+    "v": "b2991a2f91",
     "w": 64,
     "h": 64
   },
-  "faces/emlakci-defeated": {
+  "faces/crane-defeated": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "978432a192",
+    "v": "4dedb0b82c",
     "w": 64,
     "h": 64
   },
-  "faces/emlakci-laughing": {
+  "faces/crane-laughing": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "870e0758d6",
+    "v": "6a52dfdd00",
     "w": 64,
     "h": 64
   },
-  "faces/emlakci-menacing": {
+  "faces/crane-menacing": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "19c8add569",
+    "v": "74c049e008",
+    "w": 64,
+    "h": 64
+  },
+  "faces/crowe-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "b0b4e7cf05",
+    "w": 64,
+    "h": 64
+  },
+  "faces/crowe-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "a74a6bd6f2",
+    "w": 64,
+    "h": 64
+  },
+  "faces/crowe-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "1b0a5bd1f8",
+    "w": 64,
+    "h": 64
+  },
+  "faces/crowe-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "7c6a583b4d",
     "w": 64,
     "h": 64
   },
@@ -260,39 +260,75 @@
     "w": 64,
     "h": 64
   },
-  "faces/hoca-angry": {
+  "faces/gris-angry": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "e035d05ec8",
+    "v": "b7507433b8",
     "w": 64,
     "h": 64
   },
-  "faces/hoca-defeated": {
+  "faces/gris-defeated": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "00aa96fad4",
+    "v": "9ae5035914",
     "w": 64,
     "h": 64
   },
-  "faces/hoca-laughing": {
+  "faces/gris-laughing": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "2efa1675d3",
+    "v": "8cc489f2d2",
     "w": 64,
     "h": 64
   },
-  "faces/hoca-menacing": {
+  "faces/gris-menacing": {
     "files": [
       "webp",
       "png"
     ],
-    "v": "8e34ce9e9c",
+    "v": "593fe6a271",
+    "w": 64,
+    "h": 64
+  },
+  "faces/hale-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "4eb2ba04cc",
+    "w": 64,
+    "h": 64
+  },
+  "faces/hale-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "5c26b980c3",
+    "w": 64,
+    "h": 64
+  },
+  "faces/hale-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "e5839b5011",
+    "w": 64,
+    "h": 64
+  },
+  "faces/hale-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "b7872da49a",
     "w": 64,
     "h": 64
   },
@@ -329,42 +365,6 @@
       "png"
     ],
     "v": "1266f4e6bf",
-    "w": 64,
-    "h": 64
-  },
-  "faces/kaynana-angry": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "7d8cc4a283",
-    "w": 64,
-    "h": 64
-  },
-  "faces/kaynana-defeated": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "daf18b9dbd",
-    "w": 64,
-    "h": 64
-  },
-  "faces/kaynana-laughing": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "0409da04c3",
-    "w": 64,
-    "h": 64
-  },
-  "faces/kaynana-menacing": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "78e7f72811",
     "w": 64,
     "h": 64
   },
@@ -440,6 +440,42 @@
     "w": 128,
     "h": 128
   },
+  "faces/marcello-angry": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "f3fe7a756d",
+    "w": 64,
+    "h": 64
+  },
+  "faces/marcello-defeated": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "ac7aea0b16",
+    "w": 64,
+    "h": 64
+  },
+  "faces/marcello-laughing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "53001e902b",
+    "w": 64,
+    "h": 64
+  },
+  "faces/marcello-menacing": {
+    "files": [
+      "webp",
+      "png"
+    ],
+    "v": "5f65d66431",
+    "w": 64,
+    "h": 64
+  },
   "faces/megadepo-angry": {
     "files": [
       "webp",
@@ -473,42 +509,6 @@
       "png"
     ],
     "v": "98a1650514",
-    "w": 64,
-    "h": 64
-  },
-  "faces/okeydayi-angry": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "de06c42a20",
-    "w": 64,
-    "h": 64
-  },
-  "faces/okeydayi-defeated": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "3340b38a2a",
-    "w": 64,
-    "h": 64
-  },
-  "faces/okeydayi-laughing": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "e43f82d58c",
-    "w": 64,
-    "h": 64
-  },
-  "faces/okeydayi-menacing": {
-    "files": [
-      "webp",
-      "png"
-    ],
-    "v": "5468df4e5c",
     "w": 64,
     "h": 64
   },

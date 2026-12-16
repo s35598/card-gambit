@@ -298,17 +298,17 @@ export function playBlockReason(state: GameState, ids: string[]): string | null 
   if (round.handsLeft <= 0) return 'No hands left.';
   if (round.blind.boss === 'hoca') {
     const need = hocaRequiredCards(round.hand.length);
-    if (ids.length !== need) return `Matematik Hocası: play exactly ${need} cards.`;
+    if (ids.length !== need) return `Professor Hale: play exactly ${need} cards.`;
   }
   return null;
 }
 
-/** Matematik Hocası: cards every hand must use (5, or the whole hand when fewer are held). */
+/** Professor Hale: cards every hand must use (5, or the whole hand when fewer are held). */
 export function hocaRequiredCards(handLength: number): number {
   return Math.min(HOCA_CARDS, handLength);
 }
 
-/** Gece Bekçisi: pick up to `count` random held cards to chase off. */
+/** Silas Crowe: pick up to `count` random held cards to chase off. */
 export function pickChasedIds(hand: string[], rng: Rng, count = BEKCI_CHASED): string[] {
   return pickFaceDownIds(hand, rng, count);
 }
@@ -463,11 +463,11 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
     winRound(state, round, true);
   } else {
     if (round.blind.boss === 'emlakci') {
-      // Kira Zammı: the landlord raises the rent after every hand that falls short.
+      // Compound Interest: the landlord raises the rent after every hand that falls short.
       round.blind.target += rentRaise(blindInfo(state.seed, state.ante, 'boss').target);
     }
     if (round.blind.boss === 'bekci' && round.hand.length > 0) {
-      // Düdük: the watchman chases off random held cards before the refill.
+      // Curfew: the night warden chases off random held cards before the refill.
       const whistle = new Rng(round.rngState);
       const chased = new Set(pickChasedIds(round.hand, whistle));
       round.rngState = whistle.state;

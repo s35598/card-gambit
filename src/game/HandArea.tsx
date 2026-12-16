@@ -127,7 +127,7 @@ export function HandArea({ state, cards, selected, busy, popup, onToggle, onReor
     onReorder(arrayMove(ids, from, to));
   };
 
-  // Matematik Hocası: the Play button waits for exactly 5 cards (or the whole hand).
+  // Professor Hale: the Play button waits for exactly 5 cards (or the whole hand).
   const hocaNeed = round?.blind.boss === 'hoca' ? hocaRequiredCards(round.hand.length) : null;
   const canPlay =
     !busy && selected.length > 0 && (round?.handsLeft ?? 0) > 0 && (hocaNeed === null || selected.length === hocaNeed);

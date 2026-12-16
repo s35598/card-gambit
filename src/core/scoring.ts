@@ -30,7 +30,7 @@ export function doktorOperatedCard(played: Card[]): Card | null {
   return lowest;
 }
 
-/** Okey Dayı: highest-ranked played card is taken (scores nothing). Ties → first in play order. */
+/** Marcello Vane: highest-ranked played card is taken (scores nothing). Ties → first in play order. */
 export function okeyTakenCard(played: Card[]): Card | null {
   if (played.length === 0) return null;
   let highest = played[0];
@@ -40,7 +40,7 @@ export function okeyTakenCard(played: Card[]): Card | null {
   return highest;
 }
 
-/** Kaynana: enhancements do nothing, so score plain copies (same ids). */
+/** Madame Gris: enhancements do nothing, so score plain copies (same ids). */
 export function stripEnhancements(cards: Card[]): Card[] {
   return cards.map((c) => (c.enhancement ? { ...c, enhancement: undefined } : c));
 }
@@ -129,7 +129,7 @@ export function scoreHand(ctx: ScoreContext, playedIn: Card[], heldIn: Card[], r
     const src: ScoreSource = { type: 'card', id: card.id };
     if (debuffed.includes(card)) {
       const label =
-        card === operated ? 'Operated' : card === frozen ? 'Frozen' : card === taken ? 'Okey!' : 'Debuffed';
+        card === operated ? 'Operated' : card === frozen ? 'Frozen' : card === taken ? 'Stolen' : 'Debuffed';
       push('debuffed', 0, src, label);
       continue;
     }

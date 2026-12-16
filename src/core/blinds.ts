@@ -214,54 +214,55 @@ export const BOSSES: Record<BossId, BossDef> = {
     fullPortrait: true,
     musicTheme: 'boss_kopek',
   },
+  // The five "rogues". Ids are kept from their first versions so saves keep working.
   emlakci: {
     id: 'emlakci',
-    name: 'Emlakçı',
-    rule: 'Kira Zammı: every hand that does not clear the blind raises the target by 10%.',
+    name: 'Baron Crane',
+    rule: 'Compound Interest: every hand that does not clear the blind raises the target by 10%.',
     targetMult: 1.75,
     color: '#2f7a4a',
-    glyph: '₺',
-    ...portraitPack('emlakci'),
+    glyph: '$',
+    ...portraitPack('crane'),
     musicTheme: 'boss_emlakci',
   },
   hoca: {
     id: 'hoca',
-    name: 'Matematik Hocası',
-    rule: 'Yoklama: every hand must use exactly 5 cards (or your whole hand if you hold fewer).',
+    name: 'Professor Hale',
+    rule: 'Perfect Proof: every hand must use exactly 5 cards (or your whole hand if you hold fewer).',
     targetMult: 2,
-    color: '#4a5a9a',
+    color: '#3a6ab8',
     glyph: '∑',
-    ...portraitPack('hoca'),
+    ...portraitPack('hale'),
     musicTheme: 'boss_hoca',
   },
   bekci: {
     id: 'bekci',
-    name: 'Gece Bekçisi',
-    rule: 'Düdük: after every hand, 2 random cards you held are chased off (discarded).',
+    name: 'Silas Crowe',
+    rule: 'Curfew: after every hand, 2 random cards you held are chased off (discarded).',
     targetMult: 2,
     color: '#3a4a6b',
     glyph: '☾',
-    ...portraitPack('bekci'),
+    ...portraitPack('crowe'),
     musicTheme: 'boss_bekci',
   },
   okey_dayi: {
     id: 'okey_dayi',
-    name: 'Okey Dayı',
-    rule: 'Okey!: each hand, the highest-ranked card you play is taken and scores nothing.',
+    name: 'Marcello Vane',
+    rule: 'Grand Larceny: each hand, the highest-ranked card you play is stolen and scores nothing.',
     targetMult: 2,
-    color: '#8a5a2a',
-    glyph: '◫',
-    ...portraitPack('okeydayi'),
+    color: '#b8892b',
+    glyph: '♦',
+    ...portraitPack('marcello'),
     musicTheme: 'boss_okey_dayi',
   },
   kaynana: {
     id: 'kaynana',
-    name: 'Kaynana',
-    rule: 'Çeyiz Kontrolü: card enhancements have no effect this blind.',
+    name: 'Madame Gris',
+    rule: 'Disinheritance: card enhancements have no effect this blind.',
     targetMult: 2.25,
-    color: '#9a3a6a',
+    color: '#7a3a8a',
     glyph: '✿',
-    ...portraitPack('kaynana'),
+    ...portraitPack('gris'),
     musicTheme: 'boss_kaynana',
   },
   the_house: {
@@ -340,18 +341,18 @@ const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = {
   kaynana: 4,
 };
 
-/** Emlakçı: how much the target grows after each hand that does not clear it (share of the opening target). */
+/** Baron Crane: how much the target grows after each hand that does not clear it (share of the opening target). */
 export const RENT_RAISE_SHARE = 0.1;
 
-/** Emlakçı: target increase per uncleared hand for this blind. */
+/** Baron Crane: target increase per uncleared hand for this blind. */
 export function rentRaise(openingTarget: number): number {
   return Math.max(1, Math.round(openingTarget * RENT_RAISE_SHARE));
 }
 
-/** Matematik Hocası: hands must use exactly this many cards. */
+/** Professor Hale: hands must use exactly this many cards. */
 export const HOCA_CARDS = 5;
 
-/** Gece Bekçisi: held cards chased off after every hand. */
+/** Silas Crowe: held cards chased off after every hand. */
 export const BEKCI_CHASED = 2;
 
 export interface BlindInfo {
