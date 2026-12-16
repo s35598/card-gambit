@@ -398,12 +398,12 @@ const defs: WildDef[] = [
     art: 'wild-24',
     rarity: 'uncommon',
     cost: 6,
-    text: '[x:×3 Mult] if you play 3 or fewer cards.',
+    text: '[x:×2 Mult] if you play 3 or fewer cards.',
     flavor: 'Less clutter. More multiplier.',
     glyph: '◇',
     colors: ['#14282a', '#3a3a3a'],
     onHand: (h, _i, emit) => {
-      if (h.played.length <= 3) emit('xmult', 3, '×3 Mult');
+      if (h.played.length <= 3) emit('xmult', 2, '×2 Mult');
     },
   },
   {
@@ -867,13 +867,13 @@ const defs: WildDef[] = [
     art: 'wild-58',
     rarity: 'rare',
     cost: 8,
-    text: '[x:×1.5 Mult] for every Wild Card you own (including this one).',
+    text: '[x:×1.2 Mult] for every Wild Card you own (including this one).',
     flavor: 'The more the merrier. And the deadlier.',
     glyph: '☰',
     colors: ['#3a0d1a', '#0f4a46'],
     onHand: (h, _i, emit) => {
       const n = h.ctx.wilds.length;
-      for (let i = 0; i < n; i++) emit('xmult', 1.5, '×1.5 Stack');
+      for (let i = 0; i < n; i++) emit('xmult', 1.2, '×1.2 Stack');
     },
   },
   {
@@ -895,14 +895,14 @@ const defs: WildDef[] = [
     art: 'wild-60',
     rarity: 'legendary',
     cost: 14,
-    text: 'One random scored card [k:triggers three times]. Gains [x:×0.25 Mult] for every round you win.',
-    status: (i) => `Currently ×${(1 + 0.25 * i.counter).toFixed(2)} Mult`,
+    text: 'One random scored card [k:triggers three times]. Gains [x:×0.15 Mult] for every round you win.',
+    status: (i) => `Currently ×${(1 + 0.15 * i.counter).toFixed(2)} Mult`,
     flavor: 'Look closer. Closer. There you are again.',
     glyph: '∞',
     colors: ['#2a1240', '#7a5a14'],
     pickRetriggers: (live, _h, _i, rng) => (live.length ? [{ card: live[rng.int(live.length)], extra: 2 }] : []),
     onHand: (_h, inst, emit) => {
-      const x = 1 + 0.25 * inst.counter;
+      const x = 1 + 0.15 * inst.counter;
       if (x > 1) emit('xmult', x, `×${x.toFixed(2)} Mirror`);
     },
   },

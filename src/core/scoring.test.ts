@@ -125,7 +125,7 @@ describe('wild cards', () => {
   });
 
   it('minimalist, last call, high roller and throne room', () => {
-    expect(score('KS KH', ctx({ wilds: [wild('minimalist')] })).mult).toBe(6);
+    expect(score('KS KH', ctx({ wilds: [wild('minimalist')] })).mult).toBe(4);
     expect(score('KS KH 2C 3D', ctx({ wilds: [wild('minimalist')] })).mult).toBe(2);
     expect(score('KS KH', ctx({ wilds: [wild('last_call')], handsLeft: 1 })).mult).toBe(5);
     expect(score('KS KH', ctx({ wilds: [wild('high_roller')], money: 23 })).mult).toBe(6);

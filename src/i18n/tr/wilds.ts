@@ -129,7 +129,7 @@ export const WILDS_TR: Record<WildId, WildTr> = {
   },
   minimalist: {
     name: 'Minimalist',
-    text: '3 ya da daha az kart oynarsan [x:×3 Çarpan].',
+    text: '3 ya da daha az kart oynarsan [x:×2 Çarpan].',
     flavor: 'Daha az kalabalık. Daha çok çarpan.',
   },
   glass_cannon: {
@@ -289,7 +289,7 @@ export const WILDS_TR: Record<WildId, WildTr> = {
   },
   wild_stack: {
     name: 'Joker Yığını',
-    text: 'Sahip olduğun her Joker için (bu dahil) [x:×1,5 Çarpan].',
+    text: 'Sahip olduğun her Joker için (bu dahil) [x:×1,2 Çarpan].',
     flavor: 'Ne kadar çok, o kadar neşeli. Ve ölümcül.',
   },
   felt_legend: {
@@ -299,8 +299,8 @@ export const WILDS_TR: Record<WildId, WildTr> = {
   },
   infinity_mirror: {
     name: 'Sonsuzluk Aynası',
-    text: 'Puanlanan rastgele bir kart [k:üç kez tetiklenir]. Kazandığın her tur için [x:×0,25 Çarpan] kazanır.',
-    status: (i) => `Şu an ×${(1 + 0.25 * i.counter).toFixed(2).replace('.', ',')} Çarpan`,
+    text: 'Puanlanan rastgele bir kart [k:üç kez tetiklenir]. Kazandığın her tur için [x:×0,15 Çarpan] kazanır.',
+    status: (i) => `Şu an ×${(1 + 0.15 * i.counter).toFixed(2).replace('.', ',')} Çarpan`,
     flavor: 'Daha yakından bak. Daha yakından. İşte yine sensin.',
   },
 };
