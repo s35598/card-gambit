@@ -506,3 +506,34 @@
     filter: none;
   }
 }
+
+/* A guest line (e.g. Pornolef shouting on Avdol's intro): name tag + a jolt on the portrait. */
+.boss-intro-bubble-speaker {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  padding: 2px 6px;
+  font-size: 8px;
+  color: #000;
+  background: #c9d3e6;
+  border: 2px solid #000;
+}
+
+.boss-intro-guest {
+  animation: boss-intro-guest-in 0.25s steps(3) both;
+}
+
+@keyframes boss-intro-guest-in {
+  from {
+    transform: translateX(-24px) scale(1.1);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-intro-guest {
+    animation: none;
+  }
+}

@@ -4,7 +4,6 @@ import { resolveMusicScene, resolveMusicTrack } from './MusicController';
 import { TRACKS, type TrackId } from './tracks';
 
 const THEMED_BOSSES: Array<{ id: BossId; theme: BossMusicThemeId }> = [
-  { id: 'the_static', theme: 'boss_static' },
   { id: 'depo_canavari', theme: 'boss_depo' },
   { id: 'mega_depo', theme: 'boss_mega_depo' },
   { id: 'doktor', theme: 'boss_doktor' },
@@ -12,20 +11,26 @@ const THEMED_BOSSES: Array<{ id: BossId; theme: BossMusicThemeId }> = [
   { id: 'bingol', theme: 'boss_bingol' },
   { id: 'jojo', theme: 'boss_jojo' },
   { id: 'kopek', theme: 'boss_kopek' },
-  { id: 'emlakci', theme: 'boss_emlakci' },
-  { id: 'hoca', theme: 'boss_hoca' },
-  { id: 'bekci', theme: 'boss_bekci' },
-  { id: 'okey_dayi', theme: 'boss_okey_dayi' },
-  { id: 'kaynana', theme: 'boss_kaynana' },
-  { id: 'the_miser', theme: 'boss_miser' },
-  { id: 'the_blackout', theme: 'boss_blackout' },
-  { id: 'the_taxman', theme: 'boss_taxman' },
-  { id: 'the_squeeze', theme: 'boss_squeeze' },
-  { id: 'the_monolith', theme: 'boss_monolith' },
-  { id: 'the_hourglass', theme: 'boss_hourglass' },
-  { id: 'the_contrarian', theme: 'boss_contrarian' },
-  { id: 'the_lowball', theme: 'boss_lowball' },
-  { id: 'the_shade', theme: 'boss_shade' },
+  { id: 'mei', theme: 'boss_mei' },
+  { id: 'audrey', theme: 'boss_audrey' },
+  { id: 'gattozu', theme: 'boss_gattozu' },
+  { id: 'finn', theme: 'boss_finn' },
+  { id: 'lola', theme: 'boss_lola' },
+  { id: 'sal', theme: 'boss_sal' },
+  { id: 'nia', theme: 'boss_nia' },
+  { id: 'kenji', theme: 'boss_kenji' },
+  { id: 'emil', theme: 'boss_emil' },
+  { id: 'slim', theme: 'boss_slim' },
+  { id: 'zora', theme: 'boss_zora' },
+  { id: 'lou', theme: 'boss_lou' },
+  { id: 'valentino', theme: 'boss_valentino' },
+  { id: 'wade', theme: 'boss_wade' },
+  { id: 'marcus', theme: 'boss_marcus' },
+  { id: 'pemberton', theme: 'boss_pemberton' },
+  { id: 'henrik', theme: 'boss_henrik' },
+  { id: 'toni', theme: 'boss_toni' },
+  { id: 'pornolef', theme: 'boss_pornolef' },
+  { id: 'avdol', theme: 'boss_avdol' },
   { id: 'the_house', theme: 'boss_house' },
 ];
 
@@ -38,7 +43,9 @@ describe('bossMusicTheme selection', () => {
   });
 
   it('covers every boss in the game', () => {
-    expect(THEMED_BOSSES.map((b) => b.id).sort()).toEqual((Object.keys(BOSSES) as BossId[]).sort());
+    expect(THEMED_BOSSES.map((b) => b.id).sort()).toEqual(
+      (Object.keys(BOSSES) as BossId[]).filter((id) => !BOSSES[id].retired).sort(),
+    );
   });
 
   it('returns the generic theme for null / undefined', () => {

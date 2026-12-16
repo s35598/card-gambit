@@ -9,9 +9,12 @@
 import type { BossId } from '../core/blinds';
 import { streamRng } from '../core/rng';
 
+/** An intro line: spoken by the boss, or by a guest (`speaker`) who drops in. */
+export type IntroLine = string | { speaker: BossId; text: string };
+
 export interface BossDialogue {
   /** Alternative intro scripts; each is 2–3 lines shown one after another. */
-  intro: string[][];
+  intro: IntroLine[][];
   /** Mid-fight jabs when the player scores a weak hand. */
   taunt: string[];
   /** The player beat the boss. */
@@ -84,50 +87,194 @@ export const BOSS_DIALOGUE: Partial<Record<BossId, BossDialogue>> = {
     defeat: ['Hav... Kılığım çözüldü. Tebrikler.', 'Kemiğimi hak ettiniz, beyefendi.'],
     victory: ['Kemik benim, masa benim. İyi geceler.', 'Hav. Oyun bitti, beyefendi.'],
   },
-  emlakci: {
+  mei: {
     intro: [
-      ['Abi bu masa çok kıymetli, metroya beş dakika.', 'Kira peşin, depozito iki kira.', 'El uzadıkça kira artıyor, haberin olsun.'],
-      ['Yer çok rağbet görüyor abi.', 'Her elde yüzde on zam. Piyasa böyle.'],
+      ['Masaya hoş geldin.', 'Kurallar basit: aynı numarayı iki kere yutmam.', 'Kartlar dağıtılıyor.'],
+      ['Bahisler kapandı.', 'Aynı eli tekrar oynarsan kasaya bağış yapmış olursun.'],
     ],
-    taunt: ['Abi bu elle kira ödenmez.', 'Zam geldi, hayırlı olsun.', 'Dolar yükseliyor abi, kira da.'],
-    defeat: ['Tamam abi, sözleşmeyi yırtıyorum...', 'Abi sen kiracı değil, ev sahibisin.'],
-    victory: ['Kontrat bitti abi. Eşyaları yarın topla.', 'Tahliye abi, kusura bakma.'],
+    taunt: ['Kasa bunu kabul etmiyor.', 'Bunu daha önce gördüm. Sıkıcı.', 'Bahsini düşür istersen.'],
+    defeat: ['Hmm. Bu masa senindi.', 'Kasa bu eli kaybetti... bu seferlik.'],
+    victory: ['Kasa her zaman kazanır, tatlım.', 'Fişlerini bırakıp kalkabilirsin.'],
   },
-  hoca: {
+  audrey: {
     intro: [
-      ['Sıralar düzgün, telefonlar kapalı.', 'Bugün yoklama var: her elde tam beş kart.', 'Eksik kart, eksik not demektir.'],
-      ['Tahtaya kalk bakalım.', 'Beş kartın hepsini kullanacaksın. Kopya yok.'],
+      ['Hesap defterlerini kontrol ettim.', 'Oynadığın her kart için bir dolar kesiyorum.', 'Makbuz istersen ayrıca öde.'],
+      ['Denetim başladı.', 'Her kartın bir bedeli var. Sende ne kadar var?'],
     ],
-    taunt: ['Bu ne? Kırık not.', 'Defterini getirmedin mi yine?', 'Arkadaki, gülme. Sen de kalırsın.'],
-    defeat: ['Hmm... Pekiyi. Otur, yüz.', 'Bu sefer geçtin. Ama final var.'],
-    victory: ['Sıfır. Velini çağır.', 'Bütünlemede görüşürüz.'],
+    taunt: ['Bu gider kalemi hiç verimli değil.', 'Bütçen açık veriyor.', 'Kırmızı kalemle işaretledim.'],
+    defeat: ['Rakamlar... tutuyor. İnanılmaz.', 'Denetimden temiz çıktın. Şimdilik.'],
+    victory: ['İflasın tescil edildi.', 'Borcun faiziyle birlikte dosyana işlendi.'],
   },
-  bekci: {
+  gattozu: {
     intro: [
-      ['Düüüüt! Kim var orada?', 'Bu saatte elinde ne işin var senin?', 'Elinde tuttuğun kartları dağıtırım, haberin olsun.'],
-      ['Gece uzun, mahalle sakin...', 'Elinde bekleyen her kart şüphelidir.'],
+      ['Selam kanka.', 'En iyi kartın bende artık, cebimde duruyor.', 'You are gooner.'],
+      ['Elindeki o As var ya...', 'Benim oldu bile. You are gooner kanka.'],
     ],
-    taunt: ['Düüüt! Dağılın!', 'Bu saatte bu el olur mu?', 'Kimlik lütfen.'],
-    defeat: ['Peki peki... Geç bakalım. İyi geceler.', 'Düdüğüm de sustu...'],
-    victory: ['Hadi evine! Saat geç oldu.', 'Düüüt! Mahalle temiz.'],
+    taunt: ['You are gooner.', 'Bu ne kanka, you are gooner.', 'Hahaha, gooner.'],
+    defeat: ['Tamam tamam, cebimi boşalttım.', 'Bu seferlik yakaladın beni.'],
+    victory: ['Dedim sana. You are gooner.', 'You are gooner. Kartların da bende kaldı.'],
   },
-  okey_dayi: {
+  finn: {
     intro: [
-      ['Gel evlat, otur bakalım.', 'Kırk yıldır bu kahvede okey oynarım.', 'En büyük taşın benim. Çay söyle.'],
-      ['Okey benden sorulur.', 'Elindeki en büyük kartı masaya bırak evlat.'],
+      ['İsim listede yok.', 'Her elden sonra iki kartını kapı dışarı ederim.', 'Sorun çıkarma.'],
+      ['Burası özel bir masa, ahbap.', 'Kartlarından bazıları içeri giremez.'],
     ],
-    taunt: ['Evlat, o taş atılmaz.', 'Çayın soğudu, elin de.', 'Bizim zamanımızda böyle oynanmazdı.'],
-    defeat: ['Hay senin... Çaylar benden.', 'Elini öpeyim evlat, iyi oynadın.'],
-    victory: ['Okey! Bir çay daha, kaybedenden.', 'Masadan kalk evlat, sıradaki gelsin.'],
+    taunt: ['Dışarı!', 'Bu el kıyafet kurallarına uymuyor.', 'Bir daha deneme bile.'],
+    defeat: ['Tamam, geçebilirsin. Sadece bu gece.', 'İyi dövüştün, ahbap.'],
+    victory: ['Kapı orada. Bir daha gelme.', 'Seni de kapı dışarı ettim.'],
   },
-  kaynana: {
+  lola: {
     intro: [
-      ['Hoş geldin evladım... geç kaldın.', 'Bu kartlar mı? Hiç beğenmedim.', 'Süslerin, cilaların bende geçmez.'],
-      ['Oğlum seni nasıl seçti anlamadım.', 'Çeyizini kontrol edeceğim. Tek tek.'],
+      ['Son sipariş, canım!', 'Bu turda sadece iki elin var.', 'Ne içiyorsun?'],
+      ['Bar kapanıyor.', 'Hızlı ol, iki elden sonra ışıklar sönüyor.'],
     ],
-    taunt: ['Ay, bu ne biçim el?', 'Benim zamanımda gelinler böyle oynamazdı.', 'Tuzu da az olmuş.'],
-    defeat: ['Hmph... Fena değilmiş. Ama benim annem daha iyi oynardı.', 'Peki... bu seferlik.'],
-    victory: ['Ben demiştim! Ben baştan demiştim!', 'Annesine gönderin bunu.'],
+    taunt: ['Bu el çok sulandırılmış.', 'Buzu bile erimiş.', 'Hesabı isteyeyim mi?'],
+    defeat: ['Bu benden, ikram.', 'Tamam, bir tur daha açıyorum.'],
+    victory: ['Bar kapandı, tatlım.', 'Sandalyeleri masaya kaldırıyorum.'],
+  },
+  sal: {
+    intro: [
+      ['Borcunu hatırlıyorum, evlat.', 'Masayı geçemediğin her el, faiz yüzde on artar.', 'Sal amca hep alır.'],
+      ['Bugün ödeme günü.', 'Gecikirsen faiz işler. Sonra da başka şeyler.'],
+    ],
+    taunt: ['Faiz işliyor, evlat.', 'Tık tık. Sayaç dönüyor.', 'Bu ödemeyi karşılamaz.'],
+    defeat: ['Borcun... silindi. Bu kez.', 'Peki evlat. Ödeştik.'],
+    victory: ['Senet imzalandı. Artık benimsin.', 'Faiz faizi doğurdu.'],
+  },
+  nia: {
+    intro: [
+      ['Destede kaç kart kaldığını biliyorum.', 'O yüzden bu turda atma yok.', 'Ne geliyorsa onunla oynayacaksın.'],
+      ['Sayıyorum... bitti.', 'Atabileceğin bir kart yok. Hesapladım.'],
+    ],
+    taunt: ['Tahmin ettiğim gibi.', 'Olasılık senden yana değil.', 'Sayılara güvenmeliydin.'],
+    defeat: ['Hesabımda bir hata var...', 'Bunu saymamıştım.'],
+    victory: ['Her şey hesapladığım gibi.', 'Sayılar yalan söylemez.'],
+  },
+  kenji: {
+    intro: [
+      ['Örneklem küçükse sonuç anlamsızdır.', 'Her elde tam beş kart istiyorum.', 'Veri toplayalım.'],
+      ['Hipotez: kaybedeceksin.', 'Beş kartlık örneklemlerle test edeceğim.'],
+    ],
+    taunt: ['İstatistiksel olarak anlamsız.', 'Standart sapma çok yüksek.', 'Bu bir aykırı değer.'],
+    defeat: ['Hipotezim reddedildi...', 'Verilerimi yeniden gözden geçirmeliyim.'],
+    victory: ['Sonuç anlamlı: kaybettin.', 'P-değeri sıfır. Kesin kayıp.'],
+  },
+  emil: {
+    intro: [
+      ['Yeni icadım hazır!', 'Her elde jokerlerinden birinin devresini yakacağım.', 'Bzzzt!'],
+      ['Ah, bir denek!', 'Jokerlerin biraz kısa devre yapabilir. Bilim için!'],
+    ],
+    taunt: ['Bzzzt! Hata!', 'Deney başarısız. Senin için.', 'Voltaj yetersiz!'],
+    defeat: ['Makinem... patladı!', 'Tekrar çizim masasına...'],
+    victory: ['Eureka! Kaybettin!', 'Deney başarılı. Sen başarısız.'],
+  },
+  slim: {
+    intro: [
+      ['Bahisler açık, oranlar benden yana.', 'Elinden bir kart aldım. Komisyon.', 'Kim oynuyor?'],
+      ['Sana bire on veriyorum.', 'Ama elin bir kart eksik başlıyor.'],
+    ],
+    taunt: ['Oranlar düşüyor.', 'Bu atı kimse oynamaz.', 'Kuponun yattı.'],
+    defeat: ['Sürpriz sonuç! Kasa batırdı.', 'Bunu kimse tahmin etmemişti.'],
+    victory: ['Favori kazandı: ben.', 'Kuponun yırtıldı.'],
+  },
+  zora: {
+    intro: [
+      ['Kartlarına baktım, çocuğum...', 'Bir renk lanetli. Hiç puan vermeyecek.', 'Kader böyle yazmış.'],
+      ['Kristal küre bulanık...', 'Ama kötü bir alamet görüyorum.'],
+    ],
+    taunt: ['Gördüğüm gibi oldu.', 'Kader seni sevmiyor.', 'Yıldızlar ters dönmüş.'],
+    defeat: ['Bunu... kürede görmemiştim.', 'Kader değişti. Nasıl?'],
+    victory: ['Ben söylemiştim, çocuğum.', 'Kaderinden kaçamazsın.'],
+  },
+  lou: {
+    intro: [
+      ['Kırk yıldır bu masalardayım evlat.', 'Şansım paslandı ama seninkini de paslandırırım.', 'Her elin yarı değerde.'],
+      ['Benim zamanımda eller tam sayılırdı.', 'Şimdi yarısı. Alış buna.'],
+    ],
+    taunt: ['Eskiden daha iyi oynarlardı.', 'Bu el benim emekli maaşımdan düşük.', 'Hah, acemi.'],
+    defeat: ['Hâlâ öğrenecek çok şeyim varmış.', 'İyi oynadın evlat. Gerçekten.'],
+    victory: ['Tecrübe her zaman kazanır.', 'Kırk bir yıl oldu.'],
+  },
+  valentino: {
+    intro: [
+      ['Sana reddedemeyeceğin bir teklif yapacağım.', 'Hedef üç katı. Tartışma yok.', 'Otur.'],
+      ['Aile her şeydir.', 'Ve aile senden üç kat fazlasını bekliyor.'],
+    ],
+    taunt: ['Beni hayal kırıklığına uğratıyorsun.', 'Bu saygısızlık.', 'Aile bundan hoşlanmayacak.'],
+    defeat: ['Saygı duyuyorum. Bu kez git.', 'Ailenin bir dostu oldun.'],
+    victory: ['Bu iş, kişisel değil.', 'Teklifimi reddetmemeliydin.'],
+  },
+  wade: {
+    intro: [
+      ['Bu kasabada tek bir kral var, yabancı.', 'Senin papazların, kızların, valelerin burada sayılmaz.', 'Çek silahını.'],
+      ['Öğlen vakti geldi.', 'Resimli kartlarını kasabanın dışında bırak.'],
+    ],
+    taunt: ['Çok yavaşsın, yabancı.', 'Iska.', 'Atını bile daha iyi oynar.'],
+    defeat: ['Hızlıymışsın... bu kasaba senin.', 'Şapkamı çıkarıyorum.'],
+    victory: ['Gün batımına yalnız gidiyorsun.', 'Bu kasaba ikimize dar.'],
+  },
+  marcus: {
+    intro: [
+      ['Kartlarına bir dokunayım...', 'Hmm. İşaretli, cilalı, süslü. Hepsi iptal.', 'Temiz oyun oynayacağız.'],
+      ['Sahte kartla oynamam.', 'Güçlendirmelerin bu masada çalışmaz.'],
+    ],
+    taunt: ['Amatör hareket.', 'O kartı kolundan gördüm.', 'Ellerin titriyor.'],
+    defeat: ['Temiz oynadın. Saygı.', 'Bir usta tanır ustayı.'],
+    victory: ['Ustasına karşı oynadın.', 'El çabukluğu, marifet.'],
+  },
+  pemberton: {
+    intro: [
+      ['Ah, sıradan biri.', 'Çift sayılar avam işidir. Masamda puan vermezler.', 'Çay? Hayır mı? Peki.'],
+      ['Tek sayılar asaletin işaretidir.', 'İkiler, dörtler... iğrenç.'],
+    ],
+    taunt: ['Ne kadar kaba.', 'Çatalı yanlış elinde tutuyorsun.', 'Hizmetçi, bunu kaldır.'],
+    defeat: ['Pekâlâ... fena değildi.', 'Monokl düştü. Şaşırdım.'],
+    victory: ['Beklendiği gibi. Avam.', 'Kapıyı uşak gösterecek.'],
+  },
+  henrik: {
+    intro: [
+      ['Adım Kaval. Henrik Kaval.', 'Bıyığım karizmatik, ama her elde biraz eriyor. Seninki gibi.', 'Görev başlasın.'],
+      ['Bu görev çok gizli.', 'Her el bir öncekinden zayıf olacak. Bu bir emir.'],
+    ],
+    taunt: ['Bıyığımı bile bozmadın.', 'Bu el gizli bile değildi.', 'Ajan değil, amatörsün.'],
+    defeat: ['Bıyığım... sarktı.', 'Görev iptal. Merkez, beni duyuyor musun?'],
+    victory: ['Görev tamamlandı. Bıyık yerinde.', 'Karizma kazandı, yine.'],
+  },
+  toni: {
+    intro: [
+      ['Burası benim masam. Benim şehrim.', 'Her el iki dolar haraç. Paran yoksa yarısını alırım.', 'Anladın mı?'],
+      ['Dünya benim, bilmiyor muydun?', 'Her elin bir payı var. Benim payım.'],
+    ],
+    taunt: ['Bu el benim payımı bile karşılamaz.', 'Bana saygısızlık mı yapıyorsun?', 'Çok küçüksün.'],
+    defeat: ['İmkansız! Bu benim şehrimdi!', 'Bu yaraları boşuna mı aldım?'],
+    victory: ['Dünya benim. Sen de benimsin.', 'Haracı ödedin. Tamamını.'],
+  },
+  pornolef: {
+    intro: [
+      ['Gümüş kılıcım hazır!', 'Her elde kartlarından birini ikiye bölerim.', 'Saçıma dikkat et.'],
+      ['Bir şövalye asla geri çekilmez!', 'Kılıcım hangi kartı keseceğini bilir.'],
+    ],
+    taunt: ['Fazla yavaş!', 'Kılıcım bunu bile yormadı.', 'Saçım bozulmadı bile.'],
+    defeat: ['Kılıcım... kırıldı mı?', 'Şövalye onuruyla yeniliyorum.'],
+    victory: ['Gümüş kılıç kazandı!', 'Saçım hâlâ mükemmel.'],
+  },
+  avdol: {
+    intro: [
+      [{ speaker: 'pornolef', text: 'MUHAMMAD AVDOL!!' }, 'YES I AM!', 'Kehanetimi dinle: hangi eli oynayacağını şimdiden biliyorum.'],
+      [{ speaker: 'pornolef', text: 'MUHAMMAD AVDOL!!' }, 'YES I AM!', 'Ateş geleceği gösterir. O eli oynarsan yanarsın.'],
+    ],
+    taunt: ['Kehanetim gerçekleşti.', 'Ateş yalan söylemez.', 'Bunu da gördüm.'],
+    defeat: ['Ateşim... söndü mü?', 'Kehanetimde bir hata vardı.'],
+    victory: ['Kehanetim gerçekleşti. Yandın.', 'YES I AM... kazandım.'],
+  },
+  the_house: {
+    intro: [
+      ['Ah, sonunda geldin.', 'Bu kumarhanenin sahibi benim. Her el, elin biraz daha küçülür.', 'Kasa her zaman kazanır.'],
+      ['Yedi masayı geçtin. Etkileyici.', 'Ama sekizinci masa benim.'],
+    ],
+    taunt: ['Kasanın gücünü hafife alıyorsun.', 'Bu el, bahşiş bile değil.', 'Sıkıldım.'],
+    defeat: ['Kasa... kaybetti. Bu hiç olmadı.', 'Anahtarlar senin. Kumarhane senin.'],
+    victory: ['Kasa her zaman kazanır.', 'Kumarhaneme hoş geldin. Sonsuza dek.'],
   },
 };
 
@@ -140,11 +287,27 @@ const BOSS_VOICE: Partial<Record<BossId, number>> = {
   bingol: 0.85,
   jojo: 1,
   kopek: 1.35,
-  emlakci: 1.1,
-  hoca: 0.95,
-  bekci: 0.8,
-  okey_dayi: 0.65,
-  kaynana: 1.45,
+  mei: 1.4,
+  audrey: 1.3,
+  gattozu: 1.05,
+  finn: 0.75,
+  lola: 1.45,
+  sal: 0.6,
+  nia: 1.35,
+  kenji: 0.95,
+  emil: 1.2,
+  slim: 0.9,
+  zora: 1.25,
+  lou: 0.7,
+  valentino: 0.65,
+  wade: 0.8,
+  marcus: 1,
+  pemberton: 1.1,
+  henrik: 0.85,
+  toni: 0.9,
+  pornolef: 1.15,
+  avdol: 0.7,
+  the_house: 0.6,
 };
 
 export function bossVoice(boss: BossId | null | undefined): number {
@@ -156,8 +319,18 @@ export function bossDialogue(boss: BossId | null | undefined): BossDialogue | nu
   return BOSS_DIALOGUE[boss] ?? null;
 }
 
+/** Text of an intro line. */
+export function introText(line: IntroLine): string {
+  return typeof line === 'string' ? line : line.text;
+}
+
+/** Who says an intro line (the boss unless a guest speaks). */
+export function introSpeaker(line: IntroLine, boss: BossId): BossId {
+  return typeof line === 'string' ? boss : line.speaker;
+}
+
 /** Intro script for this fight (stable for seed + ante). */
-export function pickBossIntro(boss: BossId, seed: string, ante: number): string[] {
+export function pickBossIntro(boss: BossId, seed: string, ante: number): IntroLine[] {
   const d = bossDialogue(boss);
   if (!d || d.intro.length === 0) return [];
   return streamRng(seed, 'boss-dialogue', ante).pick(d.intro);

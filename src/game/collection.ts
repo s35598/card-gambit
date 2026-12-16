@@ -80,8 +80,14 @@ export function sortWildEntries(entries: WildEntry[], by: 'catalogue' | 'rarity'
 export function bossEntries(stats: LifetimeStats): BossEntry[] {
   const seen = new Set<BossId>(stats.bossesSeen ?? []);
   for (const id of Object.keys(stats.bossesBeaten) as BossId[]) if ((stats.bossesBeaten[id] ?? 0) > 0) seen.add(id);
-  const defs = Object.values(BOSSES);
-  const ordered = [...defs.filter((d) => !d.dramatic && d.id !== 'the_house'), ...defs.filter((d) => d.dramatic || d.id === 'the_house')];
+  const defs = Object.values(BOSSES).filter((d) => !d.retired);
+  const isLast = (d: (typeof defs)[number]) => !!d.dramatic || d.id === 'the_house';
+  // Regular bosses first, then the special ones, then the final boss.
+  const ordered = [
+    ...defs.filter((d) => !isLast(d) && !d.special),
+    ...defs.filter((d) => !isLast(d) && d.special),
+    ...defs.filter(isLast),
+  ];
   return ordered.map((def) => ({ def, seen: seen.has(def.id), beaten: stats.bossesBeaten[def.id] ?? 0 }));
 }
 

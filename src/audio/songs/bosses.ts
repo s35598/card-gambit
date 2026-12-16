@@ -76,7 +76,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 7 2 1', `3' - - 2' 1' - 6 - | 2' - - 1' 7 - 4 - | 1' - 2' - 3' - 4' - | 5' - - - 1' - - -`],
   }),
   boss({
-    id: 'boss_static',
+    id: 'boss_emil',
     title: 'Dead Channel',
     bpm: 92,
     key: 61,
@@ -198,7 +198,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['4 #4d 1 57', `6 - - 6 1' - 6 - | 1' - - 1' b3' - 1' - | 5 - 3 - 1' - 5 - | 4 - 2 - 7, - 2 -`],
   }),
   boss({
-    id: 'boss_emlakci',
+    id: 'boss_sal',
     title: 'Prime Location',
     bpm: 112,
     key: 63,
@@ -213,7 +213,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['47 57 37 67', `1' - - 7 6 - 4 - | 2' - - 1' 7 - 5 - | 7 - 6 - 5 - 3 - | 6 - - - - - . .`],
   }),
   boss({
-    id: 'boss_hoca',
+    id: 'boss_kenji',
     title: 'Pop Quiz',
     bpm: 106,
     key: 59,
@@ -228,7 +228,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['4 1 5M 5M', `4 - 6 - 1' - 6 - | 5 - 3 - 1 - 3 - | 5 - #7 - 2' - #7 - | 5 - - - - - . .`],
   }),
   boss({
-    id: 'boss_bekci',
+    id: 'boss_finn',
     title: 'Night Patrol',
     bpm: 94,
     key: 57,
@@ -244,7 +244,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 7 1 5M', `1' - - 7 6 - 1' - | 2' - - 1' 7 - - - | 1' - 5 - 3 - 1 - | 2 - - - - - . .`],
   }),
   boss({
-    id: 'boss_okey_dayi',
+    id: 'boss_gattozu',
     title: 'Teahouse Tiles',
     bpm: 108,
     key: 55,
@@ -259,7 +259,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 b7 5 5', `6 - 5 6 1' - 6 5 | 4 - 2 4 b7 - 4 3 | 2 - 7, 2 5 - 4 3 | 2 - - - 7, - . .`],
   }),
   boss({
-    id: 'boss_kaynana',
+    id: 'boss_marcus',
     title: 'Family Tango',
     bpm: 116,
     key: 60,
@@ -274,7 +274,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 2 5 5', `3' - - 2' 1' - 6 - | 6 - - 4 2 - 4 - | 5 - 7 - 2' - 4' - | 5 - - - - - . .`],
   }),
   boss({
-    id: 'boss_miser',
+    id: 'boss_nia',
     title: 'Penny Pincher',
     bpm: 96,
     key: 63,
@@ -289,7 +289,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['4 1 6 5M', `4 . 6 . 1' . 6 . | 5 . 3 . 1 . 3 . | 6 . 1' . 3' . 2' 1' | #7, - 2 - 5 - . .`],
   }),
   boss({
-    id: 'boss_blackout',
+    id: 'boss_wade',
     title: 'Lights Out',
     bpm: 88,
     key: 61,
@@ -305,7 +305,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 7 2 1', `6 - - - 5 - 3 - | 4 - - - 2 - 7, - | 6 - - - 4 - 2 - | 1 - - - - - . .`],
   }),
   boss({
-    id: 'boss_taxman',
+    id: 'boss_audrey',
     title: 'Paperwork March',
     bpm: 102,
     key: 58,
@@ -320,7 +320,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 3 4 5M', `6 - 6 - 1' - 6 - | 5 - 5 - 7 - 5 - | 4 - 6 - 1' - 2' - | #7 - - - 5 - - -`],
   }),
   boss({
-    id: 'boss_squeeze',
+    id: 'boss_slim',
     title: 'Tight Squeeze',
     bpm: 126,
     key: 62,
@@ -335,7 +335,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 7 1 2', `6 - - - 1' - 3' - | 7 - - - 2' - 4' - | 1' - - - 3' - 5' - | 4' - 3' - 2' - - -`],
   }),
   boss({
-    id: 'boss_monolith',
+    id: 'boss_valentino',
     title: 'The Slab',
     bpm: 72,
     key: 48,
@@ -350,7 +350,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 b2 7 5M', `6 - - - 5 - 3 - | 4 - - - b2 - 1 - | 2 - - - 4 - 7, - | #7, - - - 2 - 5 -`],
   }),
   boss({
-    id: 'boss_hourglass',
+    id: 'boss_lola',
     title: 'Sand Runs Out',
     bpm: 132,
     key: 64,
@@ -365,7 +365,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['4 6 5M 5M', `1' 7 6 5 4 - 1 - | 3' 2' 1' 7 6 - 3 - | 2' 1' 7 6 5 - #7, - | 5 - - - - - . .`],
   }),
   boss({
-    id: 'boss_contrarian',
+    id: 'boss_mei',
     title: 'Backwards Day',
     bpm: 110,
     key: 65,
@@ -380,7 +380,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['6 2 3 5', `6 - 1' - 3' - 1' - | 7 - 2' - 4' - 2' - | 1' - 3' - 5' - 3' - | 5' - 4' 3' 2' - 1' -`],
   }),
   boss({
-    id: 'boss_lowball',
+    id: 'boss_lou',
     title: 'Low Stakes Blues',
     bpm: 90,
     key: 55,
@@ -396,7 +396,7 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['47 47 5M7 47', `1' - - 6 4 - 6 - | b3' - 3' 1' - 6 4 - | 2' - - - #7 - 5 - | 4 - 3 - b3 - 1 -`],
   }),
   boss({
-    id: 'boss_shade',
+    id: 'boss_zora',
     title: 'Under the Table',
     bpm: 86,
     key: 64,
@@ -427,3 +427,24 @@ export const BOSS_SONGS: SongSpec[] = [
     B: ['4 1 6 5', `4 - 6 - 1' - 4' - | 3' - - 2' 1' - 5 - | 3' - 2' - 1' - 6 - | 7 - - - 5 - - -`],
   }),
 ];
+
+/**
+ * Placeholder themes for the newest bosses: an existing boss tune re-keyed
+ * and re-tempoed, so each boss still has its own slot (`boss_<id>`) for an
+ * MP3 under src/music/ to replace it.
+ */
+function variant(from: string, id: BossMusicThemeId, title: string, keyShift: number, bpm: number, mode?: ModeName): SongSpec {
+  const base = BOSS_SONGS.find((s) => s.id === from);
+  if (!base) throw new Error(`Unknown boss song ${from}`);
+  // Swap A and B so the hook differs from the original tune.
+  const sections = { ...base.sections, A: base.sections.B, B: base.sections.A };
+  return { ...base, id, title, key: base.key + keyShift, bpm, mode: mode ?? base.mode, sections };
+}
+
+BOSS_SONGS.push(
+  variant('boss_doktor', 'boss_pemberton', 'Tea at Five', 2, 80, 'major'),
+  variant('boss_kopek', 'boss_henrik', 'Licence to Charm', -3, 144),
+  variant('boss_mega_depo', 'boss_toni', 'Little Empire', -2, 122, 'harmonic'),
+  variant('boss_jojo', 'boss_pornolef', 'Silver Blade', 3, 150),
+  variant('boss_bingol', 'boss_avdol', 'Red Prophecy', -4, 134, 'phrygian'),
+);

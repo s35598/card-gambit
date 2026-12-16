@@ -87,7 +87,7 @@ describe('collection: entries', () => {
     const stats = emptyAchievements().stats;
     expect(wildEntries(stats)).toHaveLength(WILD_LIST.length);
     const bosses = bossEntries(stats);
-    expect(bosses.map((b) => b.def.id).sort()).toEqual((Object.keys(BOSSES) as BossId[]).sort());
+    expect(bosses.map((b) => b.def.id).sort()).toEqual((Object.keys(BOSSES) as BossId[]).filter((id) => !BOSSES[id].retired).sort());
     expect(bosses.at(-1)!.def.id).toBe('the_house');
     expect(bosses.every((b) => !b.seen)).toBe(true);
   });
@@ -101,7 +101,7 @@ describe('collection: entries', () => {
       wildsSeen: 2,
       wildsTotal: WILD_LIST.length,
       bossesSeen: 1,
-      bossesTotal: Object.keys(BOSSES).length,
+      bossesTotal: Object.values(BOSSES).filter((b) => !b.retired).length,
     });
   });
 

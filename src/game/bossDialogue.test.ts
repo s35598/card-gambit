@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOSSES, type BossId } from '../core/blinds';
-import { BOSS_DIALOGUE, bossDialogue, bossVoice, pickBossIntro, pickBossLine, typedChars } from './bossDialogue';
+import { BOSS_DIALOGUE, bossDialogue, bossVoice, introSpeaker, introText, pickBossIntro, pickBossLine, typedChars } from './bossDialogue';
 
 const portraitBosses = (Object.keys(BOSSES) as BossId[]).filter((id) => BOSSES[id].hasPortrait);
 
@@ -22,7 +22,8 @@ describe('boss dialogue', () => {
 
   it('only character bosses have lines (glyph bosses stay silent)', () => {
     for (const id of Object.keys(BOSS_DIALOGUE) as BossId[]) expect(BOSSES[id].hasPortrait, id).toBe(true);
-    expect(bossDialogue('the_house')).toBeNull();
+    expect(bossDialogue('the_house')).toBeTruthy();
+    expect(bossDialogue('emlakci')).toBeNull();
     expect(bossDialogue(null)).toBeNull();
     expect(pickBossIntro('the_miser', 'S', 1)).toEqual([]);
     expect(pickBossLine('the_miser', 'taunt', 'S', 1)).toBeNull();
@@ -30,7 +31,7 @@ describe('boss dialogue', () => {
 
   it('keeps lines short enough for the bubble', () => {
     for (const d of Object.values(BOSS_DIALOGUE)) {
-      for (const line of [...d!.intro.flat(), ...d!.taunt, ...d!.defeat, ...d!.victory]) {
+      for (const line of [...d!.intro.flat().map(introText), ...d!.taunt, ...d!.defeat, ...d!.victory]) {
         expect(line.length, line).toBeLessThanOrEqual(64);
         expect(line.trim()).toBe(line);
       }
@@ -38,14 +39,28 @@ describe('boss dialogue', () => {
   });
 
   it('is deterministic per seed + ante', () => {
-    expect(pickBossIntro('hoca', 'SEED1', 3)).toEqual(pickBossIntro('hoca', 'SEED1', 3));
+    expect(pickBossIntro('kenji', 'SEED1', 3)).toEqual(pickBossIntro('kenji', 'SEED1', 3));
     expect(pickBossLine('jojo', 'defeat', 'SEED1', 4)).toBe(pickBossLine('jojo', 'defeat', 'SEED1', 4));
     const intros = new Set(Array.from({ length: 30 }, (_, i) => pickBossIntro('kopek', `S${i}`, 3).join('|')));
     expect(intros.size).toBe(BOSS_DIALOGUE.kopek!.intro.length);
   });
 
+  it("opens Avdol's intro with Pornolef calling his name", () => {
+    for (let i = 0; i < 10; i++) {
+      const script = pickBossIntro('avdol', `AV${i}`, 5);
+      expect(introSpeaker(script[0], 'avdol')).toBe('pornolef');
+      expect(introText(script[0])).toBe('MUHAMMAD AVDOL!!');
+      expect(introSpeaker(script[1], 'avdol')).toBe('avdol');
+      expect(introText(script[1])).toBe('YES I AM!');
+    }
+  });
+
+  it('gattozu0 calls the player a gooner', () => {
+    expect(BOSS_DIALOGUE.gattozu!.taunt).toContain('You are gooner.');
+  });
+
   it('varies repeated taunts with the counter', () => {
-    const seen = new Set(Array.from({ length: 20 }, (_, n) => pickBossLine('bekci', 'taunt', 'T', 2, n)));
+    const seen = new Set(Array.from({ length: 20 }, (_, n) => pickBossLine('finn', 'taunt', 'T', 2, n)));
     expect(seen.size).toBeGreaterThan(1);
   });
 

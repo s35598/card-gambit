@@ -9,6 +9,8 @@ import {
   BEKCI_CHASED,
   HOCA_CARDS,
   rentRaise,
+  bossRule,
+  prophecyForHand,
 } from './blinds';
 import { cardCode, RANKS, SUITS, type Card } from './cards';
 import { t } from '../i18n/lang';
@@ -146,6 +148,7 @@ export function scoreContext(state: GameState): ScoreContext {
     shadeSuit: round?.blind.shadeSuit,
     playedTypes: round?.playedTypes,
     ante: state.ante,
+    prophecy: round?.blind.boss === 'avdol' ? prophecyForHand(state.seed, state.ante, round.handsPlayed) : null,
     deckSize: state.deck.length,
   };
 }
@@ -206,16 +209,16 @@ export function startRound(prev: GameState): GameState {
   const wilds = state.wilds;
 
   let hands = BASE_HANDS + sumModifier(wilds, 'hands');
-  if (blind.boss === 'the_hourglass') hands = Math.min(hands, 2);
+  if (bossRule(blind.boss) === 'the_hourglass') hands = Math.min(hands, 2);
   const overtime = (state.tags ?? []).indexOf('overtime');
   if (overtime >= 0) {
     hands += 1;
     state.tags!.splice(overtime, 1);
   }
   let discards = BASE_DISCARDS + sumModifier(wilds, 'discards') + startDeckOf(state).discardBonus;
-  if (blind.boss === 'the_miser') discards = 0;
+  if (bossRule(blind.boss) === 'the_miser') discards = 0;
   let handSize = BASE_HAND_SIZE + sumModifier(wilds, 'handSize');
-  if (blind.boss === 'the_squeeze' || blind.boss === 'ev_genci') handSize -= 1;
+  if (bossRule(blind.boss) === 'the_squeeze' || blind.boss === 'ev_genci') handSize -= 1;
 
   const roundRng = streamRng(state.seed, 'round', state.ante, state.blindIndex);
   for (const w of state.wilds) {
@@ -224,7 +227,7 @@ export function startRound(prev: GameState): GameState {
   const drawPile = streamRng(state.seed, 'deck', state.ante, state.blindIndex).shuffle(state.deck.map((c) => c.id));
 
   // First hand: Static disables immediately; Mega Depo waits until the 2nd hand.
-  const disabledWildUid = blind.boss === 'the_static' ? pickStaticDisabledUid(state.wilds, roundRng) : null;
+  const disabledWildUid = bossRule(blind.boss) === 'the_static' ? pickStaticDisabledUid(state.wilds, roundRng) : null;
 
   if (blind.boss === 'bingol') {
     blind.shadeSuit = lakeSuitForHand(state.seed, state.ante, 0);
@@ -298,9 +301,9 @@ export function playBlockReason(state: GameState, ids: string[]): string | null 
   if (ids.length === 0) return t('Select 1 to 5 cards to play.');
   if (ids.length > MAX_PLAY) return t('You can play at most {n} cards.', { n: MAX_PLAY });
   if (round.handsLeft <= 0) return t('No hands left.');
-  if (round.blind.boss === 'hoca') {
+  if (bossRule(round.blind.boss) === 'hoca') {
     const need = hocaRequiredCards(round.hand.length);
-    if (ids.length !== need) return t('Matematik Hocası: play exactly {n} cards.', { n: need });
+    if (ids.length !== need) return t('{boss}: play exactly {n} cards.', { boss: round.blind.name, n: need });
   }
   return null;
 }
@@ -378,7 +381,7 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
   round.chasedIds = [];
 
   // Mid-run saves from before disabledWildUid existed still need a target.
-  if (round.blind.boss === 'the_static' && state.wilds.length > 0) {
+  if (bossRule(round.blind.boss) === 'the_static' && state.wilds.length > 0) {
     if (!round.disabledWildUid || !state.wilds.some((w) => w.uid === round.disabledWildUid)) {
       const fix = new Rng(round.rngState);
       round.disabledWildUid = pickStaticDisabledUid(state.wilds, fix);
@@ -464,11 +467,11 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
     outcome = 'won';
     winRound(state, round, true);
   } else {
-    if (round.blind.boss === 'emlakci') {
+    if (bossRule(round.blind.boss) === 'emlakci') {
       // Kira Zammı: the landlord raises the rent after every hand that falls short.
       round.blind.target += rentRaise(blindInfo(state.seed, state.ante, 'boss').target);
     }
-    if (round.blind.boss === 'bekci' && round.hand.length > 0) {
+    if (bossRule(round.blind.boss) === 'bekci' && round.hand.length > 0) {
       // Düdük: the watchman chases off random held cards before the refill.
       const whistle = new Rng(round.rngState);
       const chased = new Set(pickChasedIds(round.hand, whistle));
@@ -494,7 +497,7 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
         state.phase = 'game_over';
       }
     } else {
-      if (round.blind.boss === 'the_static' && state.wilds.length > 0) {
+      if (bossRule(round.blind.boss) === 'the_static' && state.wilds.length > 0) {
         // Next hand: re-roll the disabled Wild Card, preferring a different one.
         const prevUid = round.disabledWildUid;
         round.disabledWildUid = pickStaticDisabledUid(state.wilds, rng, prevUid);

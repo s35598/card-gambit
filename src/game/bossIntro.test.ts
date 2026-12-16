@@ -86,10 +86,16 @@ describe('bossIntroConfig', () => {
     });
   });
 
-  it('marks The House as dramatic with boss-intro clip', () => {
+  it('marks the final boss (Victor Graves) as dramatic with his portrait', () => {
     const cfg = bossIntroConfig('the_house');
     expect(cfg.dramatic).toBe(true);
-    expect(cfg.introClip).toBe('boss-intro');
+    expect(cfg.hasPortrait).toBe(true);
+    expect(cfg.assetKey).toBe('victor');
+  });
+
+  it('gives the special bosses the dramatic intro too', () => {
+    for (const id of ['henrik', 'toni', 'pornolef', 'avdol'] as const) expect(bossIntroConfig(id).dramatic, id).toBe(true);
+    expect(bossIntroConfig('mei').dramatic).toBe(false);
   });
 
   it('defaults glyph-only bosses to non-dramatic without a clip', () => {

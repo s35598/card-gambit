@@ -107,7 +107,7 @@ export const TAG_TR: Record<TagId, { name: string; text: string }> = {
   scholar: { name: 'Âlim Etiketi', text: '[k:En çok oynadığın] poker elini hemen bir seviye yükselt.' },
 };
 
-export const BOSS_TR: Record<BossId, { name?: string; rule: string }> = {
+export const BOSS_TR: Record<BossId, { name?: string; title?: string; rule: string }> = {
   the_miser: { name: 'Cimri', rule: 'Bu tur atma yok.' },
   the_blackout: { name: 'Karartma', rule: 'Resimli kartlar etkisiz.' },
   the_taxman: { name: 'Vergici', rule: 'Oynadığın her kart için $1 kaybet.' },
@@ -136,7 +136,27 @@ export const BOSS_TR: Record<BossId, { name?: string; rule: string }> = {
   bekci: { rule: 'Düdük: her elden sonra elinde tuttuğun rastgele 2 kart kovalanır (atılır).' },
   okey_dayi: { rule: 'Okey!: her el, oynadığın en yüksek kart alınır ve puan vermez.' },
   kaynana: { rule: 'Çeyiz Kontrolü: bu kör boyunca kart geliştirmeleri işe yaramaz.' },
-  the_house: { name: 'Kasa', rule: 'Final boss: oynadığın her el, el boyutunu 1 küçültür.' },
+  mei: { title: 'Krupiye', rule: 'Kasa Kuralı: bu tur aynı el türünü tekrar oynamak hiç puan vermez (×0 Çarpan).' },
+  audrey: { title: 'Denetçi', rule: 'Denetim: oynadığın her kart için $1 kaybet.' },
+  gattozu: { title: 'Yankesici', rule: 'Yapışkan Parmaklar: her el, oynadığın en yüksek kart cebe atılır ve puan vermez.' },
+  finn: { title: 'Fedai', rule: 'Kapı Dışarı: her elden sonra elinde tuttuğun rastgele 2 kart atılır.' },
+  lola: { title: 'Barmen', rule: 'Son Sipariş: bu tur sadece 2 el.' },
+  sal: { title: 'Tefeci', rule: 'Faiz: körü geçemeyen her el hedefi %10 artırır.' },
+  nia: { title: 'Kart Sayan', rule: 'Sayıldın: bu tur atma yok.' },
+  kenji: { title: 'İstatistikçi', rule: 'Örneklem: her elde tam 5 kart kullanmalısın (daha az kartın varsa elinin tamamını).' },
+  emil: { title: 'Mucit', rule: 'Kısa Devre: her el rastgele bir Joker devre dışı kalır.' },
+  slim: { title: 'Bahisçi', rule: 'El boyutu 1 azalır.' },
+  zora: { title: 'Falcı', rule: 'Kötü Alamet: {suit} kartları etkisiz.' },
+  lou: { title: 'Emektar Kumarbaz', rule: 'Paslı Şans: her elin taban Fiş ve Çarpanı yarıya iner.' },
+  valentino: { title: 'Mafya Babası', rule: 'Reddedemeyeceğin bir teklif: taban puanın 3 katı.' },
+  wade: { title: 'Kovboy', rule: 'Bu Kasabada Kral Yok: resimli kartlar etkisiz.' },
+  marcus: { title: 'Kart Ustası', rule: 'İşaretli Kart Yok: bu kör boyunca kart geliştirmeleri işe yaramaz.' },
+  pemberton: { title: 'Aristokrat', rule: 'Tek Sayı Merakı: çift sayılı kartlar (2, 4, 6, 8, 10) etkisiz.' },
+  henrik: { title: 'Bıyıklı Süper Ajan', rule: 'Karizma Erimesi: bu tur oynadığın her elin Çarpanı bir öncekinden 1 düşük (−1, −2, …).' },
+  toni: { title: 'Yaralı Yüz', rule: 'Haraç: her el $2 alır. Paran yoksa o elin Çarpanı yarıya iner.' },
+  pornolef: { title: 'Gümüş Şövalye', rule: 'Kılıç Ustalığı: her el, oynadığın kartlardan rastgele biri kesilir ve puan vermez.' },
+  avdol: { title: 'Ateşin Falcısı', rule: 'Kehanet: her elden önce bir el türü söyler. O eli oynarsan puan sıfır (×0 Çarpan).' },
+  the_house: { title: 'Kumarhanenin Sahibi', rule: 'Final boss: oynadığın her el, el boyutunu 1 küçültür.' },
 };
 
 export const PACK_FAMILY_TR: Record<PackFamily, { name: string; blurb: string }> = {
@@ -182,7 +202,7 @@ export const ACHIEVEMENT_TR: Record<AchievementId, { title: string; description:
   },
   boss_jojo: { title: 'Zaman Akıyor', description: "JoJo'yu yen.", hint: "JoJo'yu yen." },
   boss_kopek: { title: 'Uslu Köpek Gitti', description: "Beyefendi Köpek'i yen.", hint: "Beyefendi Köpek'i yen." },
-  boss_static: { title: 'Sinyal Geri Geldi', description: "Parazit'i yen.", hint: "Parazit'i yen." },
+  boss_static: { title: 'Sinyal Geri Geldi', description: "Emil Sprocket'ı yen.", hint: "Emil Sprocket'ı yen." },
   ten_grand: { title: 'On Bin', description: 'Tek elde 10.000+ puan yap.', hint: 'Tek oyunda 10.000 puan yap.' },
   endless_deep: {
     title: 'Sonsuz Derinlik',

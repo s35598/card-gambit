@@ -252,6 +252,8 @@ export interface ScoreContext {
   playedTypes?: HandType[];
   /** Current ante (for ante-scaling Wild Cards). */
   ante?: number;
+  /** Muhammad Avdol: the hand type foreseen for this hand (scores ×0). */
+  prophecy?: HandType | null;
   /** Cards currently in the run deck (for deck-thinning synergies). */
   deckSize?: number;
 }
