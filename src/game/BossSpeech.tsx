@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { BOSSES, bossAssetKey, type BossId, type BossPortraitMood } from '../core/blinds';
 import { FacePortrait } from '../ui/FacePortrait';
-import { typedChars } from './bossDialogue';
+import { sfx } from '../audio/sfx';
+import { bossVoice, typedChars } from './bossDialogue';
 
 export interface BossLine {
   boss: BossId;
@@ -34,6 +35,12 @@ export function BossSpeech({ line, speed, onDone }: { line: BossLine; speed: num
 
   const chars = Array.from(line.text);
   const shown = typedChars(line.text, elapsed);
+
+  // Typewriter blip on every other visible letter, in this boss's voice.
+  useEffect(() => {
+    const letters = Array.from(line.text);
+    if (shown > 0 && shown < letters.length && shown % 2 === 0 && /\S/.test(letters[shown - 1])) sfx.talk(bossVoice(line.boss));
+  }, [shown, line.text, line.boss]);
   return (
     <button
       type="button"

@@ -1,18 +1,22 @@
 /**
- * Sound kit: Kenney CC0 samples from public/sfx/ (ogg + m4a), plus improved
- * procedural fallbacks (layered oscillators, noise, ADSR, light reverb).
+ * Sound effects: soft retro chiptune voices rendered from the recipes in
+ * `chiptune.ts`. Any slot can be replaced by dropping `src/sfx/<slot>.mp3`
+ * (see `sfxFiles.ts`); the file then plays instead of the chiptune sound.
  *
- * FX video one-shots still live under public/fx/ and play through playSample.
- * Nothing makes a sound until the first user gesture. Mute/volume persist.
+ * Portrait-boss cinematic clips (laugh / defeat) still play their recorded
+ * audio from public/fx/. Nothing makes a sound until the first user gesture.
+ * Mute/volume persist.
  */
 
+import { CHIP_RECIPES, chipLength, envelopeSteps, midiToHz, type ChipNote, type ChipParams, type SfxSlot } from './chiptune';
 import { getAudioContext, isAudioUnlocked, onAudioUnlock } from './context';
+import { SFX_FILES } from './sfxFiles';
 import { createCooldownGate, scoringPitchRate, varyPlayback } from './sfxUtil';
 
 const MUTE_KEY = 'card-gambit:muted';
 const VOLUME_KEY = 'card-gambit:volume';
 /** Keep SFX below unity so ~70% UI volume sits comfortably against music at ~35%. */
-const MASTER_SCALE = 0.45;
+const MASTER_SCALE = 0.42;
 
 function readStorage(key: string): string | null {
   try {
@@ -35,19 +39,29 @@ function clamp01(x: number): number {
 }
 
 let master: GainNode | null = null;
+/** Input of the chiptune bus (soft low-pass, short echo, gentle limiter) → master. */
+let bus: AudioNode | null = null;
 let muted = readStorage(MUTE_KEY) === '1';
 let volume = clamp01(Number(readStorage(VOLUME_KEY) ?? 0.7));
 const listeners = new Set<() => void>();
 const cooldown = createCooldownGate(55, {
   chips: 38,
-  mult: 55,
+  mult: 50,
   xmult: 90,
+  joker: 70,
   click: 70,
   hover: 90,
   select: 45,
-  deal: 28,
+  deselect: 45,
+  deal: 20,
   money: 70,
-  thud: 45,
+  boss_letter: 45,
+  talk: 40,
+  achievement: 400,
+  big_win: 600,
+  win: 400,
+  lose: 600,
+  game_over: 1000,
 });
 
 export interface SoundSettings {
@@ -71,6 +85,7 @@ function audio(): AudioContext | null {
     master = ctx.createGain();
     master.gain.value = volume * MASTER_SCALE;
     master.connect(ctx.destination);
+    bus = buildBus(ctx, master);
     void loadAllBuffers(ctx);
   }
   return ctx;
@@ -112,78 +127,31 @@ export function setVolume(value: number): void {
   notify();
 }
 
-/* ---------- Sample library (public/sfx + public/fx) ---------- */
+
+/* ---------- Recorded audio: boss cinematics (public/fx) + slot files (src/sfx) ---------- */
 
 /** Portrait-boss cinematic stems (keep in sync with fx.BOSS_FX_KEYS). */
 const BOSS_FX_KEYS = ['depo', 'tenma', 'evgenci', 'bingol', 'megadepo', 'jojo', 'kopek'] as const;
 const BOSS_FX_SAMPLES = BOSS_FX_KEYS.flatMap(
   (k) => [`${k}-intro`, `${k}-laugh`, `${k}-defeat`] as const,
 );
+type BossFxSample = (typeof BOSS_FX_SAMPLES)[number];
+
+/** FX clip names (fx.ts) whose sound is a regular SFX slot. */
+const FX_SLOT = {
+  'joker-trigger': 'joker',
+  'big-win': 'big_win',
+  'boss-intro': 'boss_slam',
+  'card-burn': 'burn',
+  'game-over': 'game_over',
+  'level-up': 'playbook',
+  'shop-buy': 'buy',
+} as const satisfies Record<string, SfxSlot>;
 
 /** One-shots used by the FX video pipeline (public/fx/). */
-export type SampleName =
-  | 'joker-trigger'
-  | 'big-win'
-  | 'boss-intro'
-  | 'card-burn'
-  | 'game-over'
-  | 'level-up'
-  | 'shop-buy'
-  | (typeof BOSS_FX_SAMPLES)[number];
+export type SampleName = keyof typeof FX_SLOT | BossFxSample;
 
-/** Gameplay foley from public/sfx/ (Kenney CC0). */
-export type SfxSampleName =
-  | 'card-slide'
-  | 'card-slide-b'
-  | 'card-place'
-  | 'card-flip'
-  | 'shuffle'
-  | 'chip-clink'
-  | 'chip-lay'
-  | 'chip-stack'
-  | 'coin'
-  | 'click'
-  | 'hover'
-  | 'select'
-  | 'confirm'
-  | 'error'
-  | 'glass'
-  | 'cash-register'
-  | 'lose-sting';
-
-const FX_SAMPLES: SampleName[] = [
-  'joker-trigger',
-  'big-win',
-  'boss-intro',
-  'card-burn',
-  'game-over',
-  'level-up',
-  'shop-buy',
-  ...BOSS_FX_SAMPLES,
-];
-
-const SFX_SAMPLES: SfxSampleName[] = [
-  'card-slide',
-  'card-slide-b',
-  'card-place',
-  'card-flip',
-  'shuffle',
-  'chip-clink',
-  'chip-lay',
-  'chip-stack',
-  'coin',
-  'click',
-  'hover',
-  'select',
-  'confirm',
-  'error',
-  'glass',
-  'cash-register',
-  'lose-sting',
-];
-
-type AnySample = SampleName | SfxSampleName;
-const buffers = new Map<AnySample, AudioBuffer>();
+const buffers = new Map<string, AudioBuffer>();
 const playing = new Map<string, { src: AudioBufferSourceNode; gain: GainNode }>();
 
 function sampleExt(): string {
@@ -191,10 +159,9 @@ function sampleExt(): string {
   return probe.canPlayType('audio/ogg; codecs="opus"') || probe.canPlayType('audio/ogg') ? 'ogg' : 'm4a';
 }
 
-async function fetchBuffer(ac: AudioContext, folder: 'fx' | 'sfx', name: string): Promise<AudioBuffer | null> {
-  const ext = sampleExt();
+async function fetchBuffer(ac: AudioContext, url: string): Promise<AudioBuffer | null> {
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}${folder}/${name}.${ext}`);
+    const res = await fetch(url);
     if (!res.ok) return null;
     return await ac.decodeAudioData(await res.arrayBuffer());
   } catch {
@@ -203,14 +170,15 @@ async function fetchBuffer(ac: AudioContext, folder: 'fx' | 'sfx', name: string)
 }
 
 async function loadAllBuffers(ac: AudioContext) {
+  const ext = sampleExt();
   await Promise.all([
-    ...FX_SAMPLES.map(async (name) => {
-      const buf = await fetchBuffer(ac, 'fx', name);
+    ...BOSS_FX_SAMPLES.map(async (name) => {
+      const buf = await fetchBuffer(ac, `${import.meta.env.BASE_URL}fx/${name}.${ext}`);
       if (buf) buffers.set(name, buf);
     }),
-    ...SFX_SAMPLES.map(async (name) => {
-      const buf = await fetchBuffer(ac, 'sfx', name);
-      if (buf) buffers.set(name, buf);
+    ...Object.entries(SFX_FILES).map(async ([slot, url]) => {
+      const buf = url ? await fetchBuffer(ac, url) : null;
+      if (buf) buffers.set(`slot:${slot}`, buf);
     }),
   ]);
 }
@@ -236,334 +204,295 @@ function stopAllSamples() {
   cooldown.reset();
 }
 
-/**
- * Plays a recorded FX sample. Retriggering fades out the running copy first.
- * Returns false if unavailable so callers can fall back to synth.
- */
-export function playSample(name: SampleName, gainValue = 1): boolean {
-  return playBuffer(name, name, { gain: gainValue, exclusive: true });
-}
-
 interface PlayOpts {
   gain?: number;
   rate?: number;
+  delay?: number;
   exclusive?: boolean;
   vary?: boolean;
 }
 
-function playBuffer(name: AnySample, voiceKey: string, opts: PlayOpts = {}): boolean {
+function playBuffer(bufferKey: string, voiceKey: string, opts: PlayOpts = {}): boolean {
   const ac = audio();
-  const buffer = buffers.get(name);
+  const buffer = buffers.get(bufferKey);
   if (!ac || !master || !buffer) return false;
-  const vary = opts.vary === false ? { rate: 1, gain: 1 } : varyPlayback();
-  const rate = (opts.rate ?? 1) * vary.rate;
-  const gainValue = (opts.gain ?? 1) * vary.gain;
-  if (opts.exclusive !== false) stopVoice(voiceKey);
+  const vary = opts.vary === false ? { rate: 1, gain: 1 } : varyPlayback({ pitchSpread: 0.03, gainSpread: 0.08 });
+  if (opts.exclusive !== false) stopVoice(voiceKey, 0.03);
   const src = ac.createBufferSource();
   src.buffer = buffer;
-  src.playbackRate.value = rate;
+  src.playbackRate.value = (opts.rate ?? 1) * vary.rate;
   const gain = ac.createGain();
-  gain.gain.value = gainValue;
+  gain.gain.value = (opts.gain ?? 1) * vary.gain;
   src.connect(gain).connect(master);
   src.onended = () => {
     if (playing.get(voiceKey)?.src === src) playing.delete(voiceKey);
   };
-  src.start();
+  src.start(ac.currentTime + (opts.delay ?? 0));
   playing.set(voiceKey, { src, gain });
   return true;
 }
 
-function trySfx(key: string, names: SfxSampleName[], opts: PlayOpts = {}): boolean {
-  const now = performance.now();
-  if (!cooldown.allow(key, now)) return false;
-  for (const name of names) {
-    if (playBuffer(name, `${key}:${name}`, { ...opts, exclusive: false })) {
-      cooldown.mark(key, now);
-      return true;
-    }
-  }
-  return false;
-}
+/* ---------- Chiptune renderer ---------- */
 
-/* ---------- Procedural synthesis (fallback + layered hits) ---------- */
-
-interface ToneOptions {
-  freq: number;
-  to?: number;
-  type?: OscillatorType;
-  duration?: number;
-  delay?: number;
-  volume?: number;
-  attack?: number;
-  release?: number;
-  filterFreq?: number;
-}
-
-function connectBus(node: AudioNode, ac: AudioContext) {
-  if (!master) return;
-  // Tiny one-tap delay for a cheap "room" without stacking reverb noise.
-  const dry = ac.createGain();
-  dry.gain.value = 0.85;
-  const wet = ac.createGain();
-  wet.gain.value = 0.12;
-  const delay = ac.createDelay(0.2);
-  delay.delayTime.value = 0.045;
-  const filter = ac.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 2800;
-  node.connect(dry).connect(master);
-  node.connect(filter).connect(delay).connect(wet).connect(master);
-}
-
-function tone({
-  freq,
-  to,
-  type = 'triangle',
-  duration = 0.12,
-  delay = 0,
-  volume = 0.22,
-  attack = 0.008,
-  release,
-  filterFreq,
-}: ToneOptions) {
-  const ac = audio();
-  if (!ac || !master) return;
-  const t0 = ac.currentTime + delay;
-  const osc = ac.createOscillator();
-  const gain = ac.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t0);
-  if (to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + duration);
-  const rel = release ?? duration * 0.55;
-  gain.gain.setValueAtTime(0.0001, t0);
-  gain.gain.exponentialRampToValueAtTime(volume, t0 + attack);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(attack + 0.01, duration - rel * 0.15));
-  if (filterFreq) {
-    const filter = ac.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = filterFreq;
-    osc.connect(filter).connect(gain);
-  } else {
-    osc.connect(gain);
-  }
-  connectBus(gain, ac);
-  osc.start(t0);
-  osc.stop(t0 + duration + 0.03);
-}
-
-function noiseBurst(duration = 0.12, volume = 0.15, delay = 0, highpass = 1200, lowpass = 8000) {
-  const ac = audio();
-  if (!ac || !master) return;
-  const t0 = ac.currentTime + delay;
-  const buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * duration), ac.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-    const env = 1 - i / data.length;
-    data[i] = (Math.random() * 2 - 1) * env * env;
-  }
-  const src = ac.createBufferSource();
-  src.buffer = buffer;
-  const hp = ac.createBiquadFilter();
-  hp.type = 'highpass';
-  hp.frequency.value = highpass;
+/** Soft chiptune bus: high-pass, low-pass, slap echo and limiter into `out`. */
+export function buildBus(ac: BaseAudioContext, out: AudioNode): AudioNode {
+  const input = ac.createGain();
+  // Soft top end: chip voices are bright, this keeps them friendly.
   const lp = ac.createBiquadFilter();
   lp.type = 'lowpass';
-  lp.frequency.value = lowpass;
-  const gain = ac.createGain();
-  gain.gain.setValueAtTime(volume, t0);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-  src.connect(hp).connect(lp).connect(gain);
-  connectBus(gain, ac);
-  src.start(t0);
+  lp.frequency.value = 5200;
+  lp.Q.value = 0.5;
+  // Trim the sub so the triangle bass never booms on laptop speakers.
+  const hp = ac.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.value = 70;
+  // Gentle limiter: stacked scoring chimes stay at the same loudness.
+  const comp = ac.createDynamicsCompressor();
+  comp.threshold.value = -18;
+  comp.knee.value = 12;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.003;
+  comp.release.value = 0.15;
+  input.connect(hp).connect(lp).connect(comp).connect(out);
+  // Short slap echo, like a small room.
+  const delay = ac.createDelay(0.3);
+  delay.delayTime.value = 0.09;
+  const fb = ac.createGain();
+  fb.gain.value = 0.18;
+  const wet = ac.createGain();
+  wet.gain.value = 0.14;
+  const wetLp = ac.createBiquadFilter();
+  wetLp.type = 'lowpass';
+  wetLp.frequency.value = 2600;
+  lp.connect(delay).connect(wetLp).connect(wet).connect(comp);
+  wetLp.connect(fb).connect(delay);
+  return input;
 }
 
-/** Punchy sub hit under mult / x-mult. */
-function thump(freq = 70, volume = 0.28) {
-  tone({ freq, to: 40, type: 'sine', duration: 0.18, volume, attack: 0.004, filterFreq: 220 });
-  noiseBurst(0.06, 0.08, 0, 80, 400);
+const waves = new WeakMap<BaseAudioContext, Map<string, PeriodicWave>>();
+/** Band-limited pulse with the given duty cycle (32 harmonics: soft, no aliasing). */
+function pulseWave(ac: BaseAudioContext, duty: number): PeriodicWave {
+  let byCtx = waves.get(ac);
+  if (!byCtx) waves.set(ac, (byCtx = new Map()));
+  const key = String(duty);
+  const cached = byCtx.get(key);
+  if (cached) return cached;
+  const n = 32;
+  const real = new Float32Array(n);
+  const imag = new Float32Array(n);
+  for (let k = 1; k < n; k++) {
+    // Gentle roll-off on the top harmonics for a rounder tone.
+    const soft = 1 - (k / n) * 0.5;
+    real[k] = ((2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty)) * soft;
+  }
+  const wave = ac.createPeriodicWave(real, imag);
+  byCtx.set(key, wave);
+  return wave;
 }
 
-const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
-const semis = (base: number, n: number) => base * Math.pow(2, n / 12);
+const noiseBuffers = new WeakMap<BaseAudioContext, { white: AudioBuffer; metal: AudioBuffer }>();
+/** NES-style LFSR noise: long mode = hiss, short mode = metallic ring. */
+function noiseBuffer(ac: BaseAudioContext, metal: boolean): AudioBuffer {
+  let set = noiseBuffers.get(ac);
+  if (!set) {
+    const make = (short: boolean) => {
+      const len = Math.floor(ac.sampleRate * 0.5);
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      let reg = 1;
+      // One LFSR step every 4 samples at full rate ≈ the brightest chip noise.
+      for (let i = 0; i < len; i++) {
+        if (i % 4 === 0) {
+          const bit = (reg ^ (reg >> (short ? 6 : 1))) & 1;
+          reg = (reg >> 1) | (bit << 14);
+        }
+        data[i] = reg & 1 ? 0.8 : -0.8;
+      }
+      return buf;
+    };
+    set = { white: make(false), metal: make(true) };
+    noiseBuffers.set(ac, set);
+  }
+  return metal ? set.metal : set.white;
+}
 
-function gated(key: string, fn: () => void): void {
-  if (!cooldown.try(key, performance.now())) return;
-  fn();
+const FRAME = 1 / 60;
+
+function renderNote(ac: BaseAudioContext, out: AudioNode, note: ChipNote, t0: number, gainScale: number, rate: number) {
+  const start = t0 + note.t;
+  const end = start + note.d;
+  const env = ac.createGain();
+  env.gain.setValueAtTime(0, start);
+  for (const s of envelopeSteps(note, FRAME)) {
+    // Tiny ramps between steps avoid clicks while keeping the stepped chip feel.
+    env.gain.linearRampToValueAtTime(s.v * gainScale, start + s.t + 0.003);
+  }
+  env.gain.linearRampToValueAtTime(0, end + 0.004);
+  env.connect(out);
+
+  const noisy = note.wave === 'noise' || note.wave === 'metal';
+  let src: OscillatorNode | AudioBufferSourceNode;
+  let pitch: AudioParam;
+  let base: number;
+  if (noisy) {
+    const ns = ac.createBufferSource();
+    ns.buffer = noiseBuffer(ac, note.wave === 'metal');
+    ns.loop = true;
+    // midi 96 → full clock; every octave down halves it.
+    base = Math.min(4, Math.pow(2, (note.midi - 96) / 12)) * rate;
+    pitch = ns.playbackRate;
+    src = ns;
+  } else {
+    const osc = ac.createOscillator();
+    if (note.wave === 'triangle') osc.type = 'triangle';
+    else osc.setPeriodicWave(pulseWave(ac, note.wave === 'pulse12' ? 0.125 : note.wave === 'pulse25' ? 0.25 : 0.5));
+    base = midiToHz(note.midi) * rate;
+    pitch = osc.frequency;
+    src = osc;
+  }
+  const at = (semi: number) => Math.max(noisy ? 0.01 : 20, base * Math.pow(2, semi / 12));
+  pitch.setValueAtTime(at(0), start);
+  if (note.arp?.length || note.vib) {
+    // Frame-by-frame pitch, like a tracker: arpeggio steps + vibrato + slide.
+    let f = 0;
+    for (let t = 0; t < note.d; t += FRAME, f++) {
+      const arp = note.arp?.length ? note.arp[f % note.arp.length] : 0;
+      const vib = note.vib && t > 0.06 ? Math.sin(t * 2 * Math.PI * 6) * note.vib : 0;
+      const slide = (note.slide ?? 0) * (t / note.d);
+      pitch.setValueAtTime(at(arp + vib + slide), start + t);
+    }
+  } else if (note.slide) {
+    pitch.exponentialRampToValueAtTime(at(note.slide), end);
+  }
+  src.connect(env);
+  src.start(start);
+  src.stop(end + 0.02);
+}
+
+/** Schedules one chiptune sound on any context (live, or offline for previews). */
+export function scheduleChip(ac: BaseAudioContext, out: AudioNode, slot: SfxSlot, params: ChipParams, t0: number, gainScale = 1): number {
+  const sound = CHIP_RECIPES[slot](params);
+  const g = sound.gain * gainScale;
+  for (const note of sound.notes) renderNote(ac, out, note, t0, g, 1);
+  return t0 + chipLength(sound);
+}
+
+function renderChip(slot: SfxSlot, params: ChipParams, gainScale: number, delay: number): boolean {
+  const ac = audio();
+  if (!ac || !bus) return false;
+  scheduleChip(ac, bus, slot, params, ac.currentTime + 0.005 + delay, gainScale);
+  return true;
+}
+
+/* ---------- Slot playback ---------- */
+
+let lastSoundAt = -Infinity;
+
+interface SlotOpts extends ChipParams {
+  /** Extra level for this trigger (0..1). */
+  gain?: number;
+  /** Pitch multiplier applied to a slot file (chiptune uses step / pitch instead). */
+  rate?: number;
+  /** Cooldown key, when several triggers of one slot should not block each other. */
+  key?: string;
+}
+
+/** Pitch for a slot file, from the same params the chiptune recipe uses. */
+function fileRate(slot: SfxSlot, opts: SlotOpts): number {
+  if (opts.rate) return opts.rate;
+  if (slot === 'chips') return scoringPitchRate(opts.step ?? 0);
+  if (slot === 'mult') return scoringPitchRate(opts.step ?? 0, 0.035);
+  if (slot === 'talk') return opts.pitch ?? 1;
+  return 1;
+}
+
+/** Plays a slot: its file from src/sfx/ when present, otherwise the chiptune recipe. */
+export function playSlot(slot: SfxSlot, opts: SlotOpts = {}): boolean {
+  if (!audio()) return false;
+  const now = performance.now();
+  const key = opts.key ?? slot;
+  if (!cooldown.allow(key, now)) return false;
+  const gain = opts.gain ?? 1;
+  const delay = slot === 'deal' ? (opts.index ?? 0) * 0.045 : 0;
+  const played =
+    playBuffer(`slot:${slot}`, `slot:${key}`, {
+      gain,
+      rate: fileRate(slot, opts),
+      delay,
+      exclusive: slot !== 'deal',
+      vary: slot !== 'talk',
+    }) || renderChip(slot, opts, gain, slot === 'deal' ? 0 : delay);
+  if (played) {
+    cooldown.mark(key, now);
+    lastSoundAt = now;
+  }
+  return played;
+}
+
+/**
+ * Plays the sound for an FX clip. Generic clips use their SFX slot (file or
+ * chiptune); portrait-boss cinematics play their recorded audio. Returns false
+ * if nothing played so callers can fall back.
+ */
+export function playSample(name: SampleName, gainValue = 1): boolean {
+  if (name in FX_SLOT) return playSlot(FX_SLOT[name as keyof typeof FX_SLOT], { gain: gainValue });
+  return playBuffer(name, name, { gain: gainValue, exclusive: true, vary: false });
 }
 
 export const sfx = {
-  select: () => {
-    if (trySfx('select', ['select', 'click'], { gain: 0.55 })) return;
-    gated('select', () => tone({ freq: 720, to: 960, duration: 0.05, volume: 0.12, type: 'triangle' }));
-  },
-  deselect: () => {
-    if (trySfx('deselect', ['hover', 'click'], { gain: 0.4, rate: 0.9 })) return;
-    gated('deselect', () => tone({ freq: 520, to: 360, duration: 0.06, volume: 0.1, type: 'triangle' }));
-  },
-  hover: () => {
-    if (trySfx('hover', ['hover', 'click'], { gain: 0.28, rate: 1.05 })) return;
-    gated('hover', () => tone({ freq: 880, duration: 0.025, volume: 0.05, type: 'sine' }));
-  },
-  deal: (i = 0) => {
-    const name: SfxSampleName = i % 2 === 0 ? 'card-slide' : 'card-slide-b';
-    if (trySfx('deal', [name, 'card-slide'], { gain: 0.7, rate: 1 + i * 0.015 })) return;
-    gated('deal', () => {
-      noiseBurst(0.05, 0.07, i * 0.028, 2500, 9000);
-      tone({ freq: 180 + i * 8, duration: 0.04, volume: 0.06, type: 'triangle', delay: i * 0.028 });
-    });
-  },
-  play: () => {
-    if (trySfx('play', ['card-place', 'card-flip'], { gain: 0.75 })) {
-      trySfx('play2', ['card-flip'], { gain: 0.35, rate: 1.08 });
-      return;
-    }
-    gated('play', () => {
-      noiseBurst(0.1, 0.12, 0, 1800, 7000);
-      tone({ freq: 240, to: 420, duration: 0.12, type: 'triangle', volume: 0.16 });
-    });
-  },
-  discard: () => {
-    if (trySfx('discard', ['card-slide-b', 'card-slide'], { gain: 0.55, rate: 0.88 })) return;
-    gated('discard', () => {
-      noiseBurst(0.16, 0.1, 0, 600, 4000);
-      tone({ freq: 280, to: 140, duration: 0.16, type: 'sawtooth', volume: 0.06, filterFreq: 900 });
-    });
-  },
-  shuffle: () => {
-    if (trySfx('shuffle', ['shuffle'], { gain: 0.65 })) return;
-    gated('shuffle', () => {
-      for (let i = 0; i < 5; i++) noiseBurst(0.05, 0.06, i * 0.04, 2000, 8000);
-    });
-  },
-  chips: (step = 0) => {
-    const rate = scoringPitchRate(step);
-    if (trySfx('chips', ['chip-clink', 'chip-lay', 'chip-stack'], { gain: 0.7, rate })) return;
-    gated('chips', () =>
-      tone({
-        freq: semis(392, PENTATONIC[Math.min(step, PENTATONIC.length - 1)]) * rate,
-        duration: 0.08,
-        volume: 0.16,
-        type: 'triangle',
-        filterFreq: 4200,
-      }),
-    );
-  },
-  mult: (step = 0) => {
-    const rate = scoringPitchRate(step, 0.035);
-    const hit = trySfx('mult', ['chip-stack', 'confirm'], { gain: 0.55, rate });
-    gated('mult-thump', () => thump(65 + step * 2, 0.22));
-    if (hit) return;
-    gated('mult', () => {
-      tone({
-        freq: semis(523, PENTATONIC[Math.min(step, PENTATONIC.length - 1)]) * rate,
-        duration: 0.1,
-        type: 'sawtooth',
-        volume: 0.1,
-        filterFreq: 1800,
-      });
-    });
-  },
-  xmult: () => {
-    const hit = trySfx('xmult', ['confirm', 'glass'], { gain: 0.6, rate: 1.12 });
-    gated('xmult-thump', () => thump(55, 0.32));
-    if (hit) return;
-    gated('xmult', () => {
-      tone({ freq: 440, to: 1320, duration: 0.22, type: 'sawtooth', volume: 0.12, filterFreq: 2400 });
-      tone({ freq: 220, to: 110, duration: 0.2, type: 'sine', volume: 0.18, delay: 0.01 });
-    });
-  },
-  money: () => {
-    if (trySfx('money', ['coin', 'chip-stack'], { gain: 0.65 })) return;
-    gated('money', () => {
-      tone({ freq: 1318, duration: 0.06, volume: 0.12, type: 'triangle' });
-      tone({ freq: 1760, duration: 0.1, volume: 0.12, delay: 0.06, type: 'triangle' });
-    });
-  },
-  buy: () => {
-    if (trySfx('buy', ['confirm', 'coin'], { gain: 0.6 })) return;
-    gated('buy', () => {
-      tone({ freq: 784, duration: 0.06, volume: 0.12 });
-      tone({ freq: 1046, duration: 0.06, volume: 0.12, delay: 0.055 });
-      tone({ freq: 1568, duration: 0.1, volume: 0.12, delay: 0.11 });
-    });
-  },
-  sell: () => {
-    if (trySfx('sell', ['coin', 'click'], { gain: 0.5, rate: 0.92 })) return;
-    gated('sell', () => {
-      tone({ freq: 1046, duration: 0.06, volume: 0.12 });
-      tone({ freq: 784, duration: 0.09, volume: 0.12, delay: 0.055 });
-    });
-  },
-  shatter: () => {
-    if (trySfx('shatter', ['glass', 'error'], { gain: 0.7 })) return;
-    gated('shatter', () => {
-      noiseBurst(0.28, 0.22, 0, 2200, 10000);
-      tone({ freq: 2400, to: 500, duration: 0.25, type: 'triangle', volume: 0.08 });
-    });
-  },
-  levelUp: () => {
-    if (trySfx('levelUp', ['confirm', 'cash-register'], { gain: 0.55 })) return;
-    gated('levelUp', () => {
-      [0, 4, 7, 12].forEach((n, i) =>
-        tone({ freq: semis(523, n), duration: 0.1, volume: 0.12, delay: i * 0.06, type: 'triangle' }),
-      );
-    });
-  },
-  total: () => {
-    if (trySfx('total', ['chip-stack', 'confirm'], { gain: 0.55, rate: 0.95 })) {
-      thump(80, 0.18);
-      return;
-    }
-    gated('total', () => {
-      tone({ freq: 196, to: 392, duration: 0.28, type: 'sawtooth', volume: 0.14, filterFreq: 1200 });
-      noiseBurst(0.22, 0.08, 0.04, 300, 2000);
-    });
-  },
-  /** Round / blind win — cash-register moment. */
-  win: () => {
-    if (trySfx('win', ['cash-register', 'confirm'], { gain: 0.7 })) {
-      trySfx('win-coin', ['coin'], { gain: 0.4, rate: 1.1 });
-      return;
-    }
-    gated('win', () => {
-      [0, 4, 7, 12, 16].forEach((n, i) =>
-        tone({ freq: semis(392, n), duration: 0.14, volume: 0.12, delay: i * 0.07, type: 'triangle' }),
-      );
-      thump(90, 0.2);
-    });
-  },
-  /** Lost blind — descending sting. */
-  lose: () => {
-    if (trySfx('lose', ['lose-sting', 'error'], { gain: 0.65, rate: 0.95 })) return;
-    gated('lose', () => {
-      [0, -3, -7, -12].forEach((n, i) =>
-        tone({
-          freq: semis(330, n),
-          duration: 0.28,
-          volume: 0.14,
-          delay: i * 0.16,
-          type: 'triangle',
-          filterFreq: 1400,
-        }),
-      );
-    });
-  },
-  error: () => {
-    if (trySfx('error', ['error'], { gain: 0.45 })) return;
-    gated('error', () => tone({ freq: 140, duration: 0.14, type: 'square', volume: 0.1, filterFreq: 600 }));
-  },
-  click: () => {
-    if (trySfx('click', ['click', 'hover'], { gain: 0.4 })) return;
-    gated('click', () => tone({ freq: 900, duration: 0.025, volume: 0.06, type: 'sine' }));
-  },
-  /** Letter / name slam for Boss Intro. */
-  thud: () => {
-    gated('thud', () => thump(52, 0.24));
-  },
+  hover: () => playSlot('hover'),
+  click: () => playSlot('click'),
+  select: () => playSlot('select'),
+  deselect: () => playSlot('deselect'),
+  /** `i` = position in the dealt hand; a whole hand ripples in. */
+  deal: (i = 0) => playSlot('deal', { index: i, key: `deal:${i}` }),
+  shuffle: () => playSlot('shuffle'),
+  play: () => playSlot('play'),
+  discard: () => playSlot('discard'),
+  chips: (step = 0) => playSlot('chips', { step }),
+  mult: (step = 0) => playSlot('mult', { step }),
+  xmult: () => playSlot('xmult'),
+  total: () => playSlot('total'),
+  joker: (gain = 1) => playSlot('joker', { gain }),
+  money: () => playSlot('money'),
+  buy: () => playSlot('buy'),
+  sell: () => playSlot('sell'),
+  reroll: () => playSlot('reroll'),
+  packOpen: () => playSlot('pack_open'),
+  packPick: () => playSlot('pack_pick'),
+  tarot: () => playSlot('tarot'),
+  /** Playbook levels a hand. */
+  levelUp: () => playSlot('playbook'),
+  burn: () => playSlot('burn'),
+  shatter: () => playSlot('shatter'),
+  skip: () => playSlot('skip'),
+  bigWin: () => playSlot('big_win'),
+  /** Round / blind win. */
+  win: () => playSlot('win'),
+  /** Lost blind. */
+  lose: () => playSlot('lose'),
+  gameOver: () => playSlot('game_over'),
+  error: () => playSlot('error'),
+  achievement: () => playSlot('achievement'),
+  /** Boss name lands on the intro screen. */
+  bossSlam: () => playSlot('boss_slam'),
+  /** Each letter of the boss name. */
+  thud: () => playSlot('boss_letter'),
   /** Typewriter blip for boss dialogue; `pitch` gives each boss its own voice. */
-  talk: (pitch = 1) => {
-    gated('talk', () =>
-      tone({ freq: 260 * pitch + Math.random() * 40, duration: 0.035, volume: 0.045, type: 'square', filterFreq: 1800 }),
-    );
-  },
+  talk: (pitch = 1) => playSlot('talk', { pitch }),
 };
+
+/**
+ * Every button click gets a soft tick, unless the click already made its own
+ * sound (React handlers run before this bubble-phase listener) or the button
+ * opts out with `data-sfx="off"`.
+ */
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('click', (e) => {
+    const target = e.target as Element | null;
+    const btn = target?.closest?.('button, [role="button"], a.btn');
+    if (!btn || btn.closest('[data-sfx="off"]') || (btn as HTMLButtonElement).disabled) return;
+    if (performance.now() - lastSoundAt < 80) return;
+    sfx.click();
+  });
+}
