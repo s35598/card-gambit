@@ -366,7 +366,7 @@ export default function GamePage() {
     if (bossId && bossDef && (bossDef.laughClip || bossDef.defeatClip || talks)) {
       if (report.outcome === 'won') {
         if (bossDef.laughClip) stopFx(bossDef.laughClip);
-        if (bossDef.defeatClip) playFx(bossDef.defeatClip as FxName, null, { viewport: true, scale: 0.9, maxSize: 640 });
+        // No centre-screen defeat clip (Eren, 2026-12-16): the defeat line is enough.
         const turns = pickDefeat(bossId, state.seed, state.ante, dialogueMemory);
         if (turns.length) setBossLine({ boss: bossId, turns, mood: 'defeated', playerMood: 'ecstatic', token: Date.now() });
       } else if (report.outcome !== 'lost') {
