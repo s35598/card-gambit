@@ -8,7 +8,7 @@ import { tarotOf, type TarotDef, type TarotId } from '../core/tarot';
 import type { ConsumableId, PackFamily, PackId, ServiceId } from '../core/types';
 import { useCardTip, type TipTone } from './CardTip';
 import { BigPixelCard, CardCanvas, ICONS, MiniPixelCard, PAL, Sprite, type Grid } from './pixel';
-import { PackTip, PlaybookTip, ServiceTip, TarotTip } from './tips';
+import { EnhancementTip, PackTip, PlaybookTip, ServiceTip, TarotTip } from './tips';
 import { t } from '../i18n/lang';
 
 /**
@@ -266,6 +266,7 @@ const FAMILY_ICON: Record<PackFamily, { icon: keyof typeof ICONS; colors?: Recor
   playbook: { icon: 'book', colors: { S: PAL.P } },
   enhancement: { icon: 'gem' },
   arcana: { icon: 'sparkle' },
+  upgrade: { icon: 'ladder' },
 };
 
 const STAR5 = ['..N..', '.NgN.', 'NgggN', '.NgN.', '..N..'];
@@ -324,6 +325,7 @@ const PACK_EDGE: Record<PackFamily, string> = {
   playbook: '#c084fc',
   enhancement: '#ffd36b',
   arcana: '#8f5bd6',
+  upgrade: '#7ee081',
 };
 
 export function PackCard({
@@ -353,7 +355,7 @@ export function PackCard({
       featured={featured}
       className={`pack-${pack.size} ${className ?? ''}`}
       ariaLabel={pack.name}
-      tip={tip ? () => <PackTip id={id} /> : null}
+      tip={tip ? () => <PackTip id={id} price={price} /> : null}
     />
   );
 }
@@ -493,13 +495,13 @@ export function ServiceCard({
       featured={featured}
       className={className}
       ariaLabel={s.name}
-      tip={tip ? () => <ServiceTip id={id} /> : null}
+      tip={tip ? () => <ServiceTip id={id} price={price} /> : null}
     />
   );
 }
 
 /** Legacy pack option: a bare enhancement (new packs offer enhanced playing cards instead). */
-export function EnhancementCard({ enhancement, className }: { enhancement: Enhancement; className?: string }) {
+export function EnhancementCard({ enhancement, className, tip }: { enhancement: Enhancement; className?: string; tip?: boolean }) {
   const info = ENHANCEMENT_INFO[enhancement];
   return (
     <GoodsFrame
@@ -511,6 +513,7 @@ export function EnhancementCard({ enhancement, className }: { enhancement: Enhan
       sub={t('Enhancement')}
       className={className}
       ariaLabel={`${info.name}: ${info.text}`}
+      tip={tip ? () => <EnhancementTip enhancement={enhancement} /> : null}
     />
   );
 }

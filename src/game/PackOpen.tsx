@@ -1,15 +1,14 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
-import { cardChips, cardLabel, ENHANCEMENT_INFO } from '../core/cards';
-import { instSellValue, wildSlotsUsed } from '../core/editions';
+import { cardLabel, ENHANCEMENT_INFO } from '../core/cards';
+import { instSellValue, SEAL_INFO, wildSlotsUsed } from '../core/editions';
 import { MAX_CONSUMABLES, MAX_WILDS } from '../core/game';
 import { PACKS } from '../core/packs';
-import { consumableName, consumableText } from '../core/shop';
+import { consumableName } from '../core/shop';
 import type { GameState, PackOption } from '../core/types';
 import { WILDS } from '../core/wildcards';
 import { ConsumableCard, EnhancementCard, PackCard } from '../ui/GoodsCards';
 import { PlayingCard } from '../ui/PlayingCard';
-import { RichText } from '../ui/RichText';
 import { WildCardView } from '../ui/WildCardView';
 import { t } from '../i18n/lang';
 import { rarityLabel } from '../i18n/terms';
@@ -72,9 +71,6 @@ export function PackOpen({ state, onPick, onSkip, pickBlock, onSellWild, onSellC
                       {rarityLabel(WILDS[opt.id].rarity)}
                     </span>
                   )}
-                  <span className="pack-option-desc">
-                    <PackOptionTip opt={opt} />
-                  </span>
                 </button>
               );
             })}
@@ -163,7 +159,8 @@ function OptionFace({ opt, handLevels }: { opt: PackOption; handLevels: Record<s
   if (opt.kind === 'wild') return <WildCardView def={WILDS[opt.id]} edition={opt.edition} tilt={false} />;
   if (opt.kind === 'consumable') return <ConsumableCard id={opt.id} handLevels={handLevels} tip />;
   if (opt.kind === 'playing') return <PlayingCard card={opt.card} tilt={false} info />;
-  return <EnhancementCard enhancement={opt.enhancement} />;
+  if (opt.kind === 'upgrade') return <PlayingCard card={upgradedCard(opt)} tilt={false} info />;
+  return <EnhancementCard enhancement={opt.enhancement} tip />;
 }
 
 function optionCaption(opt: PackOption): string {
@@ -173,16 +170,18 @@ function optionCaption(opt: PackOption): string {
     const base = cardLabel(opt.card);
     return opt.card.enhancement ? `${base} · ${ENHANCEMENT_INFO[opt.card.enhancement].name}` : base;
   }
+  if (opt.kind === 'upgrade') {
+    const what = opt.enhancement ? ENHANCEMENT_INFO[opt.enhancement].name : SEAL_INFO[opt.seal!].name;
+    return `${cardLabel(opt.card)} → ${what}`;
+  }
   return ENHANCEMENT_INFO[opt.enhancement].name;
 }
 
-/** Short rules line under each pack option, so the pick is clear without hovering. */
-export function PackOptionTip({ opt }: { opt: PackOption }) {
-  if (opt.kind === 'consumable') return <RichText text={consumableText(opt.id)} />;
-  if (opt.kind === 'wild') return <RichText text={WILDS[opt.id].text} />;
-  if (opt.kind === 'playing') {
-    const enh = opt.card.enhancement;
-    return <RichText text={enh ? ENHANCEMENT_INFO[enh].rich : t('[c:+{n} Chips] when scored', { n: cardChips(opt.card.rank) })} />;
-  }
-  return <RichText text={ENHANCEMENT_INFO[opt.enhancement].rich} />;
+/** The deck card as it will look once the upgrade is applied. */
+function upgradedCard(opt: Extract<PackOption, { kind: 'upgrade' }>) {
+  return {
+    ...opt.card,
+    ...(opt.enhancement ? { enhancement: opt.enhancement } : {}),
+    ...(opt.seal ? { seal: opt.seal } : {}),
+  };
 }

@@ -767,6 +767,7 @@ function openPack(state: GameState, index: number): GameState {
     ownedWilds: new Set(state.wilds.map((w) => w.id)),
     typeCounts: state.stats.typeCounts,
     nextCardId: () => `pack-${state.nextUid++}`,
+    deck: state.deck,
   });
   const edRng = streamRng(state.seed, 'pack-edition', state.ante, state.blindIndex, state.shop!.rerolls, index, state.stats.packsOpened);
   for (const opt of options) {
@@ -818,6 +819,11 @@ export function pickFromPack(prev: GameState, optionIndex: number): GameState {
     state.consumables.push(opt.id);
   } else if (opt.kind === 'playing') {
     state.deck.push({ ...opt.card });
+  } else if (opt.kind === 'upgrade') {
+    const card = state.deck.find((c) => c.id === opt.card.id);
+    if (!card) fail('Card not in deck.');
+    if (opt.enhancement) card.enhancement = opt.enhancement;
+    if (opt.seal) card.seal = opt.seal;
   } else if (opt.kind === 'enhancement') {
     const rng = streamRng(state.seed, 'pack-enh', state.nextUid);
     state.deck.push({

@@ -166,6 +166,7 @@ export const PACK_FAMILY_TR: Record<PackFamily, { name: string; blurb: string }>
   playbook: { name: 'Taktik Paketi', blurb: 'El türü geliştirmeleri' },
   enhancement: { name: 'Geliştirme Seti', blurb: 'Destene geliştirilmiş kartlar' },
   arcana: { name: 'Arkana Paketi', blurb: 'Tur ortasında kullanılan Tarot kartları' },
+  upgrade: { name: 'Deste Yükseltme Paketi', blurb: 'Destendeki kartlara yükseltme' },
 };
 
 export const PACK_SIZE_TR: Record<PackSize, string> = { normal: '', jumbo: 'Jumbo ', mega: 'Mega ' };
