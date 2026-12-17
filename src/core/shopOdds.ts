@@ -11,16 +11,21 @@ export function rarityWeights(ante: number): Record<Rarity, number> {
   };
 }
 
-/** Static base weights before favourite-hand boosting. */
+/**
+ * Static base weights before favourite-hand boosting. Every hand you can
+ * reasonably build has the same odds, so no Playbook (Flush included) is
+ * scarcer than the rest. Straight / Royal Flush stay rare: they almost never
+ * come up, so their Playbooks would mostly be dead picks.
+ */
 export const PLAYBOOK_BASE_WEIGHTS: Record<HandType, number> = {
-  high_card: 4,
-  pair: 10,
-  two_pair: 10,
-  three_kind: 9,
+  high_card: 8,
+  pair: 8,
+  two_pair: 8,
+  three_kind: 8,
   straight: 8,
   flush: 8,
-  full_house: 6,
-  four_kind: 3,
+  full_house: 8,
+  four_kind: 8,
   straight_flush: 1.5,
   royal_flush: 0.5,
 };

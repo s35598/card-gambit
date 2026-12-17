@@ -1,7 +1,7 @@
 import type { SideGameOutcome } from './sideGames';
 import type { ActiveEvent, BlindMods, EventId } from './events';
 import type { BossId, BlindInfo } from './blinds';
-import type { Card, Enhancement, Suit } from './cards';
+import type { Card, Enhancement, Seal, Suit } from './cards';
 import type { StartDeckId } from './decks';
 import type { DifficultyId } from './difficulty';
 import type { HandType } from './hands';
@@ -104,7 +104,7 @@ export type ServiceId =
   | 'seal:gold'
   | 'seal:blue';
 
-export type PackFamily = 'joker' | 'standard' | 'playbook' | 'enhancement' | 'arcana';
+export type PackFamily = 'joker' | 'standard' | 'playbook' | 'enhancement' | 'arcana' | 'upgrade';
 export type PackSize = 'normal' | 'jumbo' | 'mega';
 export type PackId = `${PackFamily}_${PackSize}`;
 
@@ -112,7 +112,9 @@ export type PackOption =
   | { kind: 'wild'; id: WildId; edition?: WildEdition }
   | { kind: 'consumable'; id: ConsumableId }
   | { kind: 'playing'; card: Card }
-  | { kind: 'enhancement'; enhancement: Enhancement };
+  | { kind: 'enhancement'; enhancement: Enhancement }
+  /** Deck Upgrade Pack: puts an enhancement or a seal on a card already in the deck. */
+  | { kind: 'upgrade'; card: Card; enhancement?: Enhancement; seal?: Seal };
 
 export interface PackOffer {
   packId: PackId;

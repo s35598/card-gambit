@@ -139,57 +139,35 @@
   }
 }
 
-/* ----- Pack option rules line ----- */
-.pack-option-desc {
-  display: block;
-  max-width: 150px;
-  min-height: 2.4em;
-  font-size: 18px;
-  line-height: 1.2;
-  text-align: center;
-  color: var(--cream);
-}
-.pack-option-desc .chip-tag,
-.pack-option-desc .mult-tag,
-.pack-option-desc .xmult-tag,
-.pack-option-desc .money-tag {
-  font-size: 0.62em;
-  padding: 1px 3px;
-}
-@media (max-width: 700px) {
-  .pack-option-desc {
-    max-width: 100px;
-    font-size: 16px;
-  }
-}
-
 /* ================= Card tooltip (hover / long-press) ================= */
 .card-tip {
   --tip-edge: var(--teal-bright);
   position: fixed;
   z-index: 200;
-  width: min(260px, calc(100vw - 16px));
-  padding: 10px 11px 9px;
-  border-radius: 8px;
-  background: rgba(10, 14, 22, 0.97);
-  border: 2px solid var(--tip-edge);
+  width: min(300px, calc(100vw - 16px));
+  padding: 10px 10px 9px;
+  border-radius: 10px;
+  background: #1b2130;
+  border: 3px solid var(--tip-edge);
   box-shadow:
-    0 0 0 2px #1a1d29,
-    0 0 16px color-mix(in srgb, var(--tip-edge) 40%, transparent),
-    0 10px 24px rgba(0, 0, 0, 0.6);
-  color: var(--cream);
-  font-size: 17px;
-  line-height: 1.2;
+    0 0 0 3px #0b0e15,
+    0 0 18px color-mix(in srgb, var(--tip-edge) 45%, transparent),
+    0 12px 28px rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1.15;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+  text-align: center;
   pointer-events: none;
   opacity: 0;
-  transform: translateY(4px);
+  transform: translateY(4px) scale(0.97);
   transition:
-    opacity 0.12s,
-    transform 0.12s;
+    opacity 0.1s,
+    transform 0.1s;
 }
 .card-tip.shown {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 .card-tip.tone-gold {
   --tip-edge: var(--gold-bright);
@@ -202,16 +180,24 @@
 }
 .tip-title {
   font-family: var(--font-pixel);
-  font-size: 10px;
-  line-height: 1.35;
-  color: var(--gold-bright);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
 }
+/* Kind line: a solid pill under the title (Balatro-style rarity badge). */
 .tip-kind {
-  margin: 3px 0 7px;
-  font-size: 14px;
+  display: inline-block;
+  margin: 5px auto 8px;
+  padding: 1px 10px 2px;
+  border-radius: 6px;
+  font-size: 16px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--teal-bright);
+  background: color-mix(in srgb, currentColor 18%, #0b0e15);
+  border: 2px solid currentColor;
+  text-shadow: none;
 }
 .tip-kind.r-uncommon {
   color: #ff7d92;
@@ -231,10 +217,45 @@
   flex-direction: column;
   gap: 6px;
 }
+/* The rule itself: dark text on a bright card, big enough to read at a glance. */
 .tip-rule {
-  font-size: 18px;
+  padding: 8px 9px 9px;
+  border-radius: 7px;
+  background: #f6ecd6;
+  color: #181e2a;
+  font-size: 22px;
+  line-height: 1.12;
+  text-shadow: none;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+}
+.tip-rule .chip-tag,
+.tip-rule .mult-tag,
+.tip-rule .xmult-tag,
+.tip-rule .money-tag {
+  font-size: 0.62em;
+  padding: 2px 5px 3px;
+  vertical-align: 0.12em;
+  color: #fff;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+.tip-rule .chip-tag {
+  background: #1f7fd1;
+}
+.tip-rule .mult-tag {
+  background: #e0324c;
+}
+.tip-rule .xmult-tag {
+  background: #a3122b;
+}
+.tip-rule .money-tag {
+  background: #c98a12;
+}
+.tip-rule .kw-tag {
+  color: #6a2fb8;
+  border-bottom: 2px dotted #6a2fb8;
 }
 .tip-enh {
+  text-align: left;
   padding: 5px 7px;
   border-radius: 5px;
   border-left: 3px solid var(--enh, var(--gold));
@@ -245,20 +266,20 @@
 }
 .tip-status {
   color: var(--gold-bright);
-  font-size: 16px;
+  font-size: 19px;
 }
 .tip-level {
-  font-size: 15px;
-  color: var(--cream-dim);
+  font-size: 18px;
+  color: var(--cream);
 }
 .tip-warn {
   color: #ff8fa0;
-  font-size: 15px;
+  font-size: 18px;
 }
 .tip-flavor {
-  color: var(--muted);
+  color: #9fb3ae;
   font-style: italic;
-  font-size: 15px;
+  font-size: 17px;
 }
 .tip-foot {
   display: flex;
@@ -267,39 +288,17 @@
   margin-top: 8px;
   padding-top: 6px;
   border-top: 1px dashed rgba(127, 163, 157, 0.35);
-  font-size: 14px;
-  color: var(--cream-dim);
+  font-size: 17px;
+  color: var(--cream);
 }
 .tip-trigger {
   color: var(--teal-bright);
-}
-
-@media (max-width: 860px) {
-  /* Keep the Ante Special ribbon off the item name. */
-  .shop-item.ante-special .shop-item-info {
-    padding-top: 10px;
-  }
 }
 
 /* ================= Shop items ================= */
 .shop-item {
   --shop-accent: var(--teal-bright);
   border-color: color-mix(in srgb, var(--shop-accent) 45%, transparent);
-  border-left: 4px solid var(--shop-accent);
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--shop-accent) 14%, transparent), transparent 55%),
-    var(--panel-bg);
-}
-/* Kind line reads as a colored type chip (Wild Card / Playbook / Tarot / Service / Pack). */
-.shop-item .shop-item-kind {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, currentColor 14%, transparent);
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-}
-.shop-item.shop-consumable:has(.k-tarot) {
-  --shop-accent: #8f7bff;
 }
 
 /* Section headers: span the whole grid row above each group. */
@@ -357,36 +356,18 @@
 .shop-item-kind.k-playbook {
   color: #d6b4ff;
 }
+.tip-kind.k-pack {
+  color: #ff8fa0;
+}
+.tip-kind.k-service {
+  color: var(--gold-bright);
+}
 .shop-item-kind.k-pack {
   color: #ff8fa0;
 }
 .shop-item-kind.k-service {
   color: var(--gold-bright);
 }
-.shop-item-note {
-  margin-top: 3px;
-  font-size: clamp(16px, 2.1dvh, 18px);
-  line-height: 1.1;
-  color: var(--teal-bright);
-}
-.shop-item-note .chip-tag,
-.shop-item-note .mult-tag {
-  font-size: 0.7em;
-  padding: 0 3px;
-}
-@media (max-width: 860px) {
-  .shop-item-note {
-    font-size: 16px;
-    margin-top: 3px;
-  }
-}
-@media (min-height: 761px) and (min-width: 861px) {
-  /* Roomy desktop windows: let the shop card art breathe. */
-  .shop-item {
-    --wc-w: clamp(60px, 10dvh, 96px);
-  }
-}
-
 /* Registered so a size computed from container units (cqi) resolves to px
  * where it is declared, instead of being re-read inside each card (each .wc
  * is its own container, which would shrink everything inside it). */
@@ -495,11 +476,3 @@
   }
 }
 
-/* Packs explain themselves with a short line: keep their tiles compact so the
- * whole grouped shop still fits on common desktop windows. */
-.shop-item.shop-pack {
-  --wc-w: clamp(36px, 6.4dvh, 60px);
-}
-.shop-item.shop-pack .shop-item-text {
-  font-size: clamp(16px, 2.1dvh, 18px);
-}

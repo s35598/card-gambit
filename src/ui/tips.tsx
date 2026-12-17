@@ -1,12 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { EDITION_INFO, instSellValue, SEAL_INFO } from '../core/editions';
-import { cardChips, ENHANCEMENT_INFO, isFace, rankName, SUIT_NAME, SUIT_SYMBOL, type Card } from '../core/cards';
+import { cardChips, ENHANCEMENT_INFO, isFace, rankName, SUIT_NAME, SUIT_SYMBOL, type Card, type Enhancement } from '../core/cards';
 import { handBase, HAND_INFO } from '../core/hands';
 import { PACKS } from '../core/packs';
-import { consumableText, playbookType, SERVICES } from '../core/shop';
+import { consumableText, playbookType, SERVICE_OFFER_SIZE, SERVICES } from '../core/shop';
 import { tarotSelectHint, type TarotDef } from '../core/tarot';
 import { TAGS, type TagId } from '../core/tags';
-import type { ConsumableId, PackId, ServiceId, WildEdition, WildInstance } from '../core/types';
+import type { ConsumableId, PackFamily, PackId, ServiceId, WildEdition, WildInstance } from '../core/types';
 import { wildSellValue, type WildDef } from '../core/wildcards';
 import { RichText } from './RichText';
 import { t } from '../i18n/lang';
@@ -45,7 +45,7 @@ export function PlayingCardTip({ card, debuffed, frozen, faceDown }: { card: Car
   if (faceDown) {
     return (
       <TipShell title={t('Hidden card')} kind={t('Face down')}>
-        <div className="tip-line">{t('The boss turned this card over. You can still play it.')}</div>
+        <div className="tip-line tip-rule">{t('The boss turned this card over. You can still play it.')}</div>
       </TipShell>
     );
   }
@@ -57,7 +57,7 @@ export function PlayingCardTip({ card, debuffed, frozen, faceDown }: { card: Car
       kind={enh ? t('{name} card', { name: enh.name }) : isFace(card.rank) ? t('Face card') : t('Playing card')}
       kindClass={enh ? `enh-${card.enhancement}` : ''}
     >
-      <div className="tip-line">
+      <div className="tip-line tip-rule">
         <RichText text={t('Scores [c:+{n} Chips]', { n: chips })} />
       </div>
       {enh && (
@@ -177,32 +177,76 @@ export function TagTip({ id }: { id: TagId }) {
   );
 }
 
-export function PackTip({ id }: { id: PackId }) {
+const PACK_CONTENTS: Record<PackFamily, string> = {
+  joker: 'random Wild Cards for your tray',
+  standard: 'playing cards to add to your deck',
+  playbook: 'Playbooks that level up a poker hand',
+  enhancement: 'enhanced playing cards ([k:Etched], [k:Charged], [k:Crystal] …) for your deck',
+  arcana: 'Tarot cards you use during a blind',
+  upgrade: 'upgrades for cards already in your deck ([k:enhancements] or [k:seals])',
+};
+
+/** What a booster pack holds, in rules markup. */
+export function packContents(id: PackId): string {
+  const p = PACKS[id];
+  return t('Opens {n} {contents}. Keep [k:{picks}].', { n: p.options, contents: t(PACK_CONTENTS[p.family]), picks: p.picks });
+}
+
+/** What a deck service does, in rules markup. */
+export function serviceText(id: ServiceId): string {
+  const s = SERVICES[id];
+  if (s.enhancement) {
+    const e = ENHANCEMENT_INFO[s.enhancement];
+    return t('{offer} random cards from your deck: pick {n}. It becomes [k:{name}]: {rule}.', {
+      offer: SERVICE_OFFER_SIZE,
+      n: s.picks,
+      name: e.name,
+      rule: e.rich,
+    });
+  }
+  if (s.seal) return t('{offer} random cards from your deck: stamp {n}: {rule}.', { offer: SERVICE_OFFER_SIZE, n: s.picks, rule: SEAL_INFO[s.seal].rich });
+  return s.text;
+}
+
+export function PackTip({ id, price }: { id: PackId; price?: number }) {
   const pack = PACKS[id];
   return (
-    <TipShell title={pack.name} kind={t('Booster pack · keep {picks} of {options}', { picks: pack.picks, options: pack.options })} kindClass="k-pack">
-      <div className="tip-line">{pack.text}</div>
+    <TipShell
+      title={pack.name}
+      kind={t('Booster pack · keep {picks} of {options}', { picks: pack.picks, options: pack.options })}
+      kindClass="k-pack"
+      foot={price !== undefined ? <span>{t('Price ${n}', { n: price })}</span> : undefined}
+    >
+      <div className="tip-line tip-rule">
+        <RichText text={packContents(id)} />
+      </div>
     </TipShell>
   );
 }
 
-export function ServiceTip({ id }: { id: ServiceId }) {
+export function ServiceTip({ id, price }: { id: ServiceId; price?: number }) {
   const s = SERVICES[id];
-  const enh = s.enhancement ? ENHANCEMENT_INFO[s.enhancement] : null;
-  const seal = s.seal ? SEAL_INFO[s.seal] : null;
   return (
-    <TipShell title={s.name} kind={t('Deck service')} kindClass="k-service">
-      <div className="tip-line">{s.text}</div>
-      {enh && (
-        <div className="tip-line tip-enh" style={{ '--enh': enh.color } as CSSProperties}>
-          <span className="tip-enh-name">{enh.name}:</span> <RichText text={enh.rich} />
-        </div>
-      )}
-      {seal && (
-        <div className="tip-line tip-enh" style={{ '--enh': seal.color } as CSSProperties}>
-          <span className="tip-enh-name">{seal.name}:</span> <RichText text={seal.rich} />
-        </div>
-      )}
+    <TipShell
+      title={s.name}
+      kind={t('Deck service · applied now')}
+      kindClass="k-service"
+      foot={price !== undefined ? <span>{t('Price ${n}', { n: price })}</span> : undefined}
+    >
+      <div className="tip-line tip-rule">
+        <RichText text={serviceText(id)} />
+      </div>
+    </TipShell>
+  );
+}
+
+export function EnhancementTip({ enhancement }: { enhancement: Enhancement }) {
+  const info = ENHANCEMENT_INFO[enhancement];
+  return (
+    <TipShell title={info.name} kind={t('Enhancement')} kindClass={`enh-${enhancement}`}>
+      <div className="tip-line tip-rule">
+        <RichText text={info.rich} />
+      </div>
     </TipShell>
   );
 }

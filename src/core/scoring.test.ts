@@ -40,8 +40,8 @@ describe('base scoring', () => {
     expect(score('KS 3D KH').total).toBe(60);
   });
 
-  it('flush: (30 + 2 + 6 + 9 + 10 + 10) x 3', () => {
-    expect(score('2H 6H 9H JH KH').total).toBe(67 * 3);
+  it('flush: (30 + 2 + 6 + 9 + 10 + 10) x 4', () => {
+    expect(score('2H 6H 9H JH KH').total).toBe(67 * 4);
   });
 
   it('aces are worth 11 chips', () => {
@@ -100,8 +100,8 @@ describe('wild cards', () => {
     const flush = '2H 6H 9H JH KH';
     const a = score(flush, ctx({ wilds: [wild('copper_charm'), wild('riptide')] }));
     const b = score(flush, ctx({ wilds: [wild('riptide'), wild('copper_charm')] }));
-    expect(a.total).toBe(67 * ((3 + 4) * 2));
-    expect(b.total).toBe(67 * (3 * 2 + 4));
+    expect(a.total).toBe(67 * ((4 + 4) * 2));
+    expect(b.total).toBe(67 * (4 * 2 + 4));
   });
 
   it('suit wild cards trigger per scored card', () => {
