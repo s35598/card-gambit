@@ -28,7 +28,7 @@ export const HAND_INFO: Record<HandType, HandInfo> = {
   two_pair: { name: 'Two Pair', chips: 25, mult: 3, levelChips: 20, levelMult: 1, example: '8S 8D 4C 4H' },
   three_kind: { name: 'Three of a Kind', chips: 35, mult: 4, levelChips: 25, levelMult: 2, example: '7S 7H 7D' },
   straight: { name: 'Straight', chips: 40, mult: 4, levelChips: 30, levelMult: 3, example: '5C 6D 7H 8S 9C' },
-  flush: { name: 'Flush', chips: 30, mult: 3, levelChips: 15, levelMult: 1, example: '2H 6H 9H JH KH' },
+  flush: { name: 'Flush', chips: 30, mult: 4, levelChips: 15, levelMult: 2, example: '2H 6H 9H JH KH' },
   full_house: { name: 'Full House', chips: 45, mult: 5, levelChips: 25, levelMult: 2, example: 'QS QH QD 3C 3S' },
   four_kind: { name: 'Four of a Kind', chips: 60, mult: 7, levelChips: 30, levelMult: 3, example: '9S 9H 9D 9C' },
   straight_flush: { name: 'Straight Flush', chips: 100, mult: 8, levelChips: 40, levelMult: 4, example: '6S 7S 8S 9S TS' },

@@ -64,8 +64,8 @@ describe('playbook weighting by most-played hand', () => {
 });
 
 describe('booster pack odds', () => {
-  it('defines five families and three sizes with sensible prices', () => {
-    expect(Object.keys(PACKS)).toHaveLength(15);
+  it('defines six families and three sizes with sensible prices', () => {
+    expect(Object.keys(PACKS)).toHaveLength(18);
     expect(PACKS.joker_normal.options).toBe(3);
     expect(PACKS.joker_normal.picks).toBe(1);
     expect(PACKS.joker_jumbo.options).toBe(5);

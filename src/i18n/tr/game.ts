@@ -167,6 +167,7 @@ export const GAME: Record<string, string> = {
   'enhanced playing cards ([k:Etched], [k:Charged], [k:Crystal] …) for your deck':
     'destene geliştirilmiş oyun kartı ([k:Kazınmış], [k:Yüklü], [k:Kristal] …)',
   'Tarot cards you use during a blind': 'kör sırasında kullanılan Tarot kartı',
+  'upgrades for cards already in your deck ([k:enhancements] or [k:seals])': 'destendeki kartlar için yükseltme ([k:geliştirme] ya da [k:mühür])',
   'Opens {n} {contents}. Keep [k:{picks}].': '{n} {contents} açar. [k:{picks}] tanesini al.',
   '{offer} random cards from your deck: pick {n}. It becomes [k:{name}]: {rule}.':
     'Destenden rastgele {offer} kart gelir, {n} tanesini seç. [k:{name}] olur: {rule}.',
