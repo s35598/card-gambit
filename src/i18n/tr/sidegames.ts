@@ -38,4 +38,7 @@ export const SIDEGAMES: Record<string, string> = {
   'Pull ${n}': 'Kolu çek ${n}',
   'Pays (stake ×)': 'Ödeme (bahis ×)',
   nothing: 'hiçbir şey',
+  SLOTS: 'SLOT',
+  'One pull per shop. The house keeps an edge.': 'Her mağazada tek çekiş. Kasa hep bir adım önde.',
+  'You already played. The machine opens again after the next blind.': 'Bu mağazada çektin. Makine sonraki körden sonra açılır.',
 };

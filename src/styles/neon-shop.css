@@ -1,0 +1,233 @@
+/* Neon casino shop: glowing sign, tube-lit frame and the slot corner. */
+
+.screen.shop {
+  --neon-pink: #ff4fd8;
+  --neon-cyan: #4ff7ff;
+  --neon-gold: #ffd36b;
+  position: relative;
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255, 79, 216, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 50% at 100% 100%, rgba(79, 247, 255, 0.07), transparent 70%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 79, 216, 0.55),
+    inset 0 0 18px rgba(255, 79, 216, 0.25),
+    0 0 14px rgba(255, 79, 216, 0.25);
+  padding-inline: clamp(6px, 1vw, 14px);
+  animation: neon-frame 6s ease-in-out infinite;
+}
+@keyframes neon-frame {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 79, 216, 0.55),
+      inset 0 0 18px rgba(255, 79, 216, 0.25),
+      0 0 14px rgba(255, 79, 216, 0.25);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2px rgba(79, 247, 255, 0.55),
+      inset 0 0 18px rgba(79, 247, 255, 0.2),
+      0 0 14px rgba(79, 247, 255, 0.22);
+  }
+}
+
+/* ---- The sign ---- */
+.screen.shop .screen-title.shop-neon-sign {
+  margin: 0;
+  padding: clamp(4px, 0.8dvh, 8px) clamp(12px, 1.6vw, 22px);
+  border: 2px solid var(--neon-pink);
+  border-radius: 10px;
+  background: rgba(20, 4, 24, 0.72);
+  box-shadow:
+    0 0 6px var(--neon-pink),
+    0 0 18px rgba(255, 79, 216, 0.55),
+    inset 0 0 10px rgba(255, 79, 216, 0.45);
+  font-size: clamp(16px, 3.4dvh, 30px);
+  letter-spacing: 0.18em;
+  line-height: 1;
+}
+.neon-word {
+  display: inline-block;
+  color: #fff4fd;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 6px var(--neon-pink),
+    0 0 12px var(--neon-pink),
+    0 0 24px var(--neon-pink),
+    0 0 40px rgba(255, 79, 216, 0.7);
+  animation: neon-flicker 7s linear infinite;
+}
+@keyframes neon-flicker {
+  0%, 18%, 22%, 24%, 62%, 64%, 100% {
+    opacity: 1;
+  }
+  20%, 23%, 63% {
+    opacity: 0.35;
+    text-shadow: 0 0 2px var(--neon-pink);
+  }
+}
+
+/* Section headers glow in their own colours. */
+.screen.shop .shop-section-name {
+  text-shadow: 0 0 6px currentColor, 0 0 14px color-mix(in srgb, currentColor 60%, transparent);
+}
+
+/* ---- Shelves + slot corner ---- */
+.shop-body {
+  display: flex;
+  gap: clamp(10px, 1.6vw, 24px);
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.shop-body > .shop-grid {
+  flex: 1;
+  min-width: 0;
+}
+.shop-slot-side {
+  flex: 0 0 clamp(220px, 18vw, 330px);
+  align-self: flex-start;
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: clamp(8px, 1.2dvh, 12px);
+  margin-top: 8px;
+  border: 2px solid var(--neon-cyan);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(79, 247, 255, 0.12), transparent 70%),
+    rgba(6, 10, 20, 0.85);
+  box-shadow:
+    0 0 6px var(--neon-cyan),
+    0 0 20px rgba(79, 247, 255, 0.35),
+    inset 0 0 12px rgba(79, 247, 255, 0.25);
+}
+
+.slot-corner {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1dvh, 10px);
+}
+.slot-corner-sign {
+  text-align: center;
+  font-size: clamp(12px, 2.2dvh, 18px);
+  letter-spacing: 0.14em;
+  color: #effeff;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 6px var(--neon-cyan, #4ff7ff),
+    0 0 14px var(--neon-cyan, #4ff7ff),
+    0 0 28px rgba(79, 247, 255, 0.7);
+}
+.slot-corner-sign .neon-star {
+  color: var(--neon-gold, #ffd36b);
+  text-shadow: 0 0 6px #ffd36b, 0 0 14px rgba(255, 211, 107, 0.7);
+  animation: marquee-blink 0.9s steps(1) infinite;
+}
+.slot-corner.closed .slot-corner-sign .neon-star {
+  animation: none;
+  opacity: 0.4;
+}
+.slot-corner .side-sub {
+  font-size: clamp(16px, 2.1dvh, 19px);
+  text-align: center;
+  line-height: 1.1;
+}
+/* In the side column everything stacks: machine, then pay table. */
+.slot-corner .slot-board {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.slot-corner .side-stake {
+  justify-content: center;
+  font-size: 18px;
+}
+.slot-corner .side-stake-cap {
+  margin-left: 0;
+  width: 100%;
+  text-align: center;
+  font-size: 16px;
+}
+.slot-corner .slot-pays {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 6px 8px;
+  border-color: rgba(79, 247, 255, 0.3);
+}
+.slot-corner .slot-pays-title {
+  grid-column: 1 / -1;
+  margin-bottom: 2px;
+}
+.slot-corner .slot-pay-row {
+  font-size: 18px;
+}
+.slot-corner .slot-pay-icons svg {
+  width: 16px;
+  height: 16px;
+}
+.slot-corner .slot-any {
+  width: 16px;
+}
+.slot-corner .side-result {
+  font-size: clamp(8px, 1.4dvh, 11px);
+  min-height: 2.4em;
+}
+.shop-slot-side .slot-machine {
+  box-shadow:
+    inset 0 3px 0 #e0485a,
+    inset 0 -4px 0 #4f0b14,
+    0 0 16px rgba(255, 79, 216, 0.35);
+}
+
+/* Laptops: smaller cards so every shelf stays on one row beside the slot. */
+@media (min-width: 1100px) and (max-width: 1600px) {
+  .shop-body .shop-item.shop-tile {
+    --wc-w: clamp(60px, min(14dvh, 5.4vw), 104px);
+    padding-inline: 6px;
+  }
+  .shop-body .shop-shelf-row {
+    gap: 8px;
+  }
+  .shop-body .shop-grid.shop-shelves {
+    column-gap: 14px;
+  }
+  .slot-corner .side-stake .btn-sm {
+    padding-inline: 6px;
+  }
+}
+
+/* Short laptop screens: trim the machine so the column fits. */
+@media (max-height: 760px) {
+  .shop-slot-side .slot-reel {
+    aspect-ratio: 1;
+  }
+  .slot-corner .side-sub {
+    display: none;
+  }
+}
+
+/* The modal version (narrow screens) keeps the standard modal layout. */
+.side-games .slot-corner .slot-board {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+@media (max-width: 560px) {
+  .side-games .slot-corner .slot-board {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.shop,
+  .neon-word,
+  .slot-corner-sign .neon-star {
+    animation: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .screen.shop .screen-title.shop-neon-sign {
+    font-size: 15px;
+    padding: 6px 10px;
+  }
+}
