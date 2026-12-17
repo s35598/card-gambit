@@ -1,4 +1,4 @@
-import { BOSSES, type BossId } from '../core/blinds';
+import { BOSSES, FAVOURITE_BOSSES, type BossId } from '../core/blinds';
 import type { PlayOutcome } from '../core/game';
 import { HAND_INFO, HAND_TYPES, type HandType } from '../core/hands';
 import type { GameState, ScoreResult, WildId } from '../core/types';
@@ -40,7 +40,8 @@ export type AchievementId =
   | 'fat_stacks'
   | 'clean_sweep'
   | 'high_roller'
-  | 'lucky_break';
+  | 'lucky_break'
+  | 'favourite_nine';
 
 export interface AchievementDef {
   id: AchievementId;
@@ -73,7 +74,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     id: 'ante_champion',
     title: 'Ante Champion',
     description: 'Win a run by clearing Ante 8.',
-    hint: 'Beat The House on Ante 8.',
+    hint: 'Beat the final showdown on Ante 8.',
     glyph: '♛',
     color: '#ffd36b',
   },
@@ -220,6 +221,14 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     hint: 'Beat the house at dice or slots, big.',
     glyph: '⚂',
     color: '#e8334f',
+  },
+  {
+    id: 'favourite_nine',
+    title: 'The Full Line-up',
+    description: 'Defeat all nine main line-up bosses.',
+    hint: 'Henrik, Toni, Pornolef, Avdol, Cowboy, Depo, Doktor, Ev Genci and gattozu0 all wait for you.',
+    glyph: '★',
+    color: '#ffd36b',
   },
 ];
 
@@ -399,6 +408,7 @@ function checkHandUnlocks(
       unlock(data, 'first_boss', newly);
       const portrait = PORTRAIT_BOSS_ACHIEVEMENTS.find((p) => p.boss === blind.boss);
       if (portrait) unlock(data, portrait.id, newly);
+      if (FAVOURITE_BOSSES.every((b) => (data.stats.bossesBeaten[b] ?? 0) > 0)) unlock(data, 'favourite_nine', newly);
       const discardsUsed = before.round?.discardsUsed ?? 0;
       if (discardsUsed === 0) unlock(data, 'clean_sweep', newly);
     }

@@ -45,7 +45,7 @@ describe('bossMusicTheme selection', () => {
 
   it('covers every boss in the game', () => {
     expect(THEMED_BOSSES.map((b) => b.id).sort()).toEqual(
-      (Object.keys(BOSSES) as BossId[]).filter((id) => !BOSSES[id].retired).sort(),
+      (Object.keys(BOSSES) as BossId[]).filter((id) => !BOSSES[id].retired || id === 'the_house').sort(),
     );
   });
 

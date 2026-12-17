@@ -190,7 +190,7 @@ export const ACHIEVEMENT_TR: Record<AchievementId, { title: string; description:
   ante_champion: {
     title: 'Ante Şampiyonu',
     description: "Ante 8'i geçerek bir oyunu kazan.",
-    hint: "Ante 8'de Kasa'yı yen.",
+    hint: "Ante 8'deki final hesaplaşmasını kazan.",
   },
   boss_depo: { title: 'Depo Boşaldı', description: "Depo Canavarı'nı yen.", hint: 'Stok Sayımı bossunu yen.' },
   boss_doktor: { title: 'Ameliyattan Sağ Çıkanlar', description: "Doktor'u yen.", hint: "Doktor'u yen." },
@@ -224,6 +224,11 @@ export const ACHIEVEMENT_TR: Record<AchievementId, { title: string; description:
     title: 'Büyük Oyuncu',
     description: 'Tüm oyunlarda toplam $1.000 kazan.',
     hint: 'Toplamda $1.000 biriktir.',
+  },
+  favourite_nine: {
+    title: 'Tam Kadro',
+    description: 'Ana kadrodaki dokuz bossun hepsini yen.',
+    hint: 'Henrik, Toni, Pornolef, Avdol, Cowboy, Depo, Doktor, Ev Genci ve gattozu0 seni bekliyor.',
   },
   lucky_break: {
     title: 'Şans Yüzüne Güldü',

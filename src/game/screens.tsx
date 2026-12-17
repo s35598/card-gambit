@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio/sfx';
-import { blindDisplayName, BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE } from '../core/blinds';
+import { blindDisplayName, BOSSES, bossAssetKey, bossRuleText, FINAL_ANTE, isFinalAnte } from '../core/blinds';
 import { t } from '../i18n/lang';
 import { startDeckOf } from '../core/decks';
 import { upcomingBlinds } from '../core/game';
@@ -60,6 +60,7 @@ export function BlindSelect({ state, onStart, onSkip }: { state: GameState; onSt
                   <span>{boss ? boss.glyph : b.kind === 'small' ? 'S' : 'B'}</span>
                 </div>
               )}
+              {boss && isFinalAnte(b.ante) && !state.endless && <div className="blind-final-badge pixel">{t('Final showdown')}</div>}
               <div className="blind-name pixel">{blindDisplayName(b)}</div>
               {boss ? <div className="blind-rule">{bossRuleText(b)}</div> : <div className="blind-rule t-muted">{t('No special rule')}</div>}
               <div className="blind-target">

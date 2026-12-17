@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { discardCards, newGame, playHand, startRound, type PlayOutcome } from '../core/game';
 import type { GameState, ScoreResult } from '../core/types';
+import { FAVOURITE_BOSSES, type BossId } from '../core/blinds';
 import {
   applyProgress,
   clearAchievements,
@@ -171,6 +172,23 @@ describe('achievement unlock conditions', () => {
     const { unlocked } = applyProgress(emptyAchievements(), handEvent(before, after, handResult({ total: 400 }), 'won'));
     expect(unlocked).toContain('boss_depo');
     expect(unlocked).not.toContain('clean_sweep');
+  });
+
+  it('unlocks favourite_nine once all nine favourites are beaten', () => {
+    const beat = (boss: BossId, data: ReturnType<typeof emptyAchievements>) => {
+      let before = startRound(newGame('FAV9'));
+      before = { ...before, round: { ...before.round!, blind: { ...before.round!.blind, kind: 'boss', boss } } };
+      const after: GameState = { ...before, phase: 'cashout', stats: { ...before.stats, roundsWon: 1 } };
+      return applyProgress(data, handEvent(before, after, handResult({ total: 400 }), 'won'));
+    };
+    let data = emptyAchievements();
+    const [last, ...rest] = [...FAVOURITE_BOSSES].reverse();
+    for (const boss of rest) {
+      const r = beat(boss, data);
+      expect(r.unlocked).not.toContain('favourite_nine');
+      data = r.save;
+    }
+    expect(beat(last, data).unlocked).toContain('favourite_nine');
   });
 
   it('unlocks ante_champion and fat_stacks on a rich win', () => {

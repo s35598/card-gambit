@@ -1,4 +1,4 @@
-import { BOSSES, type BossDef, type BossId } from '../core/blinds';
+import { BOSSES, FAVOURITE_BOSSES, isFavouriteBoss, type BossDef, type BossId } from '../core/blinds';
 import { upcomingBlinds } from '../core/game';
 import type { GameState, WildId } from '../core/types';
 import { WILD_LIST, WILDS, type WildDef } from '../core/wildcards';
@@ -76,17 +76,17 @@ export function sortWildEntries(entries: WildEntry[], by: 'catalogue' | 'rarity'
   return [...entries].sort((a, b) => RARITY_ORDER[a.def.rarity] - RARITY_ORDER[b.def.rarity]);
 }
 
-/** Every boss, read straight from the BOSSES table, so new bosses join automatically. The final boss goes last. */
+/** Every boss, read straight from the BOSSES table, so new bosses join automatically. The favourites (main run) go first. */
 export function bossEntries(stats: LifetimeStats): BossEntry[] {
   const seen = new Set<BossId>(stats.bossesSeen ?? []);
   for (const id of Object.keys(stats.bossesBeaten) as BossId[]) if ((stats.bossesBeaten[id] ?? 0) > 0) seen.add(id);
   const defs = Object.values(BOSSES).filter((d) => !d.retired);
-  const isLast = (d: (typeof defs)[number]) => !!d.dramatic || d.id === 'the_house';
-  // Regular bosses first, then the special ones, then the final boss.
+  const favourites = FAVOURITE_BOSSES.map((id) => BOSSES[id]);
+  // Favourites first, then the Endless-only bosses (regular, then special).
   const ordered = [
-    ...defs.filter((d) => !isLast(d) && !d.special),
-    ...defs.filter((d) => !isLast(d) && d.special),
-    ...defs.filter(isLast),
+    ...favourites,
+    ...defs.filter((d) => !isFavouriteBoss(d.id) && !d.special),
+    ...defs.filter((d) => !isFavouriteBoss(d.id) && d.special),
   ];
   return ordered.map((def) => ({ def, seen: seen.has(def.id), beaten: stats.bossesBeaten[def.id] ?? 0 }));
 }

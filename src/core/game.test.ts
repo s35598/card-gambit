@@ -38,10 +38,12 @@ describe('run flow', () => {
     expect(bossForAnte('SEED-1234', 3)).toBe(bossForAnte('SEED-1234', 3));
   });
 
-  it('never repeats a boss in consecutive antes and ends on The House', () => {
+  it('never repeats a boss in consecutive antes and has no separate final boss', () => {
     for (const seed of ['A', 'B', 'C', 'D']) {
-      for (let ante = 2; ante < 8; ante++) expect(bossForAnte(seed, ante)).not.toBe(bossForAnte(seed, ante - 1));
-      expect(bossForAnte(seed, 8)).toBe('the_house');
+      for (let ante = 2; ante < 14; ante++) expect(bossForAnte(seed, ante)).not.toBe(bossForAnte(seed, ante - 1));
+      expect(bossForAnte(seed, 8)).not.toBe('the_house');
+      expect(blindInfo(seed, 8, 'boss').reward).toBe(8);
+      expect(blindInfo(seed, 7, 'boss').reward).toBe(5);
     }
   });
 

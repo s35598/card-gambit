@@ -6,12 +6,13 @@
  * Pure data + deterministic pickers (same seed + ante → same lines), so a
  * replayed seed tells the same story.
  */
-import type { BossId, BossPortraitMood } from '../core/blinds';
+import { isFinalAnte, type BossId, type BossPortraitMood } from '../core/blinds';
 import type { ChipWave } from '../audio/chiptune';
 import { streamRng, type Rng } from '../core/rng';
 import { BOSS_BANTER, PLAYER_BRAGS, PLAYER_GLOATS, PLAYER_RETORTS } from './bossBanter';
 import { BOSS_BANTER_MORE } from './bossBanterMore';
 import { BOSS_TALK_EXTRA } from './bossTalkExtra';
+import { finalIntroPool } from './bossFinale';
 import { lineKey, type LineMemory } from './dialogueMemory';
 
 /** Who says a line: a boss, or the player's own character. */
@@ -450,9 +451,11 @@ export function introPool(boss: BossId): IntroLine[][] {
 
 /** Intro script for this fight (stable for seed + ante unless `memo` is given). */
 export function pickBossIntro(boss: BossId, seed: string, ante: number, memo?: LineMemory): IntroLine[] {
-  const pool = introPool(boss);
+  // Ante 8 is the final showdown: the favourite there gets a script of its own.
+  const finale = isFinalAnte(ante) ? finalIntroPool(boss) : [];
+  const pool = finale.length ? finale : introPool(boss);
   if (!pool.length) return [];
-  const script = pickFresh(streamRng(seed, 'boss-dialogue', ante), pool, `${boss}:intro`, scriptKey, memo);
+  const script = pickFresh(streamRng(seed, 'boss-dialogue', ante), pool, `${boss}:${finale.length ? 'final' : 'intro'}`, scriptKey, memo);
   const opener = INTRO_OPENER[boss];
   return opener ? [opener, ...script] : script;
 }

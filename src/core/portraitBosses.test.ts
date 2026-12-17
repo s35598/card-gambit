@@ -9,6 +9,8 @@ import {
   REGULAR_BOSSES,
   TONI_FEE,
   COWBOY_SHOTS,
+  FAVOURITE_BOSSES,
+  FINAL_ANTE,
   type BossId,
 } from './blinds';
 import type { Card } from './cards';
@@ -71,7 +73,7 @@ const pair = [card('a', 9, 'S'), card('b', 9, 'H')];
 
 describe("Eren's portrait bosses: data", () => {
   it('every boss in the pool has a 7-mood portrait, a theme and a name', () => {
-    for (const id of [...REGULAR_BOSSES, 'the_house' as BossId]) {
+    for (const id of REGULAR_BOSSES) {
       const def = BOSSES[id];
       expect(def.hasPortrait, id).toBe(true);
       expect(def.musicTheme, id).toBeTruthy();
@@ -94,20 +96,42 @@ describe("Eren's portrait bosses: data", () => {
     }
     const seen = new Set<BossId>();
     for (let i = 0; i < 400; i++)
-      for (let a = 1; a < 8; a++) seen.add(bossForAnte(`P${i}`, a));
+      for (let a = 1; a <= 16; a++) seen.add(bossForAnte(`P${i}`, a));
     for (const id of seen) expect(BOSSES[id].retired, id).toBeFalsy();
     for (const id of PORTRAIT_BOSSES) expect(seen.has(id), id).toBe(true);
   });
 
-  it('special bosses only show up from ante 5', () => {
+  it("antes 1–8 are Eren's nine favourites, random and never repeated (Eren, 2026-12-17)", () => {
+    const firsts = new Set<BossId>();
+    const finals = new Set<BossId>();
     for (let i = 0; i < 300; i++) {
-      for (let a = 1; a < 5; a++)
-        expect(SPECIAL).not.toContain(bossForAnte(`SP${i}`, a));
+      const run = Array.from({ length: FINAL_ANTE }, (_, a) => bossForAnte(`FAV${i}`, a + 1));
+      for (const id of run) expect(FAVOURITE_BOSSES, id).toContain(id);
+      expect(new Set(run).size).toBe(FINAL_ANTE);
+      firsts.add(run[0]);
+      finals.add(run[FINAL_ANTE - 1]);
     }
+    // Any favourite can open the run or be the final showdown, specials included.
+    expect(firsts.size).toBe(FAVOURITE_BOSSES.length);
+    expect(finals.size).toBe(FAVOURITE_BOSSES.length);
+    for (const id of SPECIAL) expect(FAVOURITE_BOSSES).toContain(id);
   });
 
-  it('the final boss is Victor Graves', () => {
-    expect(BOSSES.the_house.name).toBe('Victor Graves');
+  it('Endless brings back everyone else, never twice in a row', () => {
+    const endless = new Set<BossId>();
+    for (let i = 0; i < 200; i++) {
+      for (let a = FINAL_ANTE + 1; a <= 20; a++) {
+        const b = bossForAnte(`END${i}`, a);
+        expect(b).not.toBe(bossForAnte(`END${i}`, a - 1));
+        endless.add(b);
+      }
+    }
+    for (const id of REGULAR_BOSSES) expect(endless.has(id), id).toBe(true);
+  });
+
+  it('Victor Graves (old final boss) is retired and never rolled', () => {
+    expect(BOSSES.the_house.retired).toBe(true);
+    expect(REGULAR_BOSSES).not.toContain('the_house');
     expect(BOSSES.the_house.assetKey).toBe('victor');
   });
 

@@ -20,7 +20,7 @@ describe('soundtrack registry', () => {
   });
 
   it('gives every boss its own theme', () => {
-    const themes = (Object.keys(BOSSES) as BossId[]).filter((id) => !BOSSES[id].retired).map((id) => BOSSES[id].musicTheme);
+    const themes = (Object.keys(BOSSES) as BossId[]).filter((id) => !BOSSES[id].retired || id === 'the_house').map((id) => BOSSES[id].musicTheme);
     expect(themes.every(Boolean)).toBe(true);
     expect(new Set(themes).size).toBe(themes.length);
     for (const t of themes) expect(TRACKS[t as TrackId].group).toBe('boss');

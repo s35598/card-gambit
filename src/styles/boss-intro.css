@@ -555,3 +555,8 @@
 .boss-intro-face.boss-intro-player:not(.face-full) {
   transform: none;
 }
+
+.boss-intro-final {
+  color: #ffd36b;
+  text-shadow: 0 0 8px rgba(255, 211, 107, 0.6);
+}
