@@ -486,6 +486,7 @@ export function playHand(prev: GameState, ids: string[]): PlayReport {
     round.handsLeft -= 1;
   }
 
+  // Old saves only: Victor Graves is retired.
   if (round.blind.boss === 'the_house') round.handSize = Math.max(1, round.handSize - 1);
 
   let outcome: PlayOutcome = 'continue';

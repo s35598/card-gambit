@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOSSES, type BossId } from '../core/blinds';
+import { BOSSES, FAVOURITE_BOSSES, type BossId } from '../core/blinds';
 import { newGame, startRound } from '../core/game';
 import type { GameState } from '../core/types';
 import { WILD_LIST } from '../core/wildcards';
@@ -88,7 +88,8 @@ describe('collection: entries', () => {
     expect(wildEntries(stats)).toHaveLength(WILD_LIST.length);
     const bosses = bossEntries(stats);
     expect(bosses.map((b) => b.def.id).sort()).toEqual((Object.keys(BOSSES) as BossId[]).filter((id) => !BOSSES[id].retired).sort());
-    expect(bosses.at(-1)!.def.id).toBe('the_house');
+    expect(bosses.map((b) => b.def.id)).not.toContain('the_house');
+    expect(bosses.slice(0, FAVOURITE_BOSSES.length).map((b) => b.def.id)).toEqual([...FAVOURITE_BOSSES]);
     expect(bosses.every((b) => !b.seen)).toBe(true);
   });
 

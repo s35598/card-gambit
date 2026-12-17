@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom';
 import { playBossIntroStinger } from '../audio/bossIntroStinger';
 import { sfx } from '../audio/sfx';
-import { BOSSES, bossAssetKey, bossIntroConfig, bossRuleText, type BlindInfo, type BossId } from '../core/blinds';
+import { BOSSES, bossAssetKey, bossIntroConfig, bossRuleText, isFinalAnte, portraitMoodFor, type BlindInfo, type BossId } from '../core/blinds';
 import { prefersReducedMotion } from '../fx/fx';
 import { FacePortrait } from '../ui/FacePortrait';
 import {
@@ -39,7 +39,9 @@ const TYPE_MS = 28;
 export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreenProps) {
   const bossId = blind.boss!;
   const def = BOSSES[bossId];
-  const cfg = bossIntroConfig(bossId);
+  /** Ante 8: the favourite there is the final showdown (dramatic intro, own script). */
+  const final = isFinalAnte(blind.ante);
+  const cfg = { ...bossIntroConfig(bossId), ...(final ? { dramatic: true } : {}) };
   const reduced = prefersReducedMotion();
   const timing = useMemo(() => bossIntroTiming(cfg.dramatic), [cfg.dramatic]);
   const letters = useMemo(() => bossNameLetters(def.name), [def.name]);
@@ -236,7 +238,7 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
           ) : guest ? (
             <FacePortrait
               kind="boss"
-              mood="shocked"
+              mood={portraitMoodFor(speaker as BossId, 'shocked')}
               assetKey={bossAssetKey(speaker as BossId)}
               full={!!guest.fullPortrait}
               className="boss-intro-face boss-intro-guest"
@@ -285,7 +287,10 @@ export function BossIntroScreen({ blind, seed, speed, onFight }: BossIntroScreen
         </div>
 
         <div className={`boss-intro-meta ${showMeta ? 'in' : ''}`}>
-          <div className="boss-intro-ante pixel">Ante {blind.ante}</div>
+          <div className="boss-intro-ante pixel">
+            Ante {blind.ante}
+            {final && <span className="boss-intro-final"> · {t('Final showdown')}</span>}
+          </div>
           <div className="boss-intro-rule">{bossRuleText(blind)}</div>
           <div className="boss-intro-target">
             <span className="t-muted">{t('Score at least')}</span>

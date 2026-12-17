@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ArtImage, ART_PATHS } from '../art/art';
-import { bossAssetKey, bossRuleText } from '../core/blinds';
+import { bossAssetKey, bossRuleText, isFavouriteBoss } from '../core/blinds';
 import { loadAchievements } from '../game/achievements';
 import { bossEntries, collectionProgress, sortWildEntries, wildEntries, type BossEntry, type WildEntry } from '../game/collection';
 import { MenuBackdrop } from '../ui/MenuBackdrop';
@@ -73,18 +73,18 @@ function BossArt({ entry }: { entry: BossEntry }) {
 
 function BossTile({ entry }: { entry: BossEntry }) {
   const { def, seen, beaten } = entry;
-  const final = def.dramatic || def.id === 'the_house';
+  const main = isFavouriteBoss(def.id);
   return (
     <li
-      className={`coll-boss panel ${seen ? 'is-seen' : 'is-locked'} ${final ? 'is-final' : ''}`}
+      className={`coll-boss panel ${seen ? 'is-seen' : 'is-locked'} ${main ? 'is-final' : ''}`}
       style={{ '--boss': seen ? def.color : '#2a3436' } as CSSProperties}
     >
       <BossArt entry={entry} />
       <div className="coll-boss-text">
         <h3 className="coll-boss-name pixel">{seen ? def.name : '???'}</h3>
-        <p className="coll-boss-rule">{seen ? bossRuleText({ boss: def.id }) : final ? t('Waits at the end of Ante 8.') : t('Not encountered yet.')}</p>
+        <p className="coll-boss-rule">{seen ? bossRuleText({ boss: def.id }) : main ? t('Not encountered yet.') : t('Appears in Endless mode.')}</p>
         <div className="coll-boss-tags">
-          {final && <span className="coll-tag coll-tag-final">{t('Final boss')}</span>}
+          {main ? <span className="coll-tag coll-tag-final">{t('Main line-up')}</span> : <span className="coll-tag">{t('Endless')}</span>}
           {def.hasPortrait && seen && <span className="coll-tag">{t('Character')}</span>}
           {beaten > 0 ? (
             <span className="coll-tag coll-tag-beaten">{t('Beaten ×{n}', { n: beaten })}</span>

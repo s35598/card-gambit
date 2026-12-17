@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FINAL_ANTE } from './blinds';
+import { bossForAnte, FINAL_ANTE } from './blinds';
 import { cashOut, continueEndless, leaveShop, newGame, nextBlind, playHand, startRound, willRetryBlind } from './game';
 import type { GameState } from './types';
 
@@ -12,9 +12,9 @@ function atFinalBoss(seed: string, withPhoenix: boolean): GameState {
 }
 
 describe('Ashen Phoenix on the final boss', () => {
-  it('beating The House still wins the run', () => {
+  it('beating the final showdown still wins the run', () => {
     const s = atFinalBoss('FINAL-WIN', true);
-    expect(s.round!.blind.boss).toBe('the_house');
+    expect(s.round!.blind.boss).toBe(bossForAnte('FINAL-WIN', FINAL_ANTE));
     s.round!.blind.target = 1;
     const report = playHand(s, [s.round!.hand[0]]);
     expect(report.outcome).toBe('won');
@@ -24,7 +24,7 @@ describe('Ashen Phoenix on the final boss', () => {
     expect(after.wilds.some((w) => w.id === 'ashen_phoenix')).toBe(true);
   });
 
-  it('surviving The House with the phoenix is not a victory', () => {
+  it('surviving the final showdown with the phoenix is not a victory', () => {
     const s = atFinalBoss('B2DFM', true);
     s.round!.blind.target = 87_500;
     s.round!.score = 15;
@@ -35,12 +35,12 @@ describe('Ashen Phoenix on the final boss', () => {
     expect(report.state.wilds).toHaveLength(0);
     // The cashout already previews the same boss as the next blind.
     expect(willRetryBlind(report.state)).toBe(true);
-    expect(nextBlind(report.state).boss).toBe('the_house');
+    expect(nextBlind(report.state).boss).toBe(s.round!.blind.boss);
 
     const shop = cashOut(report.state);
     expect(shop.phase).toBe('shop');
     expect(shop.retryBlind).toBe(true);
-    expect(nextBlind(shop).boss).toBe('the_house');
+    expect(nextBlind(shop).boss).toBe(s.round!.blind.boss);
     expect(() => continueEndless(shop)).toThrow();
 
     const again = leaveShop(shop);
@@ -50,7 +50,7 @@ describe('Ashen Phoenix on the final boss', () => {
     expect(again.retryBlind).toBe(false);
 
     const rematch = startRound(again);
-    expect(rematch.round!.blind.boss).toBe('the_house');
+    expect(rematch.round!.blind.boss).toBe(s.round!.blind.boss);
     rematch.round!.blind.target = 1;
     const win = playHand(rematch, [rematch.round!.hand[0]]);
     expect(cashOut(win.state).phase).toBe('victory');

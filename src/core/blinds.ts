@@ -585,6 +585,8 @@ export const BOSSES: Record<BossId, BossDef> = {
     ...facePack('victor'),
     dramatic: true,
     musicTheme: 'boss_house',
+    // Eren 2026-12-17: the final boss is gone; Ante 8 is one of the favourites instead.
+    retired: true,
   },
 };
 
@@ -645,44 +647,34 @@ export function bossMusicTheme(boss: BossId | null | undefined): BossMusicThemeI
   return BOSSES[boss].musicTheme ?? 'boss';
 }
 
-/** Bosses that can be rolled for antes 1–7 (retired ones only live on in old saves). */
-export const REGULAR_BOSSES: BossId[] = (Object.keys(BOSSES) as BossId[]).filter(
-  (b) => b !== 'the_house' && !BOSSES[b].retired,
-);
+/** Every boss still in the game (retired ones only live on in old saves). Endless mode rolls from all of them. */
+export const REGULAR_BOSSES: BossId[] = (Object.keys(BOSSES) as BossId[]).filter((b) => !BOSSES[b].retired);
 
-/** The harshest rules stay out of the opening antes. */
-const BOSS_MIN_ANTE: Partial<Record<BossId, number>> = {
-  the_monolith: 3,
-  the_hourglass: 2,
-  the_static: 3,
-  depo_canavari: 2,
-  doktor: 3,
-  ev_genci: 2,
-  bingol: 2,
-  mega_depo: 5,
-  jojo: 4,
-  kopek: 3,
-  emlakci: 3,
-  hoca: 2,
-  bekci: 2,
-  okey_dayi: 2,
-  kaynana: 4,
-  gattozu: 2,
-  finn: 2,
-  lola: 2,
-  sal: 3,
-  kenji: 2,
-  emil: 3,
-  lou: 2,
-  valentino: 3,
-  marcus: 4,
-  pemberton: 2,
-  henrik: 5,
-  toni: 5,
-  pornolef: 5,
-  avdol: 5,
-  cowboy: 5,
-};
+/**
+ * Eren's favourites (2026-12-17): the only bosses of antes 1–8, in a random
+ * order per seed with no repeats. Everyone else waits for Endless mode.
+ */
+export const FAVOURITE_BOSSES: readonly BossId[] = [
+  'henrik',
+  'toni',
+  'pornolef',
+  'avdol',
+  'cowboy',
+  'depo_canavari',
+  'doktor',
+  'ev_genci',
+  'gattozu',
+];
+
+/** True for a favourite boss (the main-run line-up). */
+export function isFavouriteBoss(boss: BossId | null | undefined): boolean {
+  return !!boss && FAVOURITE_BOSSES.includes(boss);
+}
+
+/** The favourites in this seed's random order; antes 1–8 take the first eight. */
+export function favouriteOrder(seed: string): BossId[] {
+  return streamRng(seed, 'boss-order').shuffle([...FAVOURITE_BOSSES]);
+}
 
 /** Emlakçı: how much the target grows after each hand that does not clear it (share of the opening target). */
 export const RENT_RAISE_SHARE = 0.1;
@@ -720,30 +712,36 @@ export function anteBase(ante: number): number {
   return Math.round(raw / mag) * mag;
 }
 
-function isFinalBossAnte(ante: number): boolean {
-  return ante % FINAL_ANTE === 0;
+/** True on the last ante of the main run (the final showdown). */
+export function isFinalAnte(ante: number): boolean {
+  return ante === FINAL_ANTE;
 }
 
-/** True when Depo Canavarı already appeared on an earlier non-final ante of this seed. */
-export function depoAppearedBefore(seed: string, ante: number): boolean {
-  for (let a = 1; a < ante; a++) {
-    if (isFinalBossAnte(a)) continue;
-    if (bossForAnte(seed, a) === 'depo_canavari') return true;
+/** Bosses of antes 1..`upTo` for this seed (endless antes built one after another). */
+function bossSequence(seed: string, upTo: number): BossId[] {
+  const seq = favouriteOrder(seed).slice(0, Math.min(upTo, FINAL_ANTE));
+  for (let ante = FINAL_ANTE + 1; ante <= upTo; ante++) {
+    // Endless: every active boss can come back, never twice in a row.
+    const previous = seq[ante - 2];
+    const depoSeen = seq.includes('depo_canavari');
+    const pool = REGULAR_BOSSES.filter((b) => {
+      if (b === previous) return false;
+      // Mega Depo only after regular Depo has shown up earlier in the run.
+      if (b === 'mega_depo' && !depoSeen) return false;
+      return true;
+    });
+    seq.push(streamRng(seed, 'boss', ante).pick(pool));
   }
-  return false;
+  return seq;
+}
+
+/** True when Depo Canavarı already appeared on an earlier ante of this seed. */
+export function depoAppearedBefore(seed: string, ante: number): boolean {
+  return bossSequence(seed, ante - 1).includes('depo_canavari');
 }
 
 export function bossForAnte(seed: string, ante: number): BossId {
-  if (isFinalBossAnte(ante)) return 'the_house';
-  const previous = ante > 1 && !isFinalBossAnte(ante - 1) ? bossForAnte(seed, ante - 1) : null;
-  const pool = REGULAR_BOSSES.filter((b) => {
-    if (b === previous) return false;
-    if ((BOSS_MIN_ANTE[b] ?? 1) > ante) return false;
-    // Mega Depo only after regular Depo has shown up earlier in the run.
-    if (b === 'mega_depo' && !depoAppearedBefore(seed, ante)) return false;
-    return true;
-  });
-  return streamRng(seed, 'boss', ante).pick(pool);
+  return bossSequence(seed, Math.max(1, ante))[Math.max(1, ante) - 1];
 }
 
 /** Muhammad Avdol: hand types he can foresee (the common ones, so the prophecy bites). */
@@ -777,7 +775,7 @@ export function blindInfo(seed: string, ante: number, kind: BlindKind, difficult
     kind,
     name: def.name,
     target: Math.round(base * def.targetMult),
-    reward: boss === 'the_house' ? 8 : 5,
+    reward: isFinalAnte(ante) ? 8 : 5,
     boss,
     shadeSuit:
       bossRule(boss) === 'the_shade'

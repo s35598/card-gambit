@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCards } from './cards';
-import { bossForAnte } from './blinds';
+import { seedWithBoss } from './testBossSeeds';
 import { cashOut, newGame, playHand, rerollShop, sortHand, startRound } from './game';
 import { HAND_INFO } from './hands';
 import { Rng } from './rng';
@@ -52,9 +52,9 @@ describe('flush nerf / other hands buff', () => {
 
 describe('face-down cards', () => {
   it('sorting keeps face-down cards in their slots so their suit or rank does not leak', () => {
-    const seed = Array.from({ length: 400 }, (_, i) => `KP${i}`).find((s) => bossForAnte(s, 3) === 'kopek')!;
+    const { seed, ante } = seedWithBoss('kopek', 'KP');
     let g = newGame(seed);
-    g.ante = 3;
+    g.ante = ante;
     g.blindIndex = 2;
     g = startRound(g);
     const hidden = new Set(g.round!.faceDownIds);

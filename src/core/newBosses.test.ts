@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BOSSES,
   bossForAnte,
+  FAVOURITE_BOSSES,
   bossIntroConfig,
   bossRuleText,
   depoAppearedBefore,
@@ -10,6 +11,7 @@ import {
 import { discardCards, newGame, pickFaceDownIds, playHand, startRound } from './game';
 import { doktorOperatedCard, isDebuffed, jojoFrozenCard, scoreHand } from './scoring';
 import { Rng } from './rng';
+import { seedWithBoss } from './testBossSeeds';
 import type { Card } from './cards';
 import type { GameState, ScoreContext, WildInstance } from './types';
 
@@ -47,11 +49,8 @@ describe('Doktor', () => {
     expect(bossIntroConfig('doktor').defeatClip).toBe('tenma-defeat');
   });
 
-  it('does not appear before ante 3', () => {
-    for (const seed of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'DOC-1', 'DOC-2']) {
-      expect(bossForAnte(seed, 1)).not.toBe('doktor');
-      expect(bossForAnte(seed, 2)).not.toBe('doktor');
-    }
+  it('is in the main line-up (antes 1–8)', () => {
+    expect(FAVOURITE_BOSSES).toContain('doktor');
   });
 
   it('operates on the lowest-ranked played card (ties keep play order)', () => {
@@ -127,10 +126,8 @@ describe('Ev Genci', () => {
     void s;
   });
 
-  it('does not appear before ante 2', () => {
-    for (const seed of ['E0', 'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7']) {
-      expect(bossForAnte(seed, 1)).not.toBe('ev_genci');
-    }
+  it('is in the main line-up (antes 1–8)', () => {
+    expect(FAVOURITE_BOSSES).toContain('ev_genci');
   });
 
   it('applies -1 hand size on round start', () => {
@@ -164,10 +161,10 @@ describe('Bingöl', () => {
   });
 
   it('re-rolls the lake suit after each continuing hand', () => {
-    const seed = Array.from({ length: 200 }, (_, i) => `BG${i}`).find((s) => bossForAnte(s, 2) === 'bingol');
-    expect(seed).toBeTruthy();
-    let g = newGame(seed!);
-    g.ante = 2;
+    // Bingöl is Endless-only now.
+    const { seed, ante } = seedWithBoss('bingol', 'BG');
+    let g = newGame(seed);
+    g.ante = ante;
     g.blindIndex = 2;
     g = startRound(g);
     expect(g.round!.blind.boss).toBe('bingol');
@@ -343,12 +340,9 @@ describe('Beyefendi Köpek', () => {
   });
 
   it('deals two face-down cards each scoring hand and reveals them on play/discard', () => {
-    const seed = Array.from({ length: 400 }, (_, i) => `KP${i}`).find(
-      (s) => bossForAnte(s, 3) === 'kopek',
-    );
-    expect(seed).toBeTruthy();
-    let g = newGame(seed!);
-    g.ante = 3;
+    const { seed, ante } = seedWithBoss('kopek', 'KP');
+    let g = newGame(seed);
+    g.ante = ante;
     g.blindIndex = 2;
     g = startRound(g);
     expect(g.round!.blind.boss).toBe('kopek');

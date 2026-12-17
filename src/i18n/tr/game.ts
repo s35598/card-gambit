@@ -84,6 +84,7 @@ export const GAME: Record<string, string> = {
   'Tags waiting:': 'Bekleyen etiketler:',
   'No special rule': 'Özel kural yok',
   'Score at least': 'En az bu puanı yap',
+  'Final showdown': 'Final hesaplaşması',
   'Reward: ${n}': 'Ödül: ${n}',
   'No reward, no cash-out, no shop. Take the tag instead.': 'Ödül yok, tahsilat yok, mağaza yok. Bunun yerine etiketi al.',
   Skip: 'Atla',

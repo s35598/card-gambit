@@ -62,9 +62,9 @@ describe('The Static (one Wild Card per hand)', () => {
     }
   });
 
-  it('can appear from ante 3 onward for some seeds', () => {
+  it('waits for Endless mode, then can appear', () => {
     const found = Array.from({ length: 200 }, (_, i) => `S${i}`).some(
-      (seed) => [3, 4, 5, 6, 7].some((ante) => bossForAnte(seed, ante) === 'emil'),
+      (seed) => [9, 10, 11, 12].some((ante) => bossForAnte(seed, ante) === 'emil'),
     );
     expect(found).toBe(true);
   });

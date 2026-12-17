@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOSSES, type BossId } from '../core/blinds';
+import { BOSSES, FAVOURITE_BOSSES, FINAL_ANTE, type BossId } from '../core/blinds';
+import { finalIntroPool } from './bossFinale';
 import {
   BOSS_DIALOGUE,
   bossDialogue,
@@ -284,6 +285,45 @@ describe('varied boss talk', () => {
   it('keeps Avdol and Pornolef in every Avdol intro', () => {
     for (const script of introPool('avdol')) {
       expect(introSpeaker(script[0], 'avdol')).toBe('pornolef');
+      expect(introText(script[0])).toBe('MUHAMMAD AVDOL!!');
+      expect(introText(script[1])).toBe('YES I AM!');
+    }
+  });
+});
+
+describe('final showdown on Ante 8 (Eren, 2026-12-17)', () => {
+  it('every favourite has its own final scripts, used only on Ante 8', () => {
+    for (const boss of FAVOURITE_BOSSES) {
+      const pool = finalIntroPool(boss);
+      expect(pool.length, boss).toBeGreaterThan(0);
+      const texts = pool.map((script) => script.map(introText).join('|'));
+      const finalScript = pickBossIntro(boss, 'FINALE', FINAL_ANTE);
+      const opener = boss === 'ev_genci' ? 1 : 0;
+      expect(texts, boss).toContain(finalScript.slice(opener).map(introText).join('|'));
+      const early = pickBossIntro(boss, 'FINALE', 3).slice(opener).map(introText).join('|');
+      expect(texts, boss).not.toContain(early);
+    }
+  });
+
+  it('guests in final scripts are other favourites or the player', () => {
+    for (const boss of FAVOURITE_BOSSES) {
+      for (const script of finalIntroPool(boss)) {
+        for (const line of script) {
+          const who = introSpeaker(line, boss);
+          expect(who === 'player' || FAVOURITE_BOSSES.includes(who as BossId), `${boss}: ${who}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('keeps the character rules in the finale too', () => {
+    const lines = (speaker: BossId) =>
+      FAVOURITE_BOSSES.flatMap((b) => finalIntroPool(b).flat().filter((l) => introSpeaker(l, b) === speaker)).map(introText);
+    for (const l of lines('gattozu')) expect(l, l).toMatch(/gooner/i);
+    for (const l of lines('ev_genci')) expect(l, l).not.toMatch(/kanka/i);
+    expect(lines('ev_genci').some((l) => /gencim/i.test(l))).toBe(true);
+    expect(introText(pickBossIntro('ev_genci', 'X', FINAL_ANTE)[0])).toBe('PİŞŞT...BENİ SİK');
+    for (const script of finalIntroPool('avdol')) {
       expect(introText(script[0])).toBe('MUHAMMAD AVDOL!!');
       expect(introText(script[1])).toBe('YES I AM!');
     }

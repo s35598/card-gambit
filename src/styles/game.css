@@ -2478,3 +2478,33 @@
     animation: none;
   }
 }
+
+/* Ante 8: the favourite boss there is the final showdown. */
+.blind-final-badge {
+  align-self: center;
+  padding: 2px 8px;
+  border: 1px solid var(--boss, #ffd36b);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--boss, #ffd36b) 30%, #120c0c);
+  color: #ffd36b;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: blind-final-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes blind-final-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(255, 211, 107, 0);
+  }
+  50% {
+    box-shadow: 0 0 10px rgba(255, 211, 107, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blind-final-badge {
+    animation: none;
+  }
+}
