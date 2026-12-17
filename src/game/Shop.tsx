@@ -174,7 +174,6 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
           state={state}
           service={shop.items[picking].id as ServiceId}
           index={picking}
-          onCancel={() => setPicking(null)}
           onConfirm={(ids) => {
             actions.buy(picking, ids);
             setPicking(null);
@@ -266,11 +265,10 @@ interface DeckPickerProps {
   service: ServiceId;
   /** Shop slot: decides which random deck cards are offered, and the price. */
   index: number;
-  onCancel: () => void;
   onConfirm: (ids: string[]) => void;
 }
 
-function DeckPicker({ state, service, index, onCancel, onConfirm }: DeckPickerProps) {
+function DeckPicker({ state, service, index, onConfirm }: DeckPickerProps) {
   const def = SERVICES[service];
   const price = state.shop?.items[index]?.price ?? def.price;
   const offerIds = new Set(serviceOffer(state, index));
@@ -281,8 +279,8 @@ function DeckPicker({ state, service, index, onCancel, onConfirm }: DeckPickerPr
   const toggle = (c: Card) =>
     setPicked((p) => (p.includes(c.id) ? p.filter((x) => x !== c.id) : p.length < maxPick ? [...p, c.id] : p));
   return (
-    <div className="modal-backdrop" onClick={onCancel}>
-      <div className="modal panel deck-picker" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={def.name}>
+    <div className="modal-backdrop">
+      <div className="modal panel deck-picker" role="dialog" aria-label={def.name}>
         <h2>{def.name}</h2>
         <p>{def.text}</p>
         <p className="t-muted">
@@ -294,9 +292,6 @@ function DeckPicker({ state, service, index, onCancel, onConfirm }: DeckPickerPr
           ))}
         </div>
         <div className="picker-actions">
-          <button type="button" className="btn btn-ghost" onClick={onCancel}>
-            {t('Cancel')}
-          </button>
           <button type="button" className="btn btn-gold" disabled={picked.length === 0} onClick={() => onConfirm(picked)}>
             {t('Buy & apply ${n}', { n: price })}
           </button>
