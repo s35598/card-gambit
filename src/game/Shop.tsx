@@ -11,7 +11,7 @@ import { PlayingCard } from '../ui/PlayingCard';
 import { WildCardView } from '../ui/WildCardView';
 import { sortDeck } from './Modals';
 import { PackOpen } from './PackOpen';
-import { DieFace, SideGamesModal, type PlaySideGame } from './SideGames';
+import { SlotCorner, SlotIcon, SlotModal, type PlaySideGame } from './SideGames';
 import { sidePlaysLeft } from '../core/sideGames';
 import { fmtInt } from './format';
 import { blindDisplayName } from '../core/blinds';
@@ -26,14 +26,15 @@ interface ShopActions {
   /** Sell owned cards from inside the pack screen when the slots are full. */
   sellWild?: (uid: string) => void;
   sellConsumable?: (index: number) => void;
-  /** Back-room side games (dice, slots). */
+  /** The slot machine corner. */
   playSide?: PlaySideGame;
 }
 
 export function Shop({ state, actions }: { state: GameState; actions: ShopActions }) {
   const shop = state.shop!;
   const [picking, setPicking] = useState<number | null>(null);
-  const [backRoom, setBackRoom] = useState(false);
+  const [slotOpen, setSlotOpen] = useState(false);
+  const wide = useMediaQuery(WIDE_SHOP);
   const sideLeft = sidePlaysLeft(state);
   const cost = rerollCost(shop, state.wilds);
   const next = nextBlind(state);
@@ -102,20 +103,22 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
   return (
     <div className="screen shop">
       <div className="shop-head">
-        <h2 className="screen-title">{t('The Shop')}</h2>
+        <h2 className="screen-title shop-neon-sign" aria-label={t('The Shop')}>
+          <span className="neon-word">{t('SHOP')}</span>
+        </h2>
         <div className="shop-head-actions">
-          {actions.playSide && (
+          {actions.playSide && !wide && (
             <button
               type="button"
               className={`btn btn-gold side-open ${sideLeft > 0 ? 'ready' : ''}`}
-              onClick={() => setBackRoom(true)}
+              onClick={() => setSlotOpen(true)}
               disabled={packOpen}
-              title={t('Dice and slots: one game per shop')}
+              title={t('One pull per shop. The house keeps an edge.')}
             >
               <span className="side-open-die" aria-hidden>
-                <DieFace value={sideLeft > 0 ? 6 : 1} />
+                <SlotIcon symbol="seven" />
               </span>
-              {t('Back Room')}
+              {t('SLOTS')}
             </button>
           )}
           <button type="button" className="btn btn-teal" onClick={actions.reroll} disabled={packOpen || state.money < cost}>
@@ -127,6 +130,7 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         </div>
       </div>
 
+      <div className="shop-body">
       <div className="shop-grid shop-shelves" ref={gridRef} style={{ '--shop-sections': sections.length } as CSSProperties}>
         {sections.map((sec) => (
           <section key={`sec-${sec.id}`} className={`shop-shelf sec-${sec.id}`}>
@@ -143,6 +147,12 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
             </div>
           </section>
         ))}
+      </div>
+        {actions.playSide && wide && (
+          <aside className="shop-slot-side panel" aria-label={t('SLOTS')}>
+            <SlotCorner state={state} onPlay={actions.playSide} disabled={packOpen} />
+          </aside>
+        )}
       </div>
       {more && !packOpen && picking === null && (
         <div className="shop-more-anchor">
@@ -171,8 +181,8 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
         />
       )}
 
-      {backRoom && actions.playSide && (
-        <SideGamesModal state={state} onPlay={actions.playSide} onClose={() => setBackRoom(false)} />
+      {slotOpen && !wide && actions.playSide && (
+        <SlotModal state={state} onPlay={actions.playSide} onClose={() => setSlotOpen(false)} />
       )}
 
       {state.packOffer && (
@@ -187,6 +197,23 @@ export function Shop({ state, actions }: { state: GameState; actions: ShopAction
       )}
     </div>
   );
+}
+
+/** At this width the slot machine sits beside the shelves instead of behind a button. */
+const WIDE_SHOP = '(min-width: 1100px)';
+
+function useMediaQuery(query: string): boolean {
+  const get = () => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches;
+  const [match, setMatch] = useState(get);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const on = () => setMatch(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return match;
 }
 
 type ShopSection = 'wild' | 'goods' | 'pack';
