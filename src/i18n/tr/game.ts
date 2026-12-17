@@ -176,7 +176,6 @@ export const GAME: Record<string, string> = {
   '{offer} random cards from your deck. Pick {n}.': 'Destenden rastgele {offer} kart geldi. {n} tanesini seç.',
   'Choose up to {n} card ({k} selected).': 'En fazla {n} kart seç ({k} seçili).',
   'Choose up to {n} cards ({k} selected).': 'En fazla {n} kart seç ({k} seçili).',
-  Cancel: 'Vazgeç',
   'Buy & apply ${n}': 'Al ve uygula ${n}',
   'Lv.': 'Sv.',
   // PlayArea / HandArea
